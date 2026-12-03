@@ -1,6 +1,6 @@
 [package]
 name = "pykyber"
-version = "2.1.0"
+version = "3.0.0"
 edition = "2021"
 # What PyO3 0.30 needs.
 rust-version = "1.85"
