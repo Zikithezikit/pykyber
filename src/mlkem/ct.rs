@@ -20,6 +20,13 @@ use zeroize::Zeroize;
 /// Shift that moves the top bit of a `u16` to bit 0.
 const FLAG_SHIFT: u32 = u16::BITS - 1;
 
+/// Whether two shared secrets are equal, reading every byte. Only the answer is
+/// branched on by the caller, and it must be public there (the pairwise check).
+pub(crate) fn equal(a: &[u8; KYBER_SSBYTES], b: &[u8; KYBER_SSBYTES]) -> bool {
+    let diff = a.iter().zip(b).fold(0, |diff, (x, y)| diff | (x ^ y));
+    black_box(diff) == 0
+}
+
 /// Overwrites `k` with `k_bar` if `a` and `b` differ in length or content, and
 /// leaves it alone if they are equal (Algorithm 18, steps 9-11, where `a = c`,
 /// `b = c'`, `k = K'` and `k_bar = J(z || c)`).
@@ -101,6 +108,16 @@ mod tests {
         // The accumulator covers all 255 nonzero byte values, not only one bit.
         for delta in 1..=u8::MAX {
             assert_eq!(run(&[0], &[delta]), K_BAR, "delta {delta}");
+        }
+    }
+
+    #[test]
+    fn equal_sees_every_byte() {
+        assert!(equal(&K_PRIME, &K_PRIME));
+        for pos in 0..KYBER_SSBYTES {
+            let mut other = K_PRIME;
+            other[pos] ^= 1;
+            assert!(!equal(&K_PRIME, &other), "byte {pos}");
         }
     }
 

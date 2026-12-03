@@ -174,8 +174,10 @@ right sizes, so a pair from two key pairs decapsulated to a different secret
 with no error (the class of bug in CVE-2026-115408 for another library). It now
 raises `KyberError` when the public key is not the copy in the secret key
 (`sk = sk_pke || pk || H(pk) || z`). `H(pk)` and `z` are not checked.
-`ML_KEM_*.from_keys` has the same gap and is not changed here. Status: FIXED
-for `Kyber*`.
+`ML_KEM_*.from_keys` had the same gap (issue #49). It now runs the section 7.2
+and 7.3 checks, compares the public key with the copy in the secret key and does
+a pairwise consistency test in Rust, which also catches a replaced `dk_PKE`.
+`z` cannot be checked without the seed. Status: FIXED.
 
 ## 12. Secrets returned to Python (SEC-006, Low, fixed)
 
@@ -296,7 +298,7 @@ Dates are 2026-10-30. "Primary" means the issuing page or the paper itself.
 | KyberSlash 1 (division in `poly_tomsg`) and 2 (`poly_compress`, `polyvec_compress`), <https://eprint.iacr.org/2024/1049> (primary, read) | Not affected | The kyberslash.cr.yp.to page could not be fetched (transport error); the paper and search results agree the bug is a division by q on secret data. The code uses multiply-and-shift (`* 10321345 >> 35`). Whole-library release disassembly has no `div`/`idiv`/`udiv`/`sdiv` and no `__aeabi_*div`/`__udiv*` relocation on x86_64, aarch64, i686 and armv7; a control function with a runtime divisor does show them. This covers all three levels, compress, decompress, `poly_tomsg` and the ML-KEM code. The constant divisions became multiplies; their timing on cores with a data-dependent multiplier was not assessed. |
 | CVE-2024-14041 (KyberSlash in Bouncy Castle Java) | Not affected | Other library; found in search (mondoo), not on the primary page. |
 | CVE-2024-37880 (Clangover, `poly_frommsg`) | Mitigated | Not observed with rustc 1.95 on x86_64 and aarch64; barrier added (item 7). Record read via mirrors (Debian tracker, OSV, INCIBE); the NVD page itself did not render. The CVE names LLVM Clang through 18; Rust also uses LLVM, so the class applies. |
-| CVE-2026-115408 (crypto11 ML-KEM key pair lookup) | Not affected, class addressed | Another library (Go). Read on OpenCVE (NVD status "Received"); not yet on NVD proper. Same class as `from_keys`: fixed for `Kyber*` (item 11), still open for `ML_KEM_*.from_keys`. |
+| CVE-2026-115408 (crypto11 ML-KEM key pair lookup) | Not affected, class addressed | Another library (Go). Read on OpenCVE (NVD status "Received"); not yet on NVD proper. Same class as `from_keys`: fixed for `Kyber*` and `ML_KEM_*` (item 11). |
 | CVE-2026-6330 (wolfSSL ML-KEM ARM64 NEON compares half the ciphertext) | Not affected | CVE record read via the MITRE API listing and Debian tracker, not NVD. Our compare covers the whole ciphertext; the rejection test damages the first, middle and last bytes at all three levels. An AVX2 variant that compares 1536 of 1568 bytes appears in one vendor-blog result, unconfirmed. |
 | 2026 SEALSQ and LightSec work on ML-KEM key generation and encoding | Unconfirmed, out of scope | Press release only (thequantuminsider, 2026-10-14); the paper was not read. It concerns hardware leakage through profiling plus lattice reduction; power and EM attacks are out of scope for this project. |
 | Airtight side-channel testing framework (AFIT, <https://scholar.afit.edu/facpub/3612>) | Not assessed | The AFIT page was not found by search; a paper with that title exists at ECCWS (academic-conferences.org). The framework was not run; dynamic timing tests are WP-8, which is not merged. |

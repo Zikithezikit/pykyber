@@ -10,6 +10,7 @@ from pykyber import (
     AlgorithmMismatchError,
     InvalidDecapsulationKeyError,
     InvalidEncapsulationKeyError,
+    KeyPairMismatchError,
     InvalidInputError,
     KyberError,
 )
@@ -259,3 +260,26 @@ def test_raw_bytes_cannot_be_told_apart(pair):
     mixed = ml_kem.decapsulate(kyber_result.ciphertext, kyber_key.secret_key)
     assert len(mixed) == SHARED_SECRET_BYTES
     assert mixed != kyber_result.shared_secret
+
+
+@pytest.mark.parametrize("cls", [pykyber.ML_KEM_512, pykyber.ML_KEM_768, pykyber.ML_KEM_1024])
+def test_from_keys_rejects_keys_that_do_not_belong_together(cls):
+    a, b = cls(), cls()
+    seeded = cls(seed=bytes(cls.SEED_SIZE))
+    for pair in (a, seeded):
+        assert cls.from_keys(pair.public_key, pair.secret_key).secret_key == pair.secret_key
+
+    # dk = dk_PKE || ek || H(ek) || z, with 32-byte H(ek) and z.
+    dk_pke = cls.SECRET_KEY_SIZE - cls.PUBLIC_KEY_SIZE - 64
+    for secret_key in (b.secret_key, b.secret_key[:dk_pke] + a.secret_key[dk_pke:]):
+        with pytest.raises(KeyPairMismatchError):
+            cls.from_keys(a.public_key, secret_key)
+
+    bad_hash = bytearray(a.secret_key)
+    bad_hash[-64] ^= 1
+    with pytest.raises(InvalidDecapsulationKeyError):
+        cls.from_keys(a.public_key, bytes(bad_hash))
+
+    # An all-ones first coefficient is not reduced modulo q.
+    with pytest.raises(InvalidEncapsulationKeyError):
+        cls.from_keys(b"\xff\xff" + a.public_key[2:], a.secret_key)

@@ -20,7 +20,7 @@
 
 use super::check::{check_ct, check_dk, check_ek, check_len, split_dk, DkParts, HASH_BYTES};
 use super::compress::MSG_BYTES;
-use super::ct::reject_on_mismatch;
+use super::ct::{equal, reject_on_mismatch};
 use super::kpke;
 use super::params::ParamSet;
 use crate::kyber::error::KyberError;
@@ -178,6 +178,35 @@ pub(crate) fn decaps<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret
     check_ct::<K>(c)?;
     check_dk::<K>(dk)?;
     decaps_internal::<K>(dk, c)
+}
+
+/// The checks of FIPS 203 section 7.1 for a key pair we did not generate:
+/// section 7.2 on `ek`, section 7.3 on `dk`, `ek` equal to the copy inside `dk`,
+/// then pairwise consistency, which is the only one that reads `dk_PKE`.
+/// `z` cannot be checked without the seed.
+fn check_keypair_with<const K: usize, R: RngCore + CryptoRng>(
+    ek: &[u8],
+    dk: &[u8],
+    rng: &mut R,
+) -> Result<(), KyberError> {
+    check_ek::<K>(ek)?;
+    check_dk::<K>(dk)?;
+    // Both sides are public.
+    if split_dk::<K>(dk)?.ek != ek {
+        return Err(KyberError::KeyPairMismatch);
+    }
+    let (sent, c) = encaps_with::<K, _>(ek, rng)?;
+    let received = decaps_internal::<K>(dk, &c)?;
+    if equal(&sent, &received) {
+        Ok(())
+    } else {
+        Err(KyberError::KeyPairMismatch)
+    }
+}
+
+/// `check_keypair_with` and the OS random generator.
+pub(crate) fn check_keypair<const K: usize>(ek: &[u8], dk: &[u8]) -> Result<(), KyberError> {
+    check_keypair_with::<K, _>(ek, dk, &mut OsRng)
 }
 
 /// Algorithms 16 to 18 for vector tests. Not for applications (section 3.3).
@@ -339,6 +368,28 @@ mod tests {
         assert_eq!((*k, c), (*k2, c2));
     }
     all_sets!(encaps_derivation, encaps_derivation_for_all_sets);
+
+    fn keypair_check<const K: usize>() {
+        let (ek, dk) = keygen::<K>().unwrap();
+        let (other_ek, other_dk) = keygen::<K>().unwrap();
+        let check = |ek: &[u8], dk: &[u8]| check_keypair_with::<K, _>(ek, dk, &mut OsRng);
+        let mismatch = Err(KyberError::KeyPairMismatch);
+        assert_eq!(check(&ek, &dk), Ok(()));
+        assert_eq!(check(&other_ek, &other_dk), Ok(()));
+        assert_eq!(check(&ek, &other_dk), mismatch);
+        // Another key's dk_PKE: ek and H(ek) still match, only the pairwise check sees it.
+        let mut spliced = dk.to_vec();
+        let dk_pke = ParamSet::<K>::DK_PKE_BYTES;
+        spliced[..dk_pke].copy_from_slice(&other_dk[..dk_pke]);
+        assert_eq!(check_dk::<K>(&spliced), Ok(()));
+        assert_eq!(check(&ek, &spliced), mismatch);
+        // A failing generator never lets a key through.
+        assert_eq!(
+            check_keypair_with::<K, _>(&ek, &dk, &mut FailingRng::new(0)),
+            Err(KyberError::RandomBytesGeneration)
+        );
+    }
+    all_sets!(keypair_check, keypair_check_for_all_sets);
 
     /// A modified ciphertext gives J(z || c), different from K and from the
     /// secret of any other modified ciphertext, and the same on every call.

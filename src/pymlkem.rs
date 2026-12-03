@@ -28,6 +28,7 @@ fn error_class(error: &KyberError) -> &'static str {
         KyberError::RandomBytesGeneration => "RandomnessError",
         KyberError::InvalidEncapsulationKey => "InvalidEncapsulationKeyError",
         KyberError::InvalidDecapsulationKey => "InvalidDecapsulationKeyError",
+        KyberError::KeyPairMismatch => "KeyPairMismatchError",
     }
 }
 
@@ -83,9 +84,14 @@ fn decaps<'py, const K: usize>(
     Ok(PyBytes::new(py, &shared_secret[..]))
 }
 
-/// The three `#[pyfunction]`s of one parameter set.
+/// Returns nothing: the secrets of the pairwise check never leave Rust.
+fn check_keypair<const K: usize>(py: Python<'_>, ek: &[u8], dk: &[u8]) -> PyResult<()> {
+    kem::check_keypair::<K>(ek, dk).map_err(|e| to_py_err(py, e))
+}
+
+/// The four `#[pyfunction]`s of one parameter set.
 macro_rules! parameter_set {
-    ($keygen:ident, $encaps:ident, $decaps:ident, $params:ty) => {
+    ($keygen:ident, $encaps:ident, $decaps:ident, $check:ident, $params:ty) => {
         #[pyfunction]
         #[pyo3(signature = (seed=None))]
         pub fn $keygen<'py>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesPair<'py>> {
@@ -105,6 +111,11 @@ macro_rules! parameter_set {
         ) -> PyResult<Bound<'py, PyBytes>> {
             decaps::<{ <$params>::K }>(py, ciphertext, dk)
         }
+
+        #[pyfunction]
+        pub fn $check(py: Python<'_>, ek: &[u8], dk: &[u8]) -> PyResult<()> {
+            check_keypair::<{ <$params>::K }>(py, ek, dk)
+        }
     };
 }
 
@@ -112,17 +123,20 @@ parameter_set!(
     _mlkem_512_keygen,
     _mlkem_512_encaps,
     _mlkem_512_decaps,
+    _mlkem_512_check_keypair,
     MlKem512
 );
 parameter_set!(
     _mlkem_768_keygen,
     _mlkem_768_encaps,
     _mlkem_768_decaps,
+    _mlkem_768_check_keypair,
     MlKem768
 );
 parameter_set!(
     _mlkem_1024_keygen,
     _mlkem_1024_encaps,
     _mlkem_1024_decaps,
+    _mlkem_1024_check_keypair,
     MlKem1024
 );

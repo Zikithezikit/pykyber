@@ -22,6 +22,10 @@ class InvalidDecapsulationKeyError(KyberError):
     """The decapsulation key failed the hash check of FIPS 203 section 7.3."""
 
 
+class KeyPairMismatchError(KyberError):
+    """The public key and the secret key do not belong to the same key pair."""
+
+
 class RandomnessError(KyberError):
     """The operating system random generator failed."""
 

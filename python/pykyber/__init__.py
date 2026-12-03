@@ -10,6 +10,7 @@ from ._error import (
     InvalidDecapsulationKeyError,
     InvalidEncapsulationKeyError,
     InvalidInputError,
+    KeyPairMismatchError,
     RandomnessError,
 )
 from ._deprecation import KyberDeprecationWarning
@@ -38,6 +39,7 @@ __all__ = [
     "InvalidDecapsulationKeyError",
     "InvalidEncapsulationKeyError",
     "InvalidInputError",
+    "KeyPairMismatchError",
     "RandomnessError",
 ]
 
