@@ -1,0 +1,39 @@
+# Dependency advisories (RustSec) for everything in Cargo.lock. Kept apart from
+# CI.yml so the weekly schedule does not rebuild every wheel.
+name: audit
+
+on:
+  pull_request:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/audit.yml
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/audit.yml
+  schedule:
+    # Mondays 06:00 UTC. A new advisory can land without any change here.
+    # GitHub runs schedules from the default branch only, so this checks main.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      # Vulnerabilities fail by default. Unsound and yanked crates fail too;
+      # "unmaintained" notices are printed but do not fail the job. To accept an
+      # advisory, add `--ignore RUSTSEC-xxxx-xxxx` with the reason in a comment.
+      - name: cargo audit
+        run: cargo audit --deny unsound --deny yanked

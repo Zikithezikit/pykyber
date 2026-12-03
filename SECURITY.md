@@ -276,6 +276,12 @@ fixed only in 0.29.0; this code uses neither API. `zeroize`, `rand_core`,
 `getrandom`, `rand_chacha`: none. `Cargo.lock` moved to `pyo3` 0.29.3 (issue
 #50), which fixes both; an OSV query on 2026-12-03 listed nothing for it.
 
+From issue #57 on, `.github/workflows/audit.yml` runs `cargo audit` against
+`Cargo.lock` on every PR that changes the dependencies and once a week on
+`main`. Vulnerabilities, unsound crates and yanked crates fail the job. The
+first run, `cargo audit` 0.23.0 on 2026-12-03 over the 62 locked crates
+(runtime and dev), reported nothing.
+
 ## Checked, no findings
 
 - Panics reachable from Python: none. About 1000 inputs (random, all-0xFF and
