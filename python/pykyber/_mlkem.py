@@ -45,6 +45,9 @@ class _MlKem:
     SHARED_SECRET_SIZE = _SEED_HALF_BYTES
     SEED_SIZE = 2 * _SEED_HALF_BYTES  # d || z
 
+    # The objects handed out; the hybrid classes set their own.
+    _keypair_type = MlKemKeypair
+    _result_type = MlKemEncapsulationResult
     # The private Rust functions, set per parameter set.
     _keygen: staticmethod
     _encaps: staticmethod
@@ -59,7 +62,7 @@ class _MlKem:
         """
         seed = _validate_ml_kem_seed(seed, cls.SEED_SIZE, cls.ALGORITHM)
         public_key, secret_key = cls._keygen(seed)
-        return MlKemKeypair(cls, public_key, secret_key, seed)
+        return cls._keypair_type(cls, public_key, secret_key, seed)
 
     @classmethod
     def encapsulate(cls, public_key: _Key) -> MlKemEncapsulationResult:
@@ -67,7 +70,7 @@ class _MlKem:
         method = cls.ALGORITHM + ".encapsulate"
         public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
         ciphertext, shared_secret = cls._encaps(public_key)
-        return MlKemEncapsulationResult(cls.ALGORITHM, ciphertext, shared_secret)
+        return cls._result_type(cls.ALGORITHM, ciphertext, shared_secret)
 
     @classmethod
     def decapsulate(cls, ciphertext: Union[bytes, MlKemEncapsulationResult], secret_key: _Key) -> bytes:
@@ -98,7 +101,7 @@ class _MlKem:
         public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
         secret_key = _validate_ml_kem_bytes(secret_key, "secret_key", cls.ALGORITHM, cls.SECRET_KEY_SIZE, method)
         cls._check_keypair(public_key, secret_key)
-        return MlKemKeypair(cls, public_key, secret_key)
+        return cls._keypair_type(cls, public_key, secret_key)
 
 
 class ML_KEM_512(_MlKem):
