@@ -15,7 +15,7 @@ MIT OR Apache-2.0, at your option ([LICENSE-MIT](../LICENSE-MIT), [LICENSE-APACH
 
 ## Platforms
 
-Python 3.8 or newer (one abi3 wheel per platform). CI builds wheels for Linux (glibc and musl; x86_64, x86, aarch64, armv7, s390x, ppc64le), macOS (Intel and Apple silicon), Windows (x64, x86, arm64) and Android, plus an sdist. Tests run on Linux, macOS and Windows. Each Android wheel is linked against one Python version's `libpython` (3.9 in 2.0.0), so expect it to work only with that version ([#54](https://github.com/Zikithezikit/pykyber/issues/54)).
+Python 3.11 or newer (one abi3 wheel per platform). CI builds wheels for Linux (glibc and musl; x86_64, x86, aarch64, armv7, s390x, ppc64le), macOS (Intel and Apple silicon), Windows (x64, x86, arm64) and Android, plus an sdist. Tests run on Linux, macOS and Windows. Each Android wheel is linked against one Python version's `libpython` (3.9 in 2.0.0), so expect it to work only with that version ([#54](https://github.com/Zikithezikit/pykyber/issues/54)).
 
 ## Supply chain
 
