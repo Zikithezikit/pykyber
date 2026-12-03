@@ -110,13 +110,48 @@ ciphertext, shared_secret = result  # __iter__ yields (ct, ss)
 
 ---
 
+## Hybrid: `ML_KEM_768_X25519` (X-Wing)
+
+X-Wing combines ML-KEM-768 with X25519, and the shared secret holds as long as one of the two does.
+
+- It implements `draft-connolly-cfrg-xwing-kem-11` (the class attribute `SPEC`), an Internet-Draft. If the final RFC changes the derivation, keys and ciphertexts made by this class will not work with it.
+- It does not interoperate with the TLS group `X25519MLKEM768` (RFC 10024). The key and ciphertext sizes are the same, so raw bytes cannot tell the two apart, but TLS uses the two secrets side by side and X-Wing hashes them into one.
+- Only the finished 32-byte shared secret is returned.
+
+The interface is that of `ML_KEM_768`, except for:
+
+| Constant | ML_KEM_768_X25519 |
+|----------|-------------------|
+| `PUBLIC_KEY_SIZE` | 1216 (ML-KEM-768 key, then X25519 key) |
+| `SECRET_KEY_SIZE` | 32 |
+| `CIPHERTEXT_SIZE` | 1120 (ML-KEM-768 ciphertext, then X25519 key) |
+| `SEED_SIZE` | 32 |
+| `ALGORITHM` | `"X-Wing"` |
+| `SPEC` | `"draft-connolly-cfrg-xwing-kem-11"` |
+
+The secret key is a 32-byte seed, and the keys are rebuilt from it on every use, so `seed` and `secret_key` are the same bytes:
+
+```python
+keypair = pykyber.ML_KEM_768_X25519()
+same = pykyber.ML_KEM_768_X25519(seed=keypair.secret_key)
+assert same.public_key == keypair.public_key
+```
+
+- `encapsulate(public_key)` checks the ML-KEM part of the key (FIPS 203 section 7.2) and raises `InvalidEncapsulationKeyError` if it fails. The draft asks for no check of the X25519 part, and there is none.
+- `decapsulate(ciphertext, secret_key)` never fails for inputs of the right size. A ciphertext that was not made for the key gives a different secret.
+- `from_keys(public_key, secret_key)` raises `KeyPairMismatchError` if the secret key does not give that public key.
+
+The objects are `HybridKeypair` and `HybridEncapsulationResult`, with the properties and methods of `MlKemKeypair` and `MlKemEncapsulationResult` below. Passing an `ML_KEM_*` or `Kyber*` object to this class, or a hybrid object to those, raises `AlgorithmMismatchError`.
+
+---
+
 ## Exceptions
 
 ### `KyberError`
 
 Subclass of `Exception`, and the base class of every error pykyber raises on invalid input. The name predates ML-KEM and was kept so that existing `except pykyber.KyberError` blocks keep working.
 
-Subclasses, all raised by the `ML_KEM_*` classes:
+Subclasses, raised by the `ML_KEM_*` classes and `ML_KEM_768_X25519`:
 
 | Exception | Raised when |
 |-----------|-------------|
