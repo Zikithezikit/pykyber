@@ -45,7 +45,9 @@ ss = pykyber.ML_KEM_768.decapsulate(ciphertext, secret_key)
 
 #### `from_keys(public_key: bytes, secret_key: bytes) -> MlKemKeypair` *(classmethod)*
 
-Create a keypair object from existing key bytes. Only the sizes are checked here; the section 7.2 and 7.3 checks run when the keys are used.
+Create a keypair object from existing key bytes. The keys are checked as FIPS 203 section 7.1 describes for a key pair from elsewhere: the section 7.2 check on `pk`, the section 7.3 check on `sk`, `pk` against the copy stored inside `sk`, and a pairwise consistency test (one encapsulation and one decapsulation with fresh randomness). A failure raises `InvalidEncapsulationKeyError`, `InvalidDecapsulationKeyError`, `KeyPairMismatchError` or `RandomnessError`.
+
+The last 32 bytes of `sk` (`z`) cannot be checked without the seed. A corrupted `z` only changes the secret returned for an invalid ciphertext (implicit rejection).
 
 ```python
 keypair = pykyber.ML_KEM_768.from_keys(pk, sk)
@@ -121,6 +123,7 @@ Subclasses, all raised by the `ML_KEM_*` classes:
 | `InvalidInputError` | an argument has the wrong type or length (key, ciphertext, seed) |
 | `InvalidEncapsulationKeyError` | the encapsulation key fails the modulus check of FIPS 203 section 7.2 |
 | `InvalidDecapsulationKeyError` | the decapsulation key fails the hash check of FIPS 203 section 7.3 |
+| `KeyPairMismatchError` | `from_keys` is given a public key and a secret key that do not belong together |
 | `RandomnessError` | the operating system random generator fails |
 | `DecapsulationError` | decapsulation fails |
 | `AlgorithmMismatchError` | an object of another algorithm or parameter set is passed (also a `TypeError`) |

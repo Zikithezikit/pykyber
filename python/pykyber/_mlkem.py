@@ -49,6 +49,7 @@ class _MlKem:
     _keygen: staticmethod
     _encaps: staticmethod
     _decaps: staticmethod
+    _check_keypair: staticmethod
 
     def __new__(cls, seed: Optional[bytes] = None) -> MlKemKeypair:
         """Generate a new key pair, optionally from a 64-byte seed ``d || z``.
@@ -84,12 +85,19 @@ class _MlKem:
     def from_keys(cls, public_key: _Key, secret_key: _Key) -> MlKemKeypair:
         """Create a Keypair object from existing public and secret keys.
 
-        Only the sizes are checked here; the checks of FIPS 203 sections 7.2
-        and 7.3 run when the keys are used.
+        Runs the checks of FIPS 203 section 7.1 for keys from elsewhere: the
+        section 7.2 and 7.3 checks, ``public_key`` against the copy inside
+        ``secret_key``, and one encapsulation and decapsulation with fresh
+        randomness. The last 32 bytes of the secret key (``z``) cannot be
+        checked without the seed; they only change the implicit-rejection secret.
+
+        Raises ``InvalidEncapsulationKeyError``, ``InvalidDecapsulationKeyError``,
+        ``KeyPairMismatchError`` or ``RandomnessError``.
         """
         method = cls.ALGORITHM + ".from_keys"
         public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
         secret_key = _validate_ml_kem_bytes(secret_key, "secret_key", cls.ALGORITHM, cls.SECRET_KEY_SIZE, method)
+        cls._check_keypair(public_key, secret_key)
         return MlKemKeypair(cls, public_key, secret_key)
 
 
@@ -101,6 +109,7 @@ class ML_KEM_512(_MlKem):
     _keygen = staticmethod(_pykyber._mlkem_512_keygen)
     _encaps = staticmethod(_pykyber._mlkem_512_encaps)
     _decaps = staticmethod(_pykyber._mlkem_512_decaps)
+    _check_keypair = staticmethod(_pykyber._mlkem_512_check_keypair)
 
 
 class ML_KEM_768(_MlKem):
@@ -111,6 +120,7 @@ class ML_KEM_768(_MlKem):
     _keygen = staticmethod(_pykyber._mlkem_768_keygen)
     _encaps = staticmethod(_pykyber._mlkem_768_encaps)
     _decaps = staticmethod(_pykyber._mlkem_768_decaps)
+    _check_keypair = staticmethod(_pykyber._mlkem_768_check_keypair)
 
 
 class ML_KEM_1024(_MlKem):
@@ -121,3 +131,4 @@ class ML_KEM_1024(_MlKem):
     _keygen = staticmethod(_pykyber._mlkem_1024_keygen)
     _encaps = staticmethod(_pykyber._mlkem_1024_encaps)
     _decaps = staticmethod(_pykyber._mlkem_1024_decaps)
+    _check_keypair = staticmethod(_pykyber._mlkem_1024_check_keypair)
