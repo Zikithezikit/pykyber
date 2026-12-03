@@ -1,6 +1,7 @@
 pub mod kyber;
 pub(crate) mod mlkem;
 mod pymlkem;
+mod x25519;
 
 use kyber::{
     crypto_kem_dec_1024, crypto_kem_dec_512, crypto_kem_enc_1024, crypto_kem_enc_512,

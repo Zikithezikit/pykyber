@@ -9,7 +9,7 @@ MIT OR Apache-2.0, at your option ([LICENSE-MIT](../LICENSE-MIT), [LICENSE-APACH
 ## What it depends on
 
 - Python: no runtime dependencies. The wheel is a single compiled extension plus a small pure-Python wrapper.
-- Rust, compiled into the wheel: `pyo3`, `zeroize`, `rand` and `rand_core`. All cryptography (Keccak/SHAKE, the NTT, ML-KEM itself) is in this repository, with no third-party crypto crate.
+- Rust, compiled into the wheel: `pyo3`, `zeroize`, `rand`, `rand_core` and `curve25519-dalek` (with `subtle`, `cfg-if` and, on x86_64, `cpufeatures`). Keccak/SHAKE, the NTT, ML-KEM and Kyber are implemented in this repository. The one exception is X25519: it comes from `curve25519-dalek`, pinned to an exact version (5.1.0) and used only through its Montgomery ladder (`src/x25519.rs`).
 - Dev-only crates (test vectors, a reference ML-KEM for differential tests) are never linked into the wheel.
 - `Cargo.lock` is committed and CI runs the Rust tests with `--locked`, so a given commit resolves to the same dependency versions.
 

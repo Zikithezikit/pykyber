@@ -1,7 +1,7 @@
 # Contributing to PyKyber
 
 PyKyber is a post-quantum KEM library: round-3 CRYSTALS-Kyber, implemented
-from scratch in Rust (no third-party crypto at runtime) and exposed to Python
+from scratch in Rust (the only third-party crypto at runtime is X25519, from one pinned crate) and exposed to Python
 through PyO3. Release 2.0.0 added ML-KEM (FIPS 203) beside the legacy Kyber
 API. This file covers how to work on the repo; `AGENTS.md` is the binding
 rulebook for humans *and* AI agents.
