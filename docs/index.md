@@ -1,8 +1,8 @@
 # pykyber docs
 
-- [API Reference](api.md): full class and function documentation (ML-KEM, and the deprecated Kyber classes)
+- [API Reference](api.md): full class and function documentation (ML-KEM, the X-Wing hybrid `ML_KEM_768_X25519`, and the deprecated Kyber classes)
 - [Using PyKyber in a company](enterprise.md): licensing, dependencies, supply chain, security status, support and versioning
-- [Kyber to ML-KEM migration](migration.md): what changes when you switch, and why both sides must switch together
+- [Migration](migration.md): upgrading to 3.0, and what changes when you switch from Kyber to ML-KEM
 
 ## Quick links
 
