@@ -213,6 +213,15 @@ jobs:
           target: ${{ matrix.platform.target }}
           args: --release --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Smoke test the wheel
+        run: |
+          python -m pip install --no-index --find-links dist pykyber
+          python -c "import pykyber as p; k = p.ML_KEM_768; a = k(); r = k.encapsulate(a.public_key); assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret"
+      - name: Upload wheels
+        uses: actions/upload-artifact@v5
+        with:
+          name: wheels-macos-${{ matrix.platform.target }}
+          path: dist
 
   android:
     runs-on: ubuntu-22.04
