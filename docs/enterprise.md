@@ -21,7 +21,7 @@ Python 3.8 or newer (one abi3 wheel per platform). CI builds wheels for Linux (g
 
 - Release wheels are built in GitHub Actions and carry a build-provenance attestation (`actions/attest-build-provenance`). Verify a downloaded file with `gh attestation verify <wheel> --repo Zikithezikit/pykyber`.
 - Pin the version and, if you can, the hash: `pip install --require-hashes -r requirements.txt` with `pykyber==<version> --hash=sha256:...`.
-- Building from the sdist needs a stable Rust toolchain and `maturin`.
+- Building from the sdist needs a stable Rust toolchain (1.85 or newer) and `maturin`.
 
 ## Security status, stated plainly
 

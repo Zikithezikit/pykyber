@@ -272,8 +272,9 @@ dependencies; `cargo audit` is not installed here, so this is not its output.
 `rand` 0.8.5 has RUSTSEC-2026-0097 (needs the `log` feature, which is off):
 `Cargo.lock` moved to 0.8.6. `pyo3` 0.27.2 has RUSTSEC-2026-0176 (`nth` on list
 and tuple iterators) and RUSTSEC-2026-0177 (`PyCFunction::new_closure`), both
-fixed only in 0.29.0; this code uses neither API, and the 0.29 upgrade is left
-to the maintainer. `zeroize`, `rand_core`, `getrandom`, `rand_chacha`: none.
+fixed only in 0.29.0; this code uses neither API. `zeroize`, `rand_core`,
+`getrandom`, `rand_chacha`: none. `Cargo.lock` moved to `pyo3` 0.29.3 (issue
+#50), which fixes both; an OSV query on 2026-12-03 listed nothing for it.
 
 ## Checked, no findings
 

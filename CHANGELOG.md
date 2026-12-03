@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dependency (issue #50): PyO3 0.29.3, which fixes RUSTSEC-2026-0176 and RUSTSEC-2026-0177 (pykyber used neither affected API). The crate now needs Rust 1.83, declared as `rust-version`; building the sdist needs 1.85 or newer, because Cargo also reads the dev-dependencies (this was already so before the upgrade). From PyO3 itself: free-threaded Python 3.13t is no longer supported, and importing a source build on free-threaded Python no longer turns the GIL back on.
 - Behavior change, `ML_KEM_*.from_keys` (issue #49): it now runs the FIPS 203 section 7.2 and 7.3 checks, requires the public key to be the copy stored inside the secret key, and does one encapsulation and decapsulation to check that the pair works. Before, only the sizes were checked and a mismatched pair silently decapsulated to a different secret. New error `KeyPairMismatchError` (a `KyberError`).
 - Docs: added the PyKyber logo (`docs/assets/logo.png`, plus a mono variant) and show it at the top of the README.
 
