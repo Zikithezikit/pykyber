@@ -22,9 +22,6 @@
 //! stack of the curve crate (`crate::x25519`) and the Keccak round temporaries
 //! (SECURITY.md item 15).
 
-// Nothing calls this before the Python bindings (issue #60) are in.
-#![allow(dead_code)]
-
 use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};

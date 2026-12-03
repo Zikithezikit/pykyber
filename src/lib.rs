@@ -1,6 +1,7 @@
 pub mod kyber;
 pub(crate) mod mlkem;
 mod pymlkem;
+mod pyxwing;
 mod x25519;
 mod xwing;
 
@@ -204,6 +205,12 @@ mod _pykyber {
         _mlkem_1024_check_keypair, _mlkem_1024_decaps, _mlkem_1024_encaps, _mlkem_1024_keygen,
         _mlkem_512_check_keypair, _mlkem_512_decaps, _mlkem_512_encaps, _mlkem_512_keygen,
         _mlkem_768_check_keypair, _mlkem_768_decaps, _mlkem_768_encaps, _mlkem_768_keygen,
+    };
+
+    #[pymodule_export]
+    use super::pyxwing::{
+        _ml_kem_768_x25519_check_keypair, _ml_kem_768_x25519_decaps, _ml_kem_768_x25519_encaps,
+        _ml_kem_768_x25519_keygen,
     };
 
     #[pyfunction]
