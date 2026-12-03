@@ -4,7 +4,7 @@
 
 # PyKyber
 
-Post-quantum key encapsulation for Python: ML-KEM (FIPS 203), written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is X25519, from the pinned `curve25519-dalek` crate. Licensed MIT OR Apache-2.0.
+Post-quantum key encapsulation for Python: ML-KEM (FIPS 203) and the X-Wing hybrid of ML-KEM-768 with X25519, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is X25519, from the pinned `curve25519-dalek` crate. Licensed MIT OR Apache-2.0.
 
 ## Install
 
@@ -12,7 +12,7 @@ Post-quantum key encapsulation for Python: ML-KEM (FIPS 203), written in Rust wi
 pip install pykyber
 ```
 
-Python 3.11 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS and Windows.
+Python 3.11 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS, Windows and Android.
 
 ## Quick start
 
@@ -27,6 +27,18 @@ assert secret == bob.shared_secret
 
 `ML_KEM_512`, `ML_KEM_768` (NIST's default) and `ML_KEM_1024` work the same way.
 
+## Hybrid: ML-KEM-768 with X25519
+
+`ML_KEM_768_X25519` is X-Wing: ML-KEM-768 combined with X25519, so the shared secret holds as long as one of the two does. The interface is the same:
+
+```python
+alice = pykyber.ML_KEM_768_X25519()
+bob = pykyber.ML_KEM_768_X25519.encapsulate(alice.public_key)
+assert alice.decapsulate(bob.ciphertext) == bob.shared_secret
+```
+
+It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. It does not interoperate with the TLS group `X25519MLKEM768`, although the sizes are the same.
+
 ## Sizes
 
 | Class | Public key | Secret key | Ciphertext | Shared secret |
@@ -34,6 +46,7 @@ assert secret == bob.shared_secret
 | `ML_KEM_512` | 800 bytes | 1632 bytes | 768 bytes | 32 bytes |
 | `ML_KEM_768` | 1184 bytes | 2400 bytes | 1088 bytes | 32 bytes |
 | `ML_KEM_1024` | 1568 bytes | 3168 bytes | 1568 bytes | 32 bytes |
+| `ML_KEM_768_X25519` | 1216 bytes | 32 bytes | 1120 bytes | 32 bytes |
 
 ## Performance
 
@@ -44,6 +57,9 @@ Time per call from Python on an Intel Core i7-7700 (Python 3.14, release build, 
 | `ML_KEM_512` | 0.031 ms | 0.037 ms | 0.045 ms |
 | `ML_KEM_768` | 0.052 ms | 0.058 ms | 0.071 ms |
 | `ML_KEM_1024` | 0.082 ms | 0.089 ms | 0.106 ms |
+| `ML_KEM_768_X25519` | 0.100 ms | 0.152 ms | 0.208 ms |
+
+The `ML_KEM_768_X25519` row was measured the same way on 2026-12-03 and is not in the chart.
 
 ![ML-KEM time per operation](https://raw.githubusercontent.com/Zikithezikit/pykyber/main/performance-tests/latency.png)
 
