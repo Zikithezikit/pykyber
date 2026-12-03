@@ -4,7 +4,7 @@
 
 # PyKyber
 
-Post-quantum key encapsulation for Python: ML-KEM (FIPS 203), written in Rust with no third-party crypto crate and no Python dependencies. Licensed MIT OR Apache-2.0.
+Post-quantum key encapsulation for Python: ML-KEM (FIPS 203), written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is X25519, from the pinned `curve25519-dalek` crate. Licensed MIT OR Apache-2.0.
 
 ## Install
 

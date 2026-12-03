@@ -13,6 +13,10 @@ crate-type = ["lib", "cdylib"]
 [dependencies]
 pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py311"] }
 zeroize = { version = "1.7", features = ["derive"] }
+# X25519 for the hybrid KEMs, the only third-party cryptography at runtime
+# (issue #58). Pinned exactly: the curve code changes only when we review it.
+# Only the Montgomery ladder is used, see `src/x25519.rs`.
+curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
 rand = "0.8"
 rand_core = "0.6"
 
