@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; no external crypto crate) and bound with PyO3 + maturin (abi3, Python ≥3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 2.0.0; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
+PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; no external crypto crate) and bound with PyO3 + maturin (abi3, Python ≥3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 2.1.0; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
 
 2.0.0 (issue #3), which added ML-KEM (FIPS 203) beside the legacy Kyber classes, was released on 2026-10-31.
 
@@ -55,5 +55,5 @@ Other locations: docs are in `docs/` (`api.md`, `index.md`), the benchmark is in
 
 - GitHub `Zikithezikit/pykyber`. The default branch is `main`. **Work happens on `dev`**: branch from it as `<type>/<issue>-<short-name>` and open PRs against it, never `main`.
 - Issues #4–#18 were the 2.0 work packages, all sub-issues of #3 in milestone `2.0.0`, with "blocked by" links set.
-- Tags are `v0.1.0`…`v0.2.0`, `v1.0.5` and `v2.0.0`. The legacy golden vectors should come from `v1.0.5` / the PyPI 1.0.5 wheel.
+- Tags are `v0.1.0`…`v0.2.0`, `v1.0.5`, `v2.0.0` and `v2.1.0`. The legacy golden vectors should come from `v1.0.5` / the PyPI 1.0.5 wheel.
 - Commit style is Conventional Commits (`fix:`, `feat:`, `security:`).
