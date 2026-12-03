@@ -54,7 +54,8 @@ The constants (`PUBLIC_KEY_SIZE`, `SECRET_KEY_SIZE`, `CIPHERTEXT_SIZE`, `SHARED_
 
 What is different besides the names:
 
-- ML-KEM checks keys when they are used: an encapsulation key that fails the modulus check of FIPS 203 section 7.2 raises `InvalidEncapsulationKeyError`, and a decapsulation key that fails the hash check of section 7.3 raises `InvalidDecapsulationKeyError`. Both are subclasses of `KyberError`, so existing `except pykyber.KyberError` blocks still catch them.
+- ML-KEM checks keys when they are used and in `from_keys`: an encapsulation key that fails the modulus check of FIPS 203 section 7.2 raises `InvalidEncapsulationKeyError`, and a decapsulation key that fails the hash check of section 7.3 raises `InvalidDecapsulationKeyError`. Both are subclasses of `KyberError`, so existing `except pykyber.KyberError` blocks still catch them.
+- `ML_KEM_*.from_keys` also raises `KeyPairMismatchError` when the two keys do not belong to the same key pair.
 - The new errors `InvalidInputError`, `RandomnessError`, `DecapsulationError` and `AlgorithmMismatchError` are also subclasses of `KyberError`.
 - Static `decapsulate` takes `(ciphertext, secret_key)` in both families.
 

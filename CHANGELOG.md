@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Behavior change, `ML_KEM_*.from_keys` (issue #49): it now runs the FIPS 203 section 7.2 and 7.3 checks, requires the public key to be the copy stored inside the secret key, and does one encapsulation and decapsulation to check that the pair works. Before, only the sizes were checked and a mismatched pair silently decapsulated to a different secret. New error `KeyPairMismatchError` (a `KyberError`).
 - Docs: added the PyKyber logo (`docs/assets/logo.png`, plus a mono variant) and show it at the top of the README.
 - License: PyKyber is now licensed under MIT OR Apache-2.0, at the user's option (`LICENSE-MIT`, `LICENSE-APACHE`; `license = "MIT OR Apache-2.0"` in `Cargo.toml` and `pyproject.toml`). Version 1.0.5 was released under the Unlicense, and it still is. The `LICENSE` file and the "License :: Public Domain" classifier are gone.
 

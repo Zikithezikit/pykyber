@@ -11,6 +11,8 @@ pub enum KyberError {
     InvalidEncapsulationKey,
     /// ML-KEM decapsulation key failed the hash check of FIPS 203 section 7.3.
     InvalidDecapsulationKey,
+    /// ML-KEM public and secret key do not belong to the same key pair.
+    KeyPairMismatch,
 }
 
 impl KyberError {
@@ -49,6 +51,10 @@ impl core::fmt::Display for KyberError {
             KyberError::InvalidDecapsulationKey => write!(
                 f,
                 "Invalid decapsulation key: the stored hash of the encapsulation key does not match"
+            ),
+            KyberError::KeyPairMismatch => write!(
+                f,
+                "Invalid key pair: the public key and the secret key do not belong together"
             ),
         }
     }

@@ -199,9 +199,9 @@ mod _pykyber {
 
     #[pymodule_export]
     use super::pymlkem::{
-        _mlkem_1024_decaps, _mlkem_1024_encaps, _mlkem_1024_keygen, _mlkem_512_decaps,
-        _mlkem_512_encaps, _mlkem_512_keygen, _mlkem_768_decaps, _mlkem_768_encaps,
-        _mlkem_768_keygen,
+        _mlkem_1024_check_keypair, _mlkem_1024_decaps, _mlkem_1024_encaps, _mlkem_1024_keygen,
+        _mlkem_512_check_keypair, _mlkem_512_decaps, _mlkem_512_encaps, _mlkem_512_keygen,
+        _mlkem_768_check_keypair, _mlkem_768_decaps, _mlkem_768_encaps, _mlkem_768_keygen,
     };
 
     #[pyfunction]
