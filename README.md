@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="PyKyber" width="400">
+  <img src="https://raw.githubusercontent.com/Zikithezikit/pykyber/main/docs/assets/logo.png" alt="PyKyber" width="400">
 </p>
 
 # PyKyber
@@ -45,7 +45,7 @@ Time per call from Python on an Intel Core i7-7700 (Python 3.14, release build, 
 | `ML_KEM_768` | 0.052 ms | 0.058 ms | 0.071 ms |
 | `ML_KEM_1024` | 0.082 ms | 0.089 ms | 0.106 ms |
 
-![ML-KEM time per operation](performance-tests/latency.png)
+![ML-KEM time per operation](https://raw.githubusercontent.com/Zikithezikit/pykyber/main/performance-tests/latency.png)
 
 ## More
 
