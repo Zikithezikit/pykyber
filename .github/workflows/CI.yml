@@ -224,6 +224,7 @@ jobs:
           - "3.12"
           - "3.13"
           - "3.14"
+          - "3.15"
     steps:
       - uses: actions/checkout@v6
       # maturin needs a host interpreter that satisfies requires-python; the
@@ -321,11 +322,80 @@ jobs:
           manylinux: off
         env:
           ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+      # Issue #54. On Android an extension module has to name its libpython, and
+      # an app built the way the Python docs describe ships only
+      # libpython3.X.so, not the stable-ABI libpython3.so. So the module is
+      # linked against one version and the wheel is tagged for that version
+      # alone, in place of the abi3 tag maturin gives it.
+      - name: Tag the wheel for its Python version and check what it links against
+        run: |
+          TAG="cp$(echo "$PYVER" | tr -d .)"
+          python -m pip install wheel
+          python -m wheel tags --remove --python-tag "$TAG" --abi-tag "$TAG" dist/*.whl
+          ls dist/pykyber-*-"$TAG"-"$TAG"-android_*.whl
+          unzip -q dist/*.whl -d unpacked
+          readelf -d unpacked/pykyber/*.so | grep NEEDED | tee needed.txt
+          # One libpython, and it is this version's.
+          [ "$(grep -o 'libpython[^]]*' needed.txt)" = "libpython${PYVER}.so" ]
+        env:
+          PYVER: ${{ matrix.python-version }}
       - name: Upload wheels
         uses: actions/upload-artifact@v5
         with:
           name: wheels-android-${{ matrix.target }}-${{ matrix.python-version }}
           path: dist
+
+  # Added by hand for issue #54. The Android wheels are cross-built against an
+  # empty stand-in for libpython, so a green build does not show that they
+  # load. This runs the x86_64 wheel in an emulator, inside the test app of
+  # python.org's own Android package (the app cibuildwheel uses too).
+  android-import:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The SHA-256 is of the package as downloaded on 2026-12-03.
+          - python-version: "3.14"
+            package: "3.14.9"
+            sha256: af218190e6ad0fbce98e46c17ea495383db045488298cfdeb081278a86941170
+          - python-version: "3.15"
+            package: "3.15.2"
+            sha256: e5b46c72295e558991bbe98415ac29bc1448aca35a8e660ddfe017e20305cbf8
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: wheels-android-x86_64-linux-android-${{ matrix.python-version }}
+          path: dist
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Fetch Python for Android from python.org
+        run: |
+          NAME="python-${PACKAGE}-x86_64-linux-android.tar.gz"
+          curl -fsSLO "https://www.python.org/ftp/python/${PACKAGE}/${NAME}"
+          echo "${SHA256}  ${NAME}" | sha256sum --check
+          mkdir python-android
+          tar -xzf "$NAME" -C python-android
+        env:
+          PACKAGE: ${{ matrix.package }}
+          SHA256: ${{ matrix.sha256 }}
+      - name: Import the wheel and run one key exchange in the emulator
+        run: |
+          unzip -q dist/*.whl -d site-packages
+          python3 python-android/android.py test --managed maxVersion -v \
+            --site-packages "$PWD/site-packages" -- -c "$SMOKE_TEST"
+        env:
+          SMOKE_TEST: >-
+            import sys, sysconfig, pykyber as p; k = p.ML_KEM_768; a = k();
+            r = k.encapsulate(a.public_key);
+            assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret;
+            print("pykyber ran ML-KEM-768 on", sysconfig.get_platform(), sys.version)
 
   sdist:
     runs-on: ubuntu-latest
@@ -346,7 +416,7 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     if: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
-    needs: [test, linux, linux-pypy, musllinux, windows, macos, android, sdist]
+    needs: [test, linux, linux-pypy, musllinux, windows, macos, android, android-import, sdist]
     permissions:
       # Use to sign the release artifacts
       id-token: write
