@@ -1,4 +1,16 @@
-# Migrating from Kyber to ML-KEM
+# Migration
+
+## Upgrading to 3.0
+
+The Python floor is the only breaking change. Code that runs on 2.1 runs on 3.0 unchanged, and Kyber and ML-KEM give the same output as before.
+
+- Python 3.11 or newer is required. On Python 3.8, 3.9 and 3.10, `pip install pykyber` keeps installing 2.1.x, which gets security fixes until 2027-12-03.
+- Building from source needs Rust 1.85 or newer.
+- New and opt-in: `ML_KEM_768_X25519`, the X-Wing hybrid of ML-KEM-768 and X25519. It follows an Internet-Draft; see the [API reference](api.md#hybrid-ml_kem_768_x25519-x-wing) before you store keys made with it.
+- The wheel now contains one third-party cryptographic crate, `curve25519-dalek`, pinned to an exact version and used for X25519 only.
+- Android: there is now one wheel per Python version (3.11 to 3.15) and architecture. The 2.x Android wheels are tagged for every Python but linked against 3.9.
+
+## Migrating from Kyber to ML-KEM
 
 pykyber 2.0 adds `ML_KEM_512`, `ML_KEM_768` and `ML_KEM_1024`, which implement ML-KEM as standardized in FIPS 203. `Kyber512`, `Kyber768` and `Kyber1024` implement round-3 CRYSTALS-Kyber, the draft that ML-KEM replaced. The Kyber classes still work and still produce exactly the output of pykyber 1.0.5, but they are deprecated. New code should use ML-KEM; NIST recommends ML-KEM-768 as the default parameter set (FIPS 203, section 8).
 

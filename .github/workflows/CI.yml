@@ -204,7 +204,12 @@ jobs:
       - name: Smoke test the wheel
         run: |
           python -m pip install --no-index --find-links dist pykyber
-          python -c "import pykyber as p; k = p.ML_KEM_768; a = k(); r = k.encapsulate(a.public_key); assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret"
+          python -c "
+          import pykyber as p
+          for k in (p.ML_KEM_768, p.ML_KEM_768_X25519):
+              a = k(); r = k.encapsulate(a.public_key)
+              assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret, k.ALGORITHM
+          "
       - name: Upload wheels
         uses: actions/upload-artifact@v5
         with:
@@ -392,10 +397,10 @@ jobs:
             --site-packages "$PWD/site-packages" -- -c "$SMOKE_TEST"
         env:
           SMOKE_TEST: >-
-            import sys, sysconfig, pykyber as p; k = p.ML_KEM_768; a = k();
-            r = k.encapsulate(a.public_key);
-            assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret;
-            print("pykyber ran ML-KEM-768 on", sysconfig.get_platform(), sys.version)
+            import sys, sysconfig, pykyber as p;
+            assert all(k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret
+            for k in (p.ML_KEM_768, p.ML_KEM_768_X25519) for a in [k()] for r in [k.encapsulate(a.public_key)]);
+            print("pykyber ran ML-KEM-768 and X-Wing on", sysconfig.get_platform(), sys.version)
 
   sdist:
     runs-on: ubuntu-latest
