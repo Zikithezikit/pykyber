@@ -327,3 +327,130 @@ levels (+0.9%, 0.0%, -4.2%); key generation and encapsulation slower by up to
 about 0.02 ms (Kyber768 keygen 0.051 to 0.074 ms, Kyber1024 keygen 0.087 to
 0.113 ms, encapsulation +7% to +13%), most likely the `getrandom` call that
 replaced `thread_rng`. The full key exchange moved -14% to +2%, inside the noise.
+
+# X-Wing checks (issue #61)
+
+Checks of the X-Wing code (`src/xwing.rs`, `src/x25519.rs`, `src/pyxwing.rs`,
+`python/pykyber/_hybrid.py`) and of the part of `curve25519-dalek` 5.1.0 it
+calls, done on 2026-12-03. Like the pass above, this is evidence from one
+compiler and one machine, produced with the project's own tooling. It is not a
+proof and not a third-party audit. No code was changed.
+
+No finding is above Low. One new Low item (18) is a documented limit.
+
+## 17. Assembly, timing and malformed inputs (no findings)
+
+Assembly. Release builds (`opt-level = 3`, the profile of the wheels) with
+rustc 1.95.0 for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`,
+disassembled with the `llvm-objdump` of that toolchain (LLVM 22.1.2). In each
+function below every conditional branch was read together with the compare in
+front of it, and division instructions were counted. The counts are x86_64 /
+aarch64.
+
+| Function | Branches | What they test |
+|---|---|---|
+| `xwing::combiner` | 2 / 2 | The counters of the two wipe loops over the 134-byte input. |
+| `xwing::expand` | 3 / 1 | Wipe loop counters and the capacity of a vector being dropped. |
+| `xwing::decaps` | 5 / 5 | The lengths of `ct` and `sk`, the length of the expanded `sk_M`, the FIPS 203 section 7.3 hash compare (`H(ek)` against the copy in the key, both public), and whether the ML-KEM call returned an error. |
+| `xwing::encaps` | 11 / 11 | The length of `pk`, whether the ML-KEM half returned an error (bad key or failed generator), allocation and capacity checks, drops. |
+| `x25519::x25519` | 0 / 0 | |
+| `MontgomeryPoint * Scalar` (the ladder loop) | 5 / 5 | The state of the bit iterator: its skip counter, its position against the end, a bounds check and the end-of-iteration marker. None tests the value of a scalar bit; the conditional swap is inlined without a branch. |
+| `differential_add_and_double` | 0 / 0 | |
+| `FieldElement51` `mul`, `square`, `to_bytes`, `from_bytes`, `invert`, `pow22501` | 0 / 0 | |
+| `FieldElement51::pow2k` | 1 / 1 | The loop counter `k`, a constant at each call site. |
+| `ProjectivePoint::conditional_select`, `as_affine` | 0 / 0 | |
+
+None of these functions contains a division instruction. No branch depends on
+the seed, `sk_X`, the ephemeral scalar, `ss_M`, `ss_X` or the combiner input.
+The ML-KEM functions the X-Wing code calls were not read again here.
+
+Limits of the assembly check. One compiler version. The wheels on PyPI are
+built in CI with whatever stable toolchain is current, for more targets than
+the two looked at; on 32-bit targets the curve crate uses a different field
+backend (`u32`), which was not read. The crate's constant-time swap goes
+through `subtle`, whose optimization barrier is best effort by its own
+documentation. Timing of multiply instructions on CPUs where it depends on the
+operands was not assessed.
+
+Timing. Decapsulation was timed through `_pykyber._ml_kem_768_x25519_decaps`
+in a release build, with a fixed key and four classes of ciphertext: valid, a
+valid one with one bit of `ct_M` flipped (implicit rejection), a valid `ct_M`
+with a random `ct_X`, and fully random bytes. 100 000 calls per class in a
+seeded random order, on one pinned core of an Intel i7-7700 (Linux, governor
+`powersave`, Python 3.14.4). Each class was compared with the valid class by
+Welch's t on the raw timings and after cropping the slowest values at the
+99th, 95th, 90th and 80th percentile; a pair counts as flagged when |t| is
+above 5 on the whole run and on both halves with the same sign.
+
+Result: nothing flagged. The largest |t| over the 15 comparisons was 1.68. A
+call takes about 205 microseconds, and the smallest mean difference the run
+could have shown at |t| = 5 was about 86 ns (80th percentile crop).
+As a positive control, the same run with a 300 ns busy-wait added after every
+call of the three other classes (0.15% of a call) was flagged in all three
+pairs, with |t| between 24 and 27 at the 80th percentile crop.
+
+This shows no difference between accepted and rejected ciphertexts of the
+size stated, on one machine. It says nothing about smaller differences, other
+CPUs, or power and electromagnetic leakage. The script is a small adaptation
+of the one written for issue #16 and is not in the repository. Its delay
+injection counted from the start of the call, which adds nothing to a call
+longer than the delay; the control above was run with that corrected.
+
+Malformed inputs. The four private functions were called from Python against
+a debug build, where integer overflow and debug assertions (the curve crate's
+too) panic: 28 993 calls per run, three runs with different seeds. Inputs:
+every length from 0 to 79 and from 1050 to 1299 for each argument and three
+larger ones, wrong types, `pk_X` and `ct_X` set to the seven encodings of small-order points and
+to non-canonical values, ML-KEM parts with all coefficients 0, q - 1 or q and
+with one coefficient at q, q + 1 or 4095, random and mutated ciphertexts,
+random, all-zero and all-ones seeds. Every call returned bytes of the right
+size or raised a `KyberError` subclass (`TypeError` for a non-bytes argument).
+No panic.
+
+A small-order `pk_X` or `ct_X` is accepted and gives an all-zero X25519
+result. That is what the draft specifies: X-Wing has no check for it and the
+combiner hashes `ct_X` and `pk_X`, so the secret still depends on the ML-KEM
+half. This was not fuzzed with a coverage-guided tool (`cargo-fuzz` needs a
+nightly toolchain and a fuzz target; not done).
+
+Other areas, no findings:
+
+- Input checks: `ct`, `sk` and `pk` lengths are checked before the seed is
+  expanded; the section 7.2 check on `pk_M` runs before any randomness is
+  drawn (tested with a generator that has nothing to give).
+- Randomness: the seed, `m` and the X25519 ephemeral come from `OsRng`; a
+  failure at any of the three draws is an error and never a fallback (tested
+  in Rust with a failing generator). The bindings raise it as
+  `RandomnessError`.
+- Key confusion in the Python API: `from_keys` derives the public key from the
+  seed and compares; `ML_KEM_*` and `Kyber*` objects are refused by algorithm
+  tag in both directions (tested). Raw bytes cannot be told apart: an X-Wing
+  key or ciphertext has the size of the TLS group `X25519MLKEM768`
+  (RFC 10024), which derives its secret differently. The class docstring and
+  the changelog say so; the library cannot detect it.
+- Advisories for the curve crate: RUSTSEC-2026-0620 (AVX-512 backend) is fixed
+  in the pinned 5.1.0 and is not in the code path used; RUSTSEC-2024-0344
+  (scalar subtraction timing) is fixed since 4.1.3 and concerns scalar
+  arithmetic that X25519 does not use. `cargo audit` on the lockfile reports
+  nothing (item 16).
+
+## 18. Copies of X-Wing secrets that cannot be wiped (SEC-013, Low, not fixed)
+
+Class: memory hygiene. Same kind of limit as item 15, written down for the
+new code.
+
+- Keccak stack temporaries (item 15) now also see the X-Wing seed (SHAKE256 in
+  `expand`) and both component secrets (SHA3-256 in the combiner).
+- `curve25519-dalek` takes the X25519 scalar by value and does not wipe its
+  clamped copy, and the two working points of the ladder stay on its stack
+  when it returns. It wipes only the last scalar bit. `src/x25519.rs` wipes
+  the output point and returns the result in `Zeroizing`.
+- The compiler moves secrets between stack slots (in `xwing::encaps` the
+  result of the ML-KEM half is copied on its way into the combiner). The
+  copies left behind are not wiped.
+- The secret key (the seed) and the shared secret become Python `bytes`.
+
+Why it is not fixed: each of these needs `unsafe`, a change inside the curve
+crate, or a different Python API (buffers the caller can wipe), and none of
+them is reachable without reading the memory of the process.
+Status: NOT FIXED, documented limit.
