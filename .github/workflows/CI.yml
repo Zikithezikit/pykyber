@@ -33,7 +33,12 @@ jobs:
           # setup-python has no Python 3.8 build for Apple silicon.
           - os: macos-latest
             python: '3.8'
+          # setup-python has no Python 3.8 build for Ubuntu 26.04.
+          - os: ubuntu-latest
+            python: '3.8'
         include:
+          - os: ubuntu-24.04
+            python: '3.8'
           - os: macos-15-intel
             python: '3.8'
     steps:
