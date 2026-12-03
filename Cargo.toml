@@ -2,6 +2,8 @@
 name = "pykyber"
 version = "2.0.0"
 edition = "2021"
+# What PyO3 needs. The sdist needs 1.85: Cargo also reads the dev-dependencies.
+rust-version = "1.83"
 license = "MIT OR Apache-2.0"
 
 [lib]
@@ -9,7 +11,7 @@ name = "pykyber"
 crate-type = ["lib", "cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.27.0", features = ["extension-module", "abi3-py38"] }
+pyo3 = { version = "0.29.3", features = ["extension-module", "abi3-py38"] }
 zeroize = { version = "1.7", features = ["derive"] }
 rand = "0.8"
 rand_core = "0.6"
