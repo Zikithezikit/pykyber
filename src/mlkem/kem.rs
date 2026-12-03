@@ -125,7 +125,9 @@ fn decaps_internal<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret, 
 
 /// A 32-byte seed (d, z or m) from `rng`; a failing generator is an error, never
 /// a fallback (Algorithm 19 steps 3-5, Algorithm 20 steps 2-4).
-fn random_seed<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Zeroizing<Seed>, KyberError> {
+pub(crate) fn random_seed<R: RngCore + CryptoRng>(
+    rng: &mut R,
+) -> Result<Zeroizing<Seed>, KyberError> {
     let mut seed = Zeroizing::new([0u8; SEED_BYTES]);
     rng.try_fill_bytes(&mut seed[..])
         .map_err(|_| KyberError::RandomBytesGeneration)?;
@@ -143,7 +145,7 @@ fn keygen_with<const K: usize, R: RngCore + CryptoRng>(rng: &mut R) -> Result<Ke
 
 /// Algorithm 20 with the generator as a parameter. The key is checked before
 /// any randomness is drawn.
-fn encaps_with<const K: usize, R: RngCore + CryptoRng>(
+pub(crate) fn encaps_with<const K: usize, R: RngCore + CryptoRng>(
     ek: &[u8],
     rng: &mut R,
 ) -> Result<(SharedSecret, Vec<u8>), KyberError> {
