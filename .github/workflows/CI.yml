@@ -10,11 +10,6 @@ on:
     branches:
       - main
       - dev
-      # Manual edit, WP-0 / issue #4: 2.0 development happens on dev-v2, so
-      # CI must also run on pushes there (PRs already run on pull_request).
-      # `maturin generate-ci github` will not emit this line - re-add it if
-      # the file is ever regenerated.
-      - dev-v2
     tags:
       - '*'
   pull_request:
@@ -25,8 +20,7 @@ permissions:
 
 jobs:
   # Added by hand for issue #7 (maturin generate-ci does not emit it; re-add it
-  # if the file is regenerated). Making `test` and `commits` required checks on
-  # dev-v2 is a branch-protection setting that only the maintainer can change.
+  # if the file is regenerated).
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
