@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; no external crypto crate) and bound with PyO3 + maturin (abi3, Python ≥3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 1.0.5; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
+PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; no external crypto crate) and bound with PyO3 + maturin (abi3, Python ≥3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 2.0.0; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
 
-Active work is 2.0 (issue #3): add ML-KEM (FIPS 203) beside the legacy Kyber classes. The work packages are the sub-issues of #3.
+2.0.0 (issue #3), which added ML-KEM (FIPS 203) beside the legacy Kyber classes, was released on 2026-10-31.
 
 ## Commands
 
@@ -29,7 +29,7 @@ pytest python/tests/test_kyber.py::test_kyber768_new_api
 
 `make clean` deletes `target/`, the built `.so`, and the `.pyi`; rebuild afterwards.
 
-Known baseline (2026-10-30, after WP-4 / #12 and WP-5 / #13 merged): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `pytest python/tests` all pass on `dev-v2`, and the legacy golden vectors (#6) are in. CI (`.github/workflows/CI.yml`) has a `test` job (Linux/macOS/Windows, Python 3.8 and newest); making it a required check on `dev-v2` is a branch-protection setting only the maintainer can change (#7). The clippy lints `needless_range_loop`, `identity_op` and `explicit_counter_loop` are allowed per module in `src/kyber/` because the legacy loops mirror the reference C code; don't add new code that needs them. CI installs the latest stable toolchain, which can be newer than the one on your machine and bring new clippy lints (rustc 1.99 added `chunks_exact_to_as_chunks`, which failed PR #28 although 1.95 was clean), so run clippy with a recent stable before pushing: `rustup toolchain install stable` and `cargo +stable clippy --all-targets -- -D warnings`.
+Known baseline (2026-10-30, after WP-4 / #12 and WP-5 / #13 merged): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `pytest python/tests` all pass on `dev`, and the legacy golden vectors (#6) are in. CI (`.github/workflows/CI.yml`) has a `test` job (Linux/macOS/Windows, Python 3.8 and newest); making it a required check on `dev` is a branch-protection setting only the maintainer can change (#7). The clippy lints `needless_range_loop`, `identity_op` and `explicit_counter_loop` are allowed per module in `src/kyber/` because the legacy loops mirror the reference C code; don't add new code that needs them. CI installs the latest stable toolchain, which can be newer than the one on your machine and bring new clippy lints (rustc 1.99 added `chunks_exact_to_as_chunks`, which failed PR #28 although 1.95 was clean), so run clippy with a recent stable before pushing: `rustup toolchain install stable` and `cargo +stable clippy --all-targets -- -D warnings`.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Other locations: docs are in `docs/` (`api.md`, `index.md`), the benchmark is in
 
 ## Repo state
 
-- GitHub `Zikithezikit/pykyber`. The default branch is still `dev`; `main` exists. **2.0 work happens on `dev-v2`**: branch from it and open PRs against it, never `main` or `dev`. The maintainer merges `dev-v2` into `main` once at the end, and `main` then becomes the default.
-- Issues #4–#18 are the 2.0 work packages, all sub-issues of #3 in milestone `2.0.0`, with "blocked by" links set.
-- Tags are `v0.1.0`…`v0.2.0` and `v1.0.5`. The legacy golden vectors should come from `v1.0.5` / the PyPI 1.0.5 wheel.
+- GitHub `Zikithezikit/pykyber`. The default branch is `main`. **Work happens on `dev`**: branch from it as `<type>/<issue>-<short-name>` and open PRs against it, never `main`.
+- Issues #4–#18 were the 2.0 work packages, all sub-issues of #3 in milestone `2.0.0`, with "blocked by" links set.
+- Tags are `v0.1.0`…`v0.2.0`, `v1.0.5` and `v2.0.0`. The legacy golden vectors should come from `v1.0.5` / the PyPI 1.0.5 wheel.
 - Commit style is Conventional Commits (`fix:`, `feat:`, `security:`).

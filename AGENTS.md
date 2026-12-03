@@ -2,7 +2,7 @@
 
 You are working on **pykyber**, a post-quantum KEM library: an in-house Rust implementation (no third-party crypto at runtime) with PyO3 bindings, released under MIT OR Apache-2.0 (version 1.0.5 was released under the Unlicense). People will run your code to protect real secrets. A test that passes is necessary but not sufficient; code that is correct but leaks timing is a vulnerability.
 
-Current work: the 2.0 release (GitHub issue #3), split into work packages (WPs), the sub-issues of #3. Read the WP you are assigned before you start.
+Work comes from GitHub issues. Read the issue you are assigned before you start. Release 2.0.0 (issue #3) shipped on 2026-10-31.
 
 ## Non-negotiables
 
@@ -10,7 +10,7 @@ Current work: the 2.0 release (GitHub issue #3), split into work packages (WPs),
 2. **Follow the spec, not memory.** ML-KEM code implements FIPS 203 (final). Before writing or reviewing an algorithm, read its text in the standard and cite it in a comment (`// FIPS 203 Alg 18, step 9`). Round-3 Kyber and ML-KEM differ in ways that look like typos (`G(d‖k)`, no `H(m)`, no `H(c)` in the KDF); don't "fix" one into the other.
 3. **Never weaken a test to make it pass.** Don't loosen an assertion, regenerate expected values from the code under test, or mark a test `#[ignore]`/`skip`. If you think a test is wrong, show evidence from a primary source and say so.
 4. **No new runtime dependencies** without maintainer approval. Dev-only crates for testing (e.g. a reference ML-KEM for differential tests, `cargo-fuzz`) are fine in `[dev-dependencies]`.
-5. **Don't touch the public API** beyond what the WP asks. No renames, no removals, no behavior changes to existing classes (other than the WP-6 deprecation warning).
+5. **Don't touch the public API** beyond what the issue asks. No renames, no removals, no behavior changes to existing classes unless the issue asks for it.
 6. **Don't claim what you didn't verify.** In PR descriptions and reports, separate "verified (how)" from "believed". If you couldn't run something, say so.
 
 ## Constant-time and secret-handling rules (Rust)
@@ -47,16 +47,16 @@ Applies to all new code, Rust and Python, tests included.
 
 ## Workflow
 
-- Branch from `dev-v2` as `wp<N>-<short-name>`, and open every PR against `dev-v2`. Never target `main` or `dev`: the maintainer merges `dev-v2` into `main` once, when 2.0 is done.
-- One WP (or less) per PR; Conventional Commit messages (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `security:`, `refactor:`). Never push directly to `dev-v2`, `main` or `dev`, never merge, never force-push shared branches.
-- **Every commit must pass on its own.** PRs are rebase-merged, so each commit lands on `dev-v2` as is. Each commit must build and pass the checks below, not just the last one in the PR.
+- Branch from `dev` as `<type>/<issue>-<short-name>` (e.g. `fix/49-from-keys-mismatch`), and open every PR against `dev`. Never target `main`.
+- One issue (or less) per PR; Conventional Commit messages (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `security:`, `refactor:`). Never push directly to `main` or `dev`, never merge, never force-push shared branches.
+- **Every commit must pass on its own.** PRs are rebase-merged, so each commit lands on `dev` as is. Each commit must build and pass the checks below, not just the last one in the PR.
 - **Fix code in the commit that introduced it.** When review or CI finds a problem, don't add a "fix review comments" commit. Make a fixup commit and fold it in:
   ```bash
   git commit --fixup=<sha-of-commit-being-fixed>
-  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash dev-v2
-  git push --force-with-lease          # only ever on your own wp<N>-* branch
+  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash dev
+  git push --force-with-lease          # only ever on your own topic branch
   ```
-  Rebase onto the latest `dev-v2` the same way instead of merging `dev-v2` into your branch.
+  Rebase onto the latest `dev` the same way instead of merging `dev` into your branch.
 - Keep refactors separate from behavior changes. Crypto PRs should stay under about 400 changed lines, not counting vector files.
 - Match the surrounding code style. New ML-KEM code is generic over the parameter set; don't add more `_512/_768/_1024` copies.
 - Add a line under `## Unreleased` in `CHANGELOG.md` for user-visible changes. Version numbers live in **both** `Cargo.toml` and `pyproject.toml`.
@@ -81,14 +81,14 @@ maturin develop && pytest python/tests
 Then prove every commit in the branch passes, not only the tip:
 
 ```bash
-git rebase --exec 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --no-fail-fast && maturin develop && pytest python/tests' dev-v2
+git rebase --exec 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --no-fail-fast && maturin develop && pytest python/tests' dev
 ```
 
 If you touched secret-handling code, also complete the PR checklist below and include evidence (e.g. the assembly grep output) in the PR.
 
 ## Online sources
 
-Standards and advisories change. At the start of each WP, and whenever you rely on a spec detail or a vulnerability claim:
+Standards and advisories change. At the start of each issue, and whenever you rely on a spec detail or a vulnerability claim:
 
 1. Check the primary sources:
    - FIPS 203 (final) and errata: <https://csrc.nist.gov/pubs/fips/203/final>
@@ -104,7 +104,7 @@ Standards and advisories change. At the start of each WP, and whenever you rely 
 
 ## Security-review agents
 
-When asked to audit code (WP-8/WP-9), you are a reviewer, not an implementer: don't change code in the same task unless told to. For each issue, report:
+When asked to audit code, you are a reviewer, not an implementer: don't change code in the same task unless told to. For each issue, report:
 
 ```
 ID: SEC-<NNN>
@@ -131,7 +131,7 @@ Check at least: everything in the constant-time rules above; KyberSlash (divisio
 - [ ] No new runtime deps; no unsafe; no panics on untrusted input
 - [ ] No magic numbers: sizes, widths, multipliers and counts are named, documented constants
 - [ ] Tests added (vectors for crypto); fmt/clippy/test/pytest green on every commit (`git rebase --exec`)
-- [ ] Review fixes folded into the commits they fix (no "fix review" commits); rebased on current `dev-v2`
+- [ ] Review fixes folded into the commits they fix (no "fix review" commits); rebased on current `dev`
 - [ ] CHANGELOG updated (if user-visible)
 - [ ] Sources checked: <url> — <date> — <result>
 ```
