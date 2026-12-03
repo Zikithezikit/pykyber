@@ -2,10 +2,9 @@
 
 PyKyber is a post-quantum KEM library: round-3 CRYSTALS-Kyber, implemented
 from scratch in Rust (no third-party crypto at runtime) and exposed to Python
-through PyO3. A 2.0 release adds ML-KEM (FIPS 203) beside the legacy Kyber
+through PyO3. Release 2.0.0 added ML-KEM (FIPS 203) beside the legacy Kyber
 API. This file covers how to work on the repo; `AGENTS.md` is the binding
-rulebook for humans *and* AI agents. The 2.0 work packages are the
-sub-issues of #3.
+rulebook for humans *and* AI agents.
 
 ## Development setup
 
@@ -43,17 +42,15 @@ CI runs the same checks on Linux, macOS and Windows.
 
 ## Branching and PRs
 
-All 2.0 development happens on **`dev-v2`**. The default branch is still
-`dev` until the 2.0 release; `main` is the stable release branch. During 2.0:
+Development happens on **`dev`**; `main` is the default and the stable release
+branch.
 
-- Branch from `dev-v2` as `wp<N>-<short-name>` (e.g. `wp3-mlkem-keygen`),
-  where `N` is the work-package number of the linked sub-issue of #3.
-- Open every PR **against `dev-v2`**. Never target `main` or `dev`.
-- One work package (or less) per PR. Crypto PRs should stay under ~400
-  changed lines excluding vector files.
-- Nobody merges into `main` or `dev` during 2.0; the maintainer merges
-  `dev-v2` into `main` once, when 2.0 is done.
-- PRs are **rebase-merged** into `dev-v2`, so the reviewed commits land
+- Branch from `dev` as `<type>/<issue>-<short-name>` (e.g.
+  `fix/49-from-keys-mismatch`), where `<type>` is the Conventional Commits type.
+- Open every PR **against `dev`**. Never target `main`.
+- One issue (or less) per PR. Crypto PRs should stay under ~400 changed lines
+  excluding vector files.
+- PRs are **rebase-merged** into `dev`, so the reviewed commits land
   unchanged. That is why every commit in a PR must build and pass the checks
   on its own, not just the tip.
 
@@ -61,9 +58,9 @@ All 2.0 development happens on **`dev-v2`**. The default branch is still
 
 - **Conventional Commits**: `feat:`, `fix:`, `test:`, `ci:`, `docs:`,
   `security:`, `refactor:`.
-- **Never** push directly to `dev-v2`, `main`, or `dev`; never force-push
-  shared branches. Force-pushing is only ever done to your own `wp<N>-*`
-  branch (`git push --force-with-lease`).
+- **Never** push directly to `main` or `dev`; never force-push
+  shared branches. Force-pushing is only ever done to your own
+  topic branch (`git push --force-with-lease`).
 - Keep refactors separate from behavior changes.
 - **Fix code in the commit that introduced it.** When review or CI finds a
   problem, don't add a "fix review comments" commit. Make a fixup commit and
@@ -71,17 +68,17 @@ All 2.0 development happens on **`dev-v2`**. The default branch is still
 
   ```bash
   git commit --fixup=<sha-of-commit-being-fixed>
-  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash dev-v2
+  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash dev
   git push --force-with-lease
   ```
 
-- Rebase your branch onto the latest `dev-v2` instead of merging `dev-v2`
+- Rebase your branch onto the latest `dev` instead of merging `dev`
   into your branch (same recipe, without the fixups).
 - To prove the *whole* branch passes, not only the tip:
 
   ```bash
   git rebase --exec 'cargo fmt --check && cargo clippy --all-targets -- -D warnings \
-    && cargo test --no-fail-fast' dev-v2
+    && cargo test --no-fail-fast' dev
   ```
 
 ## Code rules (the short list)

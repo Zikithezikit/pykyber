@@ -1,6 +1,6 @@
 <!--
-One work package (or smaller) per PR, opened against `dev-v2` from a
-`wp<N>-*` branch. Title in Conventional Commits style
+One issue (or smaller) per PR, opened against `dev` from a
+`<type>/<issue>-<short-name>` branch. Title in Conventional Commits style
 (feat:|fix:|test:|ci:|docs:|security:|refactor:). Fold review fixes into the
 commit that introduced the problem (--fixup + autosquash); no "fix review"
 commits. Mark checklist items n.a. where they don't apply and say why.
@@ -17,7 +17,7 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --no-fail-fast
 maturin develop && pytest python/tests
-git rebase --exec '<the same chain>' dev-v2
+git rebase --exec '<the same chain>' dev
 -->
 
 ## Checklist (from AGENTS.md)
@@ -29,6 +29,6 @@ git rebase --exec '<the same chain>' dev-v2
 - [ ] Inputs validated before secret-dependent work
 - [ ] No new runtime deps; no unsafe; no panics on untrusted input
 - [ ] Tests added (vectors for crypto); fmt/clippy/test/pytest green on every commit (`git rebase --exec`)
-- [ ] Review fixes folded into the commits they fix (no "fix review" commits); rebased on current `dev-v2`
+- [ ] Review fixes folded into the commits they fix (no "fix review" commits); rebased on current `dev`
 - [ ] CHANGELOG updated (if user-visible)
 - [ ] Sources checked: <url>, <date>, <result>
