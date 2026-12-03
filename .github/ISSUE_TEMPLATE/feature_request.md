@@ -18,6 +18,6 @@ assignees: ''
 
 **Which of pykyber's promises does this touch?**
 
-<!-- for crypto/API changes: current behavior to preserve (legacy Kyber byte-compatibility), constant-time requirements, dependency policy (no new runtime crypto deps), Python version floor (3.8) -->
+<!-- for crypto/API changes: current behavior to preserve (legacy Kyber byte-compatibility), constant-time requirements, dependency policy (no new runtime crypto deps), Python version floor (3.11) -->
 
 **Anything else?**

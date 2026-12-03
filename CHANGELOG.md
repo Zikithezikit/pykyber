@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking (issue #52): Python 3.11 is the new floor (`requires-python = ">=3.11"`, wheels are tagged `cp311-abi3`). Python 3.8, 3.9 and 3.10 are end of life; pip keeps them on the 2.x line, which gets security fixes only for 12 months after 3.0.0 (branch `2.x`, see `SECURITY.md`). No API change comes with the new floor.
+- Dependency (issue #52): PyO3 0.30.1. Building from source needs Rust 1.85 (`rust-version`).
+
 ## v2.1.0
 
 Released 2026-12-03. `ML_KEM_*.from_keys` now rejects keys that do not belong together, and PyO3 is upgraded to clear two advisories. Kyber and ML-KEM output is unchanged.
