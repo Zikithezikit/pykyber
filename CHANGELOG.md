@@ -8,7 +8,8 @@ Released 2026-12-03. `ML_KEM_*.from_keys` now rejects keys that do not belong to
 
 - Dependency (issue #50): PyO3 0.29.3, which fixes RUSTSEC-2026-0176 and RUSTSEC-2026-0177 (pykyber used neither affected API). The crate now needs Rust 1.83, declared as `rust-version`; building the sdist needs 1.85 or newer, because Cargo also reads the dev-dependencies (this was already so before the upgrade). From PyO3 itself: free-threaded Python 3.13t is no longer supported, and importing a source build on free-threaded Python no longer turns the GIL back on.
 - Behavior change, `ML_KEM_*.from_keys` (issue #49): it now runs the FIPS 203 section 7.2 and 7.3 checks, requires the public key to be the copy stored inside the secret key, and does one encapsulation and decapsulation to check that the pair works. Before, only the sizes were checked and a mismatched pair silently decapsulated to a different secret. New error `KeyPairMismatchError` (a `KyberError`).
-- Docs: added the PyKyber logo (`docs/assets/logo.png`, plus a mono variant) and show it at the top of the README.
+- Docs: added the PyKyber logo (`docs/assets/logo.png`, plus a mono variant) and show it at the top of the README. The README images use full URLs, so they also show on PyPI.
+- Packaging: macOS wheels (Intel and Apple silicon) are now published. CI built them before but never uploaded them.
 - Docs and CI (issue #51): the changelog and contributor docs record that 2.0.0 was released and describe the `dev` branch workflow. CI runs on pushes to `dev` instead of `dev-v2`, and the Linux Python 3.8 test runs on Ubuntu 24.04.
 
 ## v2.0.0
