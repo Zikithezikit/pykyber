@@ -17,9 +17,6 @@
 //! neither that copy nor its ladder state, so both stay on the stack after the
 //! call. Only the output is wiped here.
 
-// Nothing calls this before the X-Wing core (issue #59) is in.
-#![allow(dead_code)]
-
 use curve25519_dalek::montgomery::MontgomeryPoint;
 use zeroize::{Zeroize, Zeroizing};
 

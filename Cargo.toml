@@ -31,6 +31,9 @@ flate2 = "1"
 # runtime dependency). `hazmat` exposes encapsulation with a caller-chosen m.
 ml-kem = { version = "=0.3.3", features = ["hazmat"] }
 rand = "0.8"
+# Independent X-Wing implementation for the differential test only (never a
+# runtime dependency). Its `encapsulate_deterministic` takes a caller-chosen eseed.
+x-wing = "=0.1.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
