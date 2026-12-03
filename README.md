@@ -12,7 +12,7 @@ Post-quantum key encapsulation for Python: ML-KEM (FIPS 203), written in Rust wi
 pip install pykyber
 ```
 
-Python 3.8 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS and Windows.
+Python 3.11 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS and Windows.
 
 ## Quick start
 

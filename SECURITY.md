@@ -3,6 +3,14 @@
 pykyber implements cryptographically-sensitive code, and its users run it to
 protect secrets. Please treat potential weakness in it accordingly.
 
+## Supported versions
+
+| Version | Python | Support |
+|---|---|---|
+| 3.x | 3.11 and newer | Supported |
+| 2.x | 3.8 and newer | Security fixes only, for 12 months after 3.0.0 is released (branch `2.x`) |
+| 1.x and older | | Not supported |
+
 ## Reporting a vulnerability
 
 **Do not open a public issue for a security problem.** Use GitHub's private

@@ -8,7 +8,7 @@ rulebook for humans *and* AI agents.
 
 ## Development setup
 
-Requirements: a Rust toolchain (stable), Python >= 3.8, and `maturin`.
+Requirements: a Rust toolchain (stable), Python >= 3.11, and `maturin`.
 
 ```bash
 git clone https://github.com/Zikithezikit/pykyber
