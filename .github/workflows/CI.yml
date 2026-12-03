@@ -28,19 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ['3.8', '3.x']
-        exclude:
-          # setup-python has no Python 3.8 build for Apple silicon.
-          - os: macos-latest
-            python: '3.8'
-          # setup-python has no Python 3.8 build for Ubuntu 26.04.
-          - os: ubuntu-latest
-            python: '3.8'
-        include:
-          - os: ubuntu-24.04
-            python: '3.8'
-          - os: macos-15-intel
-            python: '3.8'
+        python: ['3.11', '3.x']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -232,15 +220,17 @@ jobs:
           - armv7-linux-androideabi
           - x86_64-linux-android
         python-version:
-          - "3.8"
-          - "3.9"
-          - "3.10"
           - "3.11"
           - "3.12"
           - "3.13"
           - "3.14"
     steps:
       - uses: actions/checkout@v6
+      # maturin needs a host interpreter that satisfies requires-python; the
+      # runner's own Python is 3.10.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
       - uses: nttld/setup-ndk@v1
         id: setup-ndk
         with:
