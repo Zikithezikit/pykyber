@@ -45,5 +45,13 @@
       "mlkem_1024_semi_expanded_decaps_test.json": "a4a7c88152df3d8d4b3f33aad584167dfaff67195cfde08aac4b981030b4d05c",
       "x25519_test.json": "35c3f5231cf25cc640b524d403461deee9e49441d5d915a3a25b2c8ff5adbe7d"
     }
+  },
+  "xwing": {
+    "repository": "dconnolly/draft-connolly-cfrg-xwing-kem",
+    "commit": "984c2f7a93b8f8d8f8073ebb53f9f4ce50b5babd",
+    "directory": "spec",
+    "files": {
+      "test-vectors.json": "409efe197550b22985b4a0419418a0c5f2c2b193426c55bd998399ec8d3e614d"
+    }
   }
 }
