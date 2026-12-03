@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+## v3.0.0
+
+Released 2026-12-03. Adds the X-Wing hybrid KEM as `ML_KEM_768_X25519` and raises the Python floor to 3.11. Kyber and ML-KEM output is unchanged, and no existing API changes. See "Upgrading to 3.0" in `docs/migration.md`.
+
 - Added (issues #59, #60): `ML_KEM_768_X25519`, the X-Wing hybrid KEM of ML-KEM-768 and X25519, with the same shape as `ML_KEM_768`. The secret key is a 32-byte seed, the public key is 1216 bytes and the ciphertext 1120 bytes. It follows `draft-connolly-cfrg-xwing-kem-11` (`ML_KEM_768_X25519.SPEC`), an Internet-Draft that is not an RFC yet, and it does not interoperate with the TLS group `X25519MLKEM768`. Nothing changes for the existing classes.
 - Fixed, Android wheels (issue #54): each Android wheel is now built and tagged for one Python version (`cp311` to `cp315`, three architectures each) and linked against that version's `libpython3.X.so`. Before, three wheels tagged `cp38-abi3` claimed every Python but needed `libpython3.9.so`. CI checks what each wheel links against and imports the x86_64 wheels for 3.14 and 3.15 in an emulator. A Python newer than 3.15 gets no Android wheel until one is added.
+- Security (issue #61): the X-Wing code and the part of `curve25519-dalek` it calls were checked in release assembly (x86_64, aarch64), with a timing measurement of decapsulation and about 87 000 malformed inputs. No finding above Low; the results and the limits are in `SECURITY.md` (items 17 and 18).
 - Breaking (issue #52): Python 3.11 is the new floor (`requires-python = ">=3.11"`, wheels are tagged `cp311-abi3`). Python 3.8, 3.9 and 3.10 are end of life; pip keeps them on the 2.x line, which gets security fixes only for 12 months after 3.0.0 (branch `2.x`, see `SECURITY.md`). No API change comes with the new floor.
-- Dependency (issue #58): `curve25519-dalek` 5.1.0, pinned to that exact version, is now compiled into the wheel for X25519. It is the first third-party cryptography at runtime; ML-KEM, Kyber and Keccak stay in this repository. Only its Montgomery ladder is used (`src/x25519.rs`), and nothing in the public API calls it yet.
+- Dependency (issue #58): `curve25519-dalek` 5.1.0, pinned to that exact version, is now compiled into the wheel for X25519. It is the first third-party cryptography at runtime; ML-KEM, Kyber and Keccak stay in this repository. Only its Montgomery ladder is used (`src/x25519.rs`), by `ML_KEM_768_X25519`.
 - Dependency (issue #52): PyO3 0.30.1. Building from source needs Rust 1.85 (`rust-version`).
 
 ## v2.1.0
