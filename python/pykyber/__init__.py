@@ -15,6 +15,7 @@ from ._error import (
 )
 from ._deprecation import KyberDeprecationWarning
 from ._mlkem import ML_KEM_512, ML_KEM_768, ML_KEM_1024
+from ._hybrid import ML_KEM_768_X25519
 from ._kyber import (
     Kyber768,
     Kyber512,
@@ -32,6 +33,7 @@ __all__ = [
     "ML_KEM_512",
     "ML_KEM_768",
     "ML_KEM_1024",
+    "ML_KEM_768_X25519",
     "KyberError",
     "KyberDeprecationWarning",
     "AlgorithmMismatchError",

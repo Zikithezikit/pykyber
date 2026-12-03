@@ -156,7 +156,7 @@ class MlKemEncapsulationResult:
 
     def __repr__(self) -> str:
         return (
-            f"MlKemEncapsulationResult({self.algorithm}, "
+            f"{type(self).__name__}({self.algorithm}, "
             f"ciphertext={len(self.ciphertext)} bytes, "
             f"shared_secret={len(self.shared_secret)} bytes)"
         )
@@ -237,10 +237,34 @@ class MlKemKeypair:
 
     def __repr__(self) -> str:
         return (
-            f"MlKemKeypair({self.algorithm}, secret_key={len(self._secret_key)} bytes, "
+            f"{type(self).__name__}({self.algorithm}, secret_key={len(self._secret_key)} bytes, "
             f"public_key={len(self._public_key)} bytes)"
         )
 
     def __iter__(self):
         yield self._public_key
         yield self._secret_key
+
+
+# The hybrid objects are ML-KEM objects with another algorithm tag, and that
+# tag is what keeps them out of the ML-KEM methods and the other way round.
+
+
+class HybridEncapsulationResult(MlKemEncapsulationResult):
+    """Result of a hybrid encapsulation: ``ciphertext, shared_secret = result``."""
+
+    __slots__ = ()
+
+
+class HybridKeypair(MlKemKeypair):
+    """A hybrid KEM keypair: ``public_key, secret_key = keypair``.
+
+    The secret key is the seed, so ``seed`` is always set and equal to it.
+    """
+
+    __slots__ = ()
+
+    @property
+    def seed(self) -> bytes:
+        """The seed, which is the secret key itself."""
+        return self._secret_key

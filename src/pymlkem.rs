@@ -52,7 +52,7 @@ fn split_seed(seed: &[u8]) -> Result<(&[u8; KYBER_SYMBYTES], &[u8; KYBER_SYMBYTE
     ))
 }
 
-type BytesPair<'py> = (Bound<'py, PyBytes>, Bound<'py, PyBytes>);
+pub(crate) type BytesPair<'py> = (Bound<'py, PyBytes>, Bound<'py, PyBytes>);
 
 /// `(ek, dk)`, from the seed when there is one and from the OS generator otherwise.
 fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesPair<'py>> {
