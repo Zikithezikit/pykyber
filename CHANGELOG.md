@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added (issue #63): `ML_KEM_768_P256` and `ML_KEM_1024_P384`, hybrid KEMs of ML-KEM-768 with P-256 and ML-KEM-1024 with P-384, with the same shape as `ML_KEM_768_X25519`. The secret key is a 32-byte seed; public keys are 1249 and 1665 bytes, ciphertexts 1153 and 1665 bytes. They follow `draft-irtf-cfrg-concrete-hybrid-kems-04` (the class attribute `SPEC`), an Internet-Draft that is still being revised, and they do not interoperate with the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. Unlike ML-KEM and X-Wing, `decapsulate` can raise: `DecapsulationError` when the curve point in the ciphertext is not on the curve.
 - Dependency (issue #63): `p256` 0.14.0 and `p384` 0.14.0, pinned to those exact versions, are now compiled into the wheel for the P-256 and P-384 hybrids. Only scalar multiplication and point validation are used (`src/nistec.rs`). They pull in 20 more crates. Building from source now needs Rust 1.87 (`rust-version`), because the releases of `crypto-bigint` and `ctutils` that fix RUSTSEC-2026-0387 and RUSTSEC-2026-0385 need it.
 
 ## v3.0.0
