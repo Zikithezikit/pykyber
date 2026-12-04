@@ -48,6 +48,14 @@
       "ecdh_secp384r1_ecpoint_test.json": "ffa7835fe1de359dff762c8f1272b98acebd5578e2f855d969051ff956c6dca3"
     }
   },
+  "hybrid_kems": {
+    "repository": "cfrg/draft-irtf-cfrg-concrete-hybrid-kems",
+    "commit": "e76e1939fb5bec71d3d6c206de20ca2c008f1f80",
+    "directory": ".",
+    "files": {
+      "test-vectors.json": "08b47d9fe5c827f7ceb20dd10a59bc853a949d6eaf0ad835405e86d833f92bad"
+    }
+  },
   "xwing": {
     "repository": "dconnolly/draft-connolly-cfrg-xwing-kem",
     "commit": "984c2f7a93b8f8d8f8073ebb53f9f4ce50b5babd",
