@@ -8,7 +8,7 @@ protect secrets. Please treat potential weakness in it accordingly.
 | Version | Python | Support |
 |---|---|---|
 | 3.x | 3.11 and newer | Supported |
-| 2.x | 3.8 and newer | Security fixes only, until 2027-12-03, 12 months after 3.0.0 (branch `2.x`) |
+| 2.x | 3.8 and newer | Security fixes only, until 2027-12-04, 12 months after 3.0.0 (branch `2.x`) |
 | 1.x and older | | Not supported |
 
 ## Reporting a vulnerability

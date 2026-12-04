@@ -4,7 +4,7 @@
 
 ## v3.0.0
 
-Released 2026-12-03. Adds the X-Wing hybrid KEM as `ML_KEM_768_X25519` and raises the Python floor to 3.11. Kyber and ML-KEM output is unchanged, and no existing API changes. See "Upgrading to 3.0" in `docs/migration.md`.
+Released 2026-12-04. Adds the X-Wing hybrid KEM as `ML_KEM_768_X25519` and raises the Python floor to 3.11. Kyber and ML-KEM output is unchanged, and no existing API changes. See "Upgrading to 3.0" in `docs/migration.md`.
 
 - Added (issues #59, #60): `ML_KEM_768_X25519`, the X-Wing hybrid KEM of ML-KEM-768 and X25519, with the same shape as `ML_KEM_768`. The secret key is a 32-byte seed, the public key is 1216 bytes and the ciphertext 1120 bytes. It follows `draft-connolly-cfrg-xwing-kem-11` (`ML_KEM_768_X25519.SPEC`), an Internet-Draft that is not an RFC yet, and it does not interoperate with the TLS group `X25519MLKEM768`. Nothing changes for the existing classes.
 - Fixed, Android wheels (issue #54): each Android wheel is now built and tagged for one Python version (`cp311` to `cp315`, three architectures each) and linked against that version's `libpython3.X.so`. Before, three wheels tagged `cp38-abi3` claimed every Python but needed `libpython3.9.so`. CI checks what each wheel links against and imports the x86_64 wheels for 3.14 and 3.15 in an emulator. A Python newer than 3.15 gets no Android wheel until one is added.
