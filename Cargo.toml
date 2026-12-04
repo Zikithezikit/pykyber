@@ -2,8 +2,9 @@
 name = "pykyber"
 version = "3.0.0"
 edition = "2021"
-# What PyO3 0.30 needs.
-rust-version = "1.85"
+# What the curve crates need: the fixes for RUSTSEC-2026-0385 and
+# RUSTSEC-2026-0387 are only in releases that require 1.87.
+rust-version = "1.87"
 license = "MIT OR Apache-2.0"
 
 [lib]
@@ -13,10 +14,14 @@ crate-type = ["lib", "cdylib"]
 [dependencies]
 pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py311"] }
 zeroize = { version = "1.7", features = ["derive"] }
-# X25519 for the hybrid KEMs, the only third-party cryptography at runtime
-# (issue #58). Pinned exactly: the curve code changes only when we review it.
-# Only the Montgomery ladder is used, see `src/x25519.rs`.
+# The curves of the hybrid KEMs are the only third-party cryptography at
+# runtime (issues #58 and #63). Pinned exactly: the curve code changes only
+# when we review it. X25519 uses only the Montgomery ladder, see
+# `src/x25519.rs`. P-256 and P-384 use only the group arithmetic (no ECDSA, no
+# key formats, no precomputed tables), see `src/nistec.rs`.
 curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
+p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
+p384 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
 rand = "0.8"
 rand_core = "0.6"
 

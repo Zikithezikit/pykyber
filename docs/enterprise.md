@@ -9,7 +9,7 @@ MIT OR Apache-2.0, at your option ([LICENSE-MIT](../LICENSE-MIT), [LICENSE-APACH
 ## What it depends on
 
 - Python: no runtime dependencies. The wheel is a single compiled extension plus a small pure-Python wrapper.
-- Rust, compiled into the wheel: `pyo3`, `zeroize`, `rand`, `rand_core` and `curve25519-dalek` (with `subtle`, `cfg-if` and, on x86_64, `cpufeatures`). Keccak/SHAKE, the NTT, ML-KEM and Kyber are implemented in this repository. The one exception is X25519: it comes from `curve25519-dalek`, pinned to an exact version (5.1.0) and used only through its Montgomery ladder (`src/x25519.rs`).
+- Rust, compiled into the wheel: `pyo3`, `zeroize`, `rand`, `rand_core`, `curve25519-dalek`, `p256` and `p384`, with what they pull in. `cargo tree -e normal` lists all of it. Keccak/SHAKE, the NTT, ML-KEM and Kyber are implemented in this repository. The exception is the curve arithmetic of the hybrids. X25519 comes from `curve25519-dalek` (5.1.0), used only through its Montgomery ladder (`src/x25519.rs`). P-256 and P-384 come from the RustCrypto `p256` and `p384` crates (0.14.0), used only for scalar multiplication and point validation (`src/nistec.rs`); they bring 20 more crates, the largest being `elliptic-curve`, `primeorder` and `crypto-bigint`. The three curve crates are pinned to exact versions, and `Cargo.lock` fixes the rest.
 - Dev-only crates (test vectors, a reference ML-KEM for differential tests) are never linked into the wheel.
 - `Cargo.lock` is committed and CI runs the Rust tests with `--locked`, so a given commit resolves to the same dependency versions.
 
@@ -21,7 +21,7 @@ Python 3.11 or newer (one abi3 wheel per platform; on Android one wheel per Pyth
 
 - Release wheels are built in GitHub Actions and carry a build-provenance attestation (`actions/attest-build-provenance`). Verify a downloaded file with `gh attestation verify <wheel> --repo Zikithezikit/pykyber`.
 - Pin the version and, if you can, the hash: `pip install --require-hashes -r requirements.txt` with `pykyber==<version> --hash=sha256:...`.
-- Building from the sdist needs a stable Rust toolchain (1.85 or newer) and `maturin`.
+- Building from the sdist needs a stable Rust toolchain (1.87 or newer) and `maturin`.
 
 ## Security status, stated plainly
 
