@@ -71,7 +71,7 @@ pub(crate) type Point<C> = AffinePoint<C>;
 /// `OS2IP(bytes)` as a private scalar, or `None` unless `0 < OS2IP(bytes) < n`.
 /// This is the acceptance test of RandomScalar; the comparison with the order
 /// is constant time, the answer is not hidden.
-fn scalar<C: NistCurve>(bytes: &[u8]) -> Result<Option<SecretScalar<C>>, KyberError> {
+pub(crate) fn scalar<C: NistCurve>(bytes: &[u8]) -> Result<Option<SecretScalar<C>>, KyberError> {
     check_len("scalar", C::SCALAR_BYTES, bytes.len())?;
     let mut repr = FieldBytes::<C>::default();
     repr.copy_from_slice(bytes);
