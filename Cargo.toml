@@ -34,7 +34,7 @@ acvp = []
 flate2 = "1"
 # Independent FIPS 203 implementation for the differential test only (never a
 # runtime dependency). `hazmat` exposes encapsulation with a caller-chosen m.
-ml-kem = { version = "=0.3.3", features = ["hazmat"] }
+ml-kem = { version = "=0.3.4", features = ["hazmat"] }
 rand = "0.8"
 # Independent X-Wing implementation for the differential test only (never a
 # runtime dependency). Its `encapsulate_deterministic` takes a caller-chosen eseed.
