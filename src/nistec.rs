@@ -23,9 +23,6 @@
 //! not wipe their own stack, so copies of a scalar and of the multiplication
 //! state stay there after a call. What this module owns is wiped.
 
-// Nothing calls this module until the hybrid KEMs do (#63).
-#![allow(dead_code)]
-
 use crate::kyber::error::KyberError;
 use crate::mlkem::check::check_len;
 use p256::elliptic_curve::array::typenum::Unsigned;

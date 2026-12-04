@@ -32,9 +32,9 @@ const IGNORED_BIT: u8 = 1 << (u8::BITS - 1);
 /// Bits of a coefficient in the encoding of an ML-KEM key (ByteEncode12).
 const COEFFICIENT_BITS: u32 = 12;
 /// The bits of the first coefficient that sit in the second byte of the key.
-const COEFFICIENT_HIGH_BITS: u8 = (1 << (COEFFICIENT_BITS - u8::BITS)) - 1;
+pub(crate) const COEFFICIENT_HIGH_BITS: u8 = (1 << (COEFFICIENT_BITS - u8::BITS)) - 1;
 
-fn unhex(digits: &str) -> Vec<u8> {
+pub(crate) fn unhex(digits: &str) -> Vec<u8> {
     (0..digits.len())
         .step_by(HEX_DIGITS_PER_BYTE)
         .map(|i| u8::from_str_radix(&digits[i..i + HEX_DIGITS_PER_BYTE], HEX_RADIX).unwrap())
@@ -43,13 +43,13 @@ fn unhex(digits: &str) -> Vec<u8> {
 
 /// A generator that hands out the given bytes in order and fails once they
 /// are used up: the draft's `eseed`, or a generator that breaks part-way.
-struct ReplayRng {
+pub(crate) struct ReplayRng {
     bytes: Vec<u8>,
     used: usize,
 }
 
 impl ReplayRng {
-    fn new(bytes: &[u8]) -> Self {
+    pub(crate) fn new(bytes: &[u8]) -> Self {
         ReplayRng {
             bytes: bytes.to_vec(),
             used: 0,
