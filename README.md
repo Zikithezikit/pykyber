@@ -69,9 +69,32 @@ The three hybrid rows were measured the same way, `ML_KEM_768_X25519` on 2026-12
 
 ![ML-KEM time per operation](https://raw.githubusercontent.com/Zikithezikit/pykyber/main/performance-tests/latency.png)
 
+## Testing and validation
+
+CI runs the official test vectors on every pull request and on every push to `main` and `dev`, on Linux, macOS and Windows. The ACVP and Wycheproof ML-KEM vectors run in Rust and again through the Python API.
+
+| Vectors | Cases | What they cover |
+|---------|-------|-----------------|
+| NIST ACVP ML-KEM: keyGen, encapDecap and the encapDecap `FIPS203-tr1` revision | 435 | Key generation, encapsulation and decapsulation for ML-KEM-512, 768 and 1024. 105 are failure cases: 45 modified ciphertexts, which must give the rejection secret, and 60 encapsulation and decapsulation keys that must be refused. |
+| Wycheproof ML-KEM | 1725 | The four files for each parameter set: `test`, `encaps_test`, `keygen_seed_test` and `semi_expanded_decaps_test`. 534 cases are marked invalid and must be refused. |
+| C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
+| Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
+
+The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
+
+The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
+
+```bash
+python scripts/fetch_vectors.py
+cargo test --lib -- acvp wycheproof cctv
+maturin develop && pytest python/tests
+```
+
+Passing vectors show that the outputs are right. They say nothing about timing, and the code has not been independently audited: see [docs/security.md](docs/security.md).
+
 ## More
 
-Everything else is in [docs/](docs/index.md): the [API reference](docs/api.md), the [guide for teams adopting PyKyber](docs/enterprise.md) (licensing, supply chain, security status, upgrade policy), and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+Everything else is in [docs/](docs/index.md): the [API reference](docs/api.md), the [guide for teams adopting PyKyber](docs/enterprise.md) (licensing, supply chain, upgrade policy), the [security status](docs/security.md) (what is written to be constant-time and what was checked), and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ## Deprecated: Kyber
 
