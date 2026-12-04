@@ -1,2 +1,2 @@
 # Only needed to draw the benchmark charts (make benchmark).
-matplotlib>=3.7
+matplotlib>=3.11.2
