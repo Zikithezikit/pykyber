@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dependency: `zeroize`, the crate that wipes secrets from memory, moves from 1.8.2 to 1.9.2 in `Cargo.lock`, so the wheels are built with it. The requirement in `Cargo.toml` (`1.7`) is unchanged. The wipes pykyber relies on were read in the new source and checked in release assembly (x86_64, aarch64).
+
 ## v3.2.0
 
 Released 2026-12-04. Adds the key exchange of the three TLS 1.3 hybrid groups of RFC 10024 as `TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024`. The output of every existing class is unchanged, and no existing API changes. See "Upgrading to 3.2" in `docs/migration.md`.
