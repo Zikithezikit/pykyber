@@ -24,9 +24,6 @@
 //! crates (`crate::nistec`) and the Keccak round temporaries (SECURITY.md
 //! item 15).
 
-// Nothing calls this module until the Python classes do (#63).
-#![allow(dead_code)]
-
 use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};
