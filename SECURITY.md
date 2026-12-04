@@ -454,3 +454,251 @@ Why it is not fixed: each of these needs `unsafe`, a change inside the curve
 crate, or a different Python API (buffers the caller can wipe), and none of
 them is reachable without reading the memory of the process.
 Status: NOT FIXED, documented limit.
+
+# NIST-curve hybrid checks (issue #63)
+
+Checks of the MLKEM768-P256 and MLKEM1024-P384 code (`src/hybrid.rs`,
+`src/nistec.rs`, `src/pyhybrid.rs`, `python/pykyber/_hybrid.py`) and of the
+part of the `p256` and `p384` 0.14.0 crates it calls, done on 2026-12-04 by
+the method of the X-Wing pass above. This is evidence from one compiler and
+one machine, produced with the project's own tooling. It is not a proof and
+not a third-party audit.
+
+No finding is above Low. A comment was corrected and a test added (item 21).
+Item 20 is a documented limit.
+
+## 19. Assembly, timing and malformed inputs (no findings)
+
+Assembly. Release builds (`opt-level = 3`, the profile of the wheels) with
+rustc 1.95.0 for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`,
+disassembled with the `llvm-objdump` of that toolchain (LLVM 22.1.2). Every
+conditional branch of the functions of `src/nistec.rs` and `src/hybrid.rs`
+was listed with the compare in front of it, and so was every branch of the
+curve-crate functions they reach. That set was taken from the relocations of
+the object files: a multiplication reaches 25 to 27 functions per curve and
+target, with 21 conditional branches between them. The counts are x86_64 /
+aarch64, and the same for both curves unless two are given.
+
+| Function | Branches | What they test |
+|---|---|---|
+| `nistec::random_scalar` | 5 / 5 (P-256), 2 / 2 (P-384) | The length of the seed, then one accept test per candidate (see below). `nistec::scalar` is inlined here. |
+| `nistec::decode_point` | 3 / 3 | Length, the tag byte, and whether the coordinates are a point on the curve. All of it is data from the peer. |
+| `nistec::base_mul`, `nistec::diffie_hellman` | 1 / 1 each | Whether the output vector was allocated. |
+| `hybrid::expand` | 37 / 20 | Allocation, the result of `random_scalar`, wipe loop counters, capacity checks before a vector is freed. |
+| `hybrid::combiner` | 25 / 13 | Overflow and allocation checks on the length of the input, slice bounds, wipe loop counters, drops. |
+| `hybrid::encaps_with` | 29 / 26 (P-256), 28 / 25 (P-384) | The length of `pk`, the tag byte and curve check of its point, whether the ML-KEM half or the generator returned an error, the result of `random_scalar`, capacity checks, the wipe of the scalar seed, drops. |
+| `hybrid::decaps` | 8 / 8 | The lengths of `ct` and `sk`, the tag byte and curve check of the point in `ct`, whether `expand` returned an error, the length of the expanded ML-KEM key, the FIPS 203 section 7.3 hash compare (both sides public), and whether the ML-KEM call returned an error. |
+| `hybrid::public_key` | 15 / 9 | The length of `sk`, the result of `expand`, wipe loops, capacity checks. |
+| `hybrid::check_keypair` | 6 / 6 | Lengths, the result of `public_key`, the compare of two public keys. |
+| `primeorder::lincomb` (the multiplication loop) | 5 / 5 | An empty-input check and four loop counters. The digits of the scalar go to the table lookup as values, never as an index. |
+| `LookupTable::select` | 0 / 0 | Every entry is compared with the digit and selected with a conditional move. |
+| `Radix16Decomposition::new` | 1 / 1 | A loop counter. |
+| Point addition and doubling, field `multiply`, `square`, `add`, `sub`, `neg`, `conditional_select` | 0 / 0 | |
+| P-384 Montgomery `mul` and `square` | 1 / 1 | The limb loop counter. |
+| `ct_assign_slice`, `ct_eq_slice` (the `cmov` crate) | 3 / 3 each | Equal lengths, an empty slice, the loop counter. The body is `cmovne` on x86_64 and `csel` on aarch64. |
+| Field inversion in `to_affine`: the safegcd loop and two helpers | 3 / 3 each | Step counters and the size of a shift, which is the batch size of the loop (taken from the source). |
+| `widening_mul_fixed` (P-256 inversion) | 2 / 2 | The number of limbs of an operand. |
+| `Scalar::from_repr`, `AffinePoint::from_coordinates` | 0 / 0 | |
+
+None of these functions contains a division instruction, and none is
+reachable from the eight binding functions of `src/pyhybrid.rs`. No function
+with `vartime` or `wnaf` in its name is reachable from them either: the
+symbols exist in the crates, the library neither defines nor references them,
+and the linked x86_64 library has none. Without the `precomputed-tables`
+feature, which is off, `mul_by_generator` is the same constant-time
+multiplication as any other.
+
+One branch depends on a secret, and it is the one the draft's algorithm
+prescribes: the accept test of RandomScalar. Each candidate is checked for
+`0 < k < n` without branches, and the single resulting bit, behind the
+optimization barrier of the `subtle` crate, decides whether the loop stops.
+The callers test the same outcome again when they unpack the result. It
+reveals how many candidates were out of range before the accepted one, and
+nothing about the accepted scalar, which is uniform in `[1, n - 1]`. A
+candidate is out of range once in 2^32 on P-256 and about once in 2^194 on
+P-384. `expand` runs on every decapsulation, so for a stored key the same
+count shows on every call: an observer who can time it learns whether the
+first candidate of that key was out of range.
+
+Backends in these builds: `p256` uses its 64-bit field and scalar code, `p384`
+uses the Montgomery arithmetic of `primefield` on `crypto-bigint` (the
+fiat-crypto backend is not compiled), and `cmov` uses its assembly backend on
+both targets.
+
+Limits of the assembly check. One compiler version and two Linux targets. The
+wheels on PyPI are built in CI with whatever stable toolchain is current, for
+more targets; the 32-bit backends of `p256` and macOS, Windows and musl builds
+were not read. The object code came from a static library build; for x86_64
+the branch and division counts were compared with the extension module and
+are the same, for aarch64 no extension module was linked. The branches of our
+functions that are not plain counters were read with the code around them;
+the wipe loop and drop branches were classified by the operands of their
+compare. Functions with no branch were counted, and only `Scalar::from_repr`,
+`Radix16Decomposition::new`, `lincomb`, `ct_assign_slice` and the start of
+`select` were read. That the shift in the inversion is public is taken from
+the source. The barriers of `subtle` and `cmov` are best effort by their own
+documentation. Timing of multiply instructions on CPUs where it depends on
+the operands was not assessed. The ML-KEM and Keccak functions the hybrid
+code calls were not read again here.
+
+Timing of decapsulation. `_pykyber._ml_kem_768_p256_decaps` and
+`_ml_kem_1024_p384_decaps` were timed in a release build by the method of
+item 17, with a fixed key and four classes of ciphertext: valid, a valid one
+with one bit of the ML-KEM part flipped, a valid ML-KEM part with another
+point of the curve, and a random ML-KEM part with a random point of the
+curve. 100 000 calls per class in a seeded random order, on one pinned core
+of an Intel i7-7700 (Linux, governor `powersave`, Python 3.14.4). A
+ciphertext whose point is not on the curve is refused before the key is
+touched, by design, and was not timed.
+
+Result: nothing flagged.
+
+| KEM | Time per call | Largest \|t\| of 15 comparisons | Difference detectable at \|t\| = 5 (80th percentile crop) |
+|---|---|---|---|
+| MLKEM768-P256 | 537 microseconds | 3.09 | 251 ns |
+| MLKEM768-P256, second seed | 544 microseconds | 1.64 | 426 ns |
+| MLKEM1024-P384 | 1.59 ms | 1.66 | 718 ns |
+
+In the first P-256 run the valid class was the faster one in all 15
+comparisons, by 70 to 400 ns, without reaching the threshold. The second
+run, with another seed for the key, the ciphertexts and the order, did not
+repeat it: 7 of its 15 differences were negative.
+
+The positive control is the same run with a busy-wait added after every
+call of the three other classes. With 500 ns, about 0.1% of a call, P-256
+was flagged in all three pairs, with |t| between 8.8 and 10.9 at the 80th
+percentile crop. With 1500 ns, also 0.1% of a call, P-384 was not flagged:
+|t| reached 5.0 to 5.6 on the whole run and stayed below 5 on its halves.
+With 3000 ns all three pairs were flagged, with |t| between 19 and 20 at the
+same crop. The P-384 measurement therefore shows a difference of 0.2% of a
+call and can miss one of 0.1%.
+
+Timing of the scalar multiplication. The decapsulation test cannot vary the
+scalar, so the multiplication was also timed alone, in a small Rust program
+built in release mode against the same locked versions of the crates. It
+makes the calls of `nistec::diffie_hellman` (`ProjectivePoint * scalar`, then
+`to_affine`) with a fixed point and six classes of scalar: random, 1, random
+below 512, `n - 1`, a single bit set, and the upper half zero. 100 000 calls
+per class, interleaved in a seeded random order on the same pinned core, each
+class compared with the random one in the same way.
+
+Result: nothing flagged.
+
+| Curve | Time per call | Largest \|t\| of 25 comparisons | Difference detectable at \|t\| = 5 (80th percentile crop) |
+|---|---|---|---|
+| P-256 | 206 microseconds | 2.63 | 94 ns |
+| P-384 | 699 microseconds | 3.02 | 390 ns |
+
+As a positive control, the same runs with a busy-wait added after every call
+of the five other classes (200 ns for P-256, 800 ns for P-384, about 0.1% of
+a call) were flagged in all five pairs, with |t| between 21 and 24 for P-256
+(80th percentile crop) and between 8.0 and 10.4 for P-384 (95th percentile
+crop).
+
+These runs show no difference of the stated size on one machine. They say
+nothing about smaller differences, other CPUs, or power and electromagnetic
+leakage. The multiplication program is not the library: it uses the same
+crate versions and optimization level, and the compiler may still have
+generated different code for it. The scripts and the program are not in the
+repository.
+
+Malformed inputs. The eight private functions were called from Python
+against a debug build, where integer overflow and debug assertions (the
+curve crates' too) panic: about 31 900 calls per run for P-256 and 31 100
+for P-384, three runs each with different seeds, 189 183 calls in all.
+Inputs: every
+length from 0 to 129 and 20 below to 40 above the real key and ciphertext
+sizes for each argument, and four larger ones; wrong types; 23 encodings of
+the point with the outcome each must have (the generator, its negation, a
+random point and a point with x = 0 accepted; the origin, y = 0, coordinates
+of p, x + p, y + p and all ones, a coordinate off by one, swapped coordinates
+and nine other tag bytes refused); ML-KEM parts with all coefficients 0,
+q - 1 or q and with one coefficient at q, q + 1 or 4095, each with good and
+bad points; random and mutated ciphertexts; random, all-zero and all-ones
+seeds. Every call returned bytes of the right size or raised a `KyberError`
+subclass (`TypeError` for a non-bytes argument). No panic, and no encoding
+with the wrong outcome. This was not fuzzed with a coverage-guided tool.
+
+Other areas, no findings:
+
+- The drafts: every step of the key expansion, RandomScalar, the layout of
+  keys, ciphertexts and encapsulation randomness, and the combiner was read
+  against `draft-irtf-cfrg-concrete-hybrid-kems-04` and
+  `draft-irtf-cfrg-hybrid-kems-12`. The draft's 10 vectors per KEM pass in
+  Rust and in Python, and a second implementation on OpenSSL in the Python
+  tests agrees on random keys and on two seeds whose first P-256 candidate is
+  rejected.
+- Point validation: a peer's point is decoded before it meets a secret
+  scalar, in an encapsulation key and in a ciphertext. `decode_point` takes
+  only the tag `04`; the crate's `from_coordinates` refuses a coordinate that
+  is not below p and a pair that does not satisfy the curve equation. Both
+  curves have cofactor 1, so there is no subgroup to check. Tested with the
+  Wycheproof point vectors (1 145 cases), with x + p and with the origin.
+- Input checks: lengths and the curve check of the ciphertext run before the
+  seed is expanded; the curve check and the section 7.2 check of the key run
+  before any randomness is drawn (tested with a generator that has nothing
+  to give).
+- Errors as an oracle: whether decapsulation raises depends only on the
+  length of the ciphertext and on whether its point is on the curve, both
+  public. The messages are fixed strings.
+- Randomness: the seed, `m` and the scalar seed come from `OsRng`, and a
+  failure at any draw is an error. In encapsulation a generator stuck on all
+  zeros or all ones is refused, because those bytes are the scalar
+  candidates (tested).
+- Key confusion in the Python API: objects of ML-KEM, Kyber, X-Wing and the
+  other NIST hybrid are refused by algorithm tag in both directions (tested),
+  and `from_keys` derives the public key from the seed and compares.
+- Advisories for the new crates: RUSTSEC-2026-0387 (`crypto-bigint` before
+  0.7.6), RUSTSEC-2026-0385 (`ctutils` before 0.4.4), RUSTSEC-2026-0003 and
+  GHSA-3rjw-m598-pq24 (`cmov` before 0.5.4) are all fixed in the locked
+  versions (0.7.11, 0.4.8, 0.5.4). `Cargo.toml` puts no floor under these
+  three, so `Cargo.lock` and the `audit` job are what keep them there; the
+  fixed releases need Rust 1.87, which is now the stated minimum. An OSV
+  query for the 27 runtime packages on 2026-12-04 listed nothing, and the
+  `audit` job passed on the commit that added the crates.
+
+## 20. Copies of NIST-hybrid secrets that cannot be wiped (SEC-015, Low, not fixed)
+
+Class: memory hygiene. The limit of items 15 and 18, written down for the
+new code. What the two modules own is wiped on every path, errors included:
+the SHAKE256 output, `d` and `z`, the expanded ML-KEM key, both scalars, the
+scalar seed of an encapsulation, both component secrets and the combiner
+input. What is left:
+
+- Keccak stack temporaries (item 15) now also see the seed and its
+  expansion (SHAKE256 in `expand`) and both component secrets (SHA3-256 in
+  the combiner).
+- The curve crates take scalars by value and do not wipe their stack. A
+  multiplication leaves the signed radix-16 digits of the scalar, the lookup
+  table and its working points there, and the range check leaves a copy of
+  every candidate it was given.
+- The compiler moves the scalar between stack slots on its way out of
+  `random_scalar`. The copies left behind are not wiped.
+- The secret key (the seed) and the shared secret become Python `bytes`.
+
+Why it is not fixed: the same reasons as item 18.
+Status: NOT FIXED, documented limit.
+
+## 21. Review notes (SEC-014, SEC-016, SEC-017)
+
+SEC-014 (Low, rng, fixed). A comment in `hybrid::keygen_with` said that an
+unusable seed means the generator is stuck. It does not: the seed goes
+through SHAKE256 first, so a generator stuck on one value gives a valid,
+constant key, which key generation cannot detect. The comment was corrected;
+the code is unchanged. Encapsulation does refuse all zeros and all ones, as
+above.
+
+SEC-016 (Info, not changed). `nistec::diffie_hellman` does not test its
+result for the point at infinity. The result cannot be that point: the peer
+point has passed `decode_point`, both curves have prime order, and the scalar
+is in `[1, n - 1]`. A test would add an error path no input can reach.
+
+SEC-017 (Info, documented). The three hybrid classes expand a 32-byte seed
+the same way, so one seed used with `ML_KEM_768_X25519` and with
+`ML_KEM_768_P256` gives two keys with the same ML-KEM-768 part. The labels
+differ, so the shared secrets do not. A raw secret key does not say which
+class it belongs to; `docs/api.md` now says to use a seed with one class only.
+
+Not done in this pass: a guard in CI on the feature set of the curve crates.
+The constant-time path depends on `precomputed-tables` staying off, which
+today only review of `Cargo.toml` ensures.
