@@ -1,5 +1,14 @@
 # Migration
 
+## Upgrading to 3.2
+
+Nothing breaks. Code that runs on 3.1 runs on 3.2 unchanged, and every existing class gives the same output as before.
+
+- New and opt-in: `TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024`, the key exchange of the TLS 1.3 groups `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` of RFC 10024. They are for building or testing a TLS stack. The shared secret is the two component secrets side by side (64, 64 and 80 bytes) and belongs in the TLS key schedule only; see the [API reference](api.md#tls-13-hybrid-groups-tls_x25519_ml_kem_768-tls_p256_ml_kem_768-tls_p384_ml_kem_1024).
+- They are not the hybrid KEMs. `ML_KEM_768_X25519`, `ML_KEM_768_P256` and `ML_KEM_1024_P384` have the same key and ciphertext sizes and give another secret, and each family refuses the other's objects.
+- The wheel now ships a type stub for the compiled module. A type checker sees the real signatures of `Kyber512`, `Kyber768` and `Kyber1024`, which were `Any` before, so it may report calls it used to let through. Nothing changes at run time.
+- No new dependency. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.1
 
 Nothing breaks. Code that runs on 3.0 runs on 3.1 unchanged, and every existing class gives the same output as before.
