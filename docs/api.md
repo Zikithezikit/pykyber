@@ -143,6 +143,25 @@ assert same.public_key == keypair.public_key
 
 The objects are `HybridKeypair` and `HybridEncapsulationResult`, with the properties and methods of `MlKemKeypair` and `MlKemEncapsulationResult` below. Passing an `ML_KEM_*` or `Kyber*` object to this class, or a hybrid object to those, raises `AlgorithmMismatchError`.
 
+## Hybrids on NIST curves: `ML_KEM_768_P256`, `ML_KEM_1024_P384`
+
+ML-KEM-768 with ECDH on P-256, and ML-KEM-1024 with ECDH on P-384. They work like `ML_KEM_768_X25519`: the secret key is a 32-byte seed, and only the finished 32-byte shared secret is returned. What differs:
+
+- They implement `draft-irtf-cfrg-concrete-hybrid-kems-04` (`SPEC`), an Internet-Draft that is still being revised. If a later version changes the derivation, keys and ciphertexts made by these classes will not work with it.
+- They do not interoperate with the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` (RFC 10024).
+- A public key and a ciphertext end in an uncompressed curve point. If it is not a point on the curve, `encapsulate` raises `InvalidEncapsulationKeyError` and `decapsulate` raises `DecapsulationError`. Any other ciphertext of the right size that was not made for the key gives a different secret.
+
+| Constant | ML_KEM_768_P256 | ML_KEM_1024_P384 |
+|----------|-----------------|------------------|
+| `PUBLIC_KEY_SIZE` | 1249 (ML-KEM-768 key, then a 65-byte point) | 1665 (ML-KEM-1024 key, then a 97-byte point) |
+| `SECRET_KEY_SIZE` | 32 | 32 |
+| `CIPHERTEXT_SIZE` | 1153 (ML-KEM-768 ciphertext, then a 65-byte point) | 1665 (ML-KEM-1024 ciphertext, then a 97-byte point) |
+| `SEED_SIZE` | 32 | 32 |
+| `ALGORITHM` | `"MLKEM768-P256"` | `"MLKEM1024-P384"` |
+| `SPEC` | `"draft-irtf-cfrg-concrete-hybrid-kems-04"` | the same |
+
+The three hybrid classes do not accept each other's objects either.
+
 ---
 
 ## Exceptions
@@ -151,16 +170,16 @@ The objects are `HybridKeypair` and `HybridEncapsulationResult`, with the proper
 
 Subclass of `Exception`, and the base class of every error pykyber raises on invalid input. The name predates ML-KEM and was kept so that existing `except pykyber.KyberError` blocks keep working.
 
-Subclasses, raised by the `ML_KEM_*` classes and `ML_KEM_768_X25519`:
+Subclasses, raised by the `ML_KEM_*` classes and the hybrids:
 
 | Exception | Raised when |
 |-----------|-------------|
 | `InvalidInputError` | an argument has the wrong type or length (key, ciphertext, seed) |
-| `InvalidEncapsulationKeyError` | the encapsulation key fails the modulus check of FIPS 203 section 7.2 |
+| `InvalidEncapsulationKeyError` | the encapsulation key fails the modulus check of FIPS 203 section 7.2, or its P-256 or P-384 point is not on the curve |
 | `InvalidDecapsulationKeyError` | the decapsulation key fails the hash check of FIPS 203 section 7.3 |
 | `KeyPairMismatchError` | `from_keys` is given a public key and a secret key that do not belong together |
 | `RandomnessError` | the operating system random generator fails |
-| `DecapsulationError` | decapsulation fails |
+| `DecapsulationError` | the P-256 or P-384 point of a hybrid ciphertext is not on the curve |
 | `AlgorithmMismatchError` | an object of another algorithm or parameter set is passed (also a `TypeError`) |
 
 ```python

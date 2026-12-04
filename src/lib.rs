@@ -2,6 +2,7 @@ mod hybrid;
 pub mod kyber;
 pub(crate) mod mlkem;
 mod nistec;
+mod pyhybrid;
 mod pymlkem;
 mod pyxwing;
 mod x25519;
@@ -207,6 +208,13 @@ mod _pykyber {
         _mlkem_1024_check_keypair, _mlkem_1024_decaps, _mlkem_1024_encaps, _mlkem_1024_keygen,
         _mlkem_512_check_keypair, _mlkem_512_decaps, _mlkem_512_encaps, _mlkem_512_keygen,
         _mlkem_768_check_keypair, _mlkem_768_decaps, _mlkem_768_encaps, _mlkem_768_keygen,
+    };
+
+    #[pymodule_export]
+    use super::pyhybrid::{
+        _ml_kem_1024_p384_check_keypair, _ml_kem_1024_p384_decaps, _ml_kem_1024_p384_encaps,
+        _ml_kem_1024_p384_keygen, _ml_kem_768_p256_check_keypair, _ml_kem_768_p256_decaps,
+        _ml_kem_768_p256_encaps, _ml_kem_768_p256_keygen,
     };
 
     #[pymodule_export]
