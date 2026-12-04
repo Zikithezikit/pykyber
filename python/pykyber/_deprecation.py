@@ -3,6 +3,10 @@
 import functools
 import threading
 import warnings
+from typing import Any, Callable, TypeVar, cast
+
+# A decorated entry point keeps its own signature for type checkers.
+_F = TypeVar("_F", bound=Callable[..., Any])
 
 MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/blob/main/docs/migration.md"
 
@@ -40,12 +44,12 @@ def _warn_once() -> None:
     warnings.warn(_MESSAGE, KyberDeprecationWarning, stacklevel=_CALLER_STACKLEVEL)
 
 
-def _deprecated_kyber(func):
+def _deprecated_kyber(func: _F) -> _F:
     """Decorate a Kyber entry point so its first use warns."""
 
     @functools.wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         _warn_once()
         return func(*args, **kwargs)
 
-    return wrapper
+    return cast(_F, wrapper)
