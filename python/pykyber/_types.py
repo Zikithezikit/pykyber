@@ -268,3 +268,26 @@ class HybridKeypair(MlKemKeypair):
     def seed(self) -> bytes:
         """The seed, which is the secret key itself."""
         return self._secret_key
+
+
+# The same for the TLS 1.3 groups: their tag keeps them apart from the hybrid
+# KEMs, whose key shares can have the same size.
+
+
+class TlsEncapsulationResult(MlKemEncapsulationResult):
+    """The server's step of a TLS 1.3 hybrid group: ``ciphertext, shared_secret = result``.
+
+    ``ciphertext`` is the server share. ``shared_secret`` is the raw
+    concatenation for the TLS key schedule, not a general-purpose key.
+    """
+
+    __slots__ = ()
+
+
+class TlsKeypair(MlKemKeypair):
+    """The client's step of a TLS 1.3 hybrid group: ``public_key, secret_key = keypair``.
+
+    ``public_key`` is the client share. ``seed`` is always None.
+    """
+
+    __slots__ = ()
