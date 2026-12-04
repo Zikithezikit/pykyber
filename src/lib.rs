@@ -1,3 +1,4 @@
+mod hybrid;
 pub mod kyber;
 pub(crate) mod mlkem;
 mod nistec;
