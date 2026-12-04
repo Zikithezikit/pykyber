@@ -6,8 +6,9 @@ The files are fetched by ``scripts/fetch_vectors.py`` into
 
 - keyGen: the seed ``d || z`` gives exactly the vector's ``ek`` and ``dk``.
 - decapsulation: ``dk`` passes the hash check, so the public decapsulate must
-  return the vector's ``k`` (also for the "modified ciphertext" cases, which
-  pin the implicit-rejection secret).
+  return the vector's ``k``. That holds for the cases that pin the
+  implicit-rejection secret too: a modified ciphertext, a ciphertext that
+  decrypts but fails the re-encryption check, and a key with too much noise.
 - encapsulation: the vector fixes ``m``, which the public API does not allow,
   so the check is that the output decapsulates, with the paired ``dk``, to the
   same secret.
@@ -17,9 +18,13 @@ The files are fetched by ``scripts/fetch_vectors.py`` into
 The ``FIPS203-tr1`` encapDecap revision (a new test revision against the same
 standard) adds more cases for the same functions, plus decapsulation groups
 whose key is the seed ``d || z`` (``keyFormat`` "seed").
+
+The files are those of ACVP-Server v1.1.0.44, which added the last two kinds
+of decapsulation case to the tr1 file.
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -37,6 +42,22 @@ CLASSES = {
     "ML-KEM-1024": pykyber.ML_KEM_1024,
 }
 SHARED_SECRET_BYTES = 32
+
+# The ``reason`` of a decapsulation case whose ``ek`` and ``dk`` are a pair.
+# "decrypt pass decapsulation fail" is a ciphertext that decrypts to a message
+# but fails the re-encryption check (FIPS 203 Algorithm 18).
+PAIRED_KEY_REASONS = ("valid decapsulation", "modified ciphertext", "decrypt pass decapsulation fail")
+# Cases whose ``dk`` was made with too much noise (upstream's
+# LargeEta1KeyManipulator), so that an honest ciphertext decrypts to another
+# message and must be rejected implicitly, with how many each expanded-key
+# group of the tr1 file has. The vector's ``ek`` is the honest key of
+# ``d || z``, not the one inside ``dk``. A seed cannot express such a key.
+NOISY_KEY_REASONS = {
+    "m' mismatch - off by one term": 5,
+    "m' mismatch - off by one value in one term": 2,
+    "m' mismatch - off by many terms": 5,
+}
+CASES_PER_PAIRED_REASON = 5  # in every decapsulation group
 
 
 def _load(path):
@@ -82,7 +103,32 @@ def test_keygen_from_seed(cls, test):
 @pytest.mark.parametrize("cls, test", _all_revisions("decapsulation", "expanded"))
 def test_decapsulation(cls, test):
     assert cls.decapsulate(_b(test, "c"), _b(test, "dk")) == _b(test, "k")
-    assert cls.from_keys(_b(test, "ek"), _b(test, "dk")).decapsulate(_b(test, "c")) == _b(test, "k")
+    if test["reason"] in NOISY_KEY_REASONS:
+        # ``ek`` is not the key inside ``dk``, so no key pair can be built.
+        with pytest.raises(pykyber.KeyPairMismatchError):
+            cls.from_keys(_b(test, "ek"), _b(test, "dk"))
+    else:
+        assert test["reason"] in PAIRED_KEY_REASONS
+        assert cls.from_keys(_b(test, "ek"), _b(test, "dk")).decapsulate(_b(test, "c")) == _b(test, "k")
+
+
+def test_tr1_decapsulation_case_mix():
+    """Every kind of case is there, in the numbers the comments above give,
+    so a new kind upstream cannot pass without being looked at."""
+    counts = Counter(
+        (group["parameterSet"], group["keyFormat"], test["reason"])
+        for group in _load(TR1_FILE)
+        if group["function"] == "decapsulation"
+        for test in group["tests"]
+    )
+    expected = {}
+    for parameter_set in CLASSES:
+        for reason in PAIRED_KEY_REASONS:
+            expected[parameter_set, "seed", reason] = CASES_PER_PAIRED_REASON
+            expected[parameter_set, "expanded", reason] = CASES_PER_PAIRED_REASON
+        for reason, cases in NOISY_KEY_REASONS.items():
+            expected[parameter_set, "expanded", reason] = cases
+    assert counts == expected
 
 
 @pytest.mark.parametrize("cls, test", _cases(TR1_FILE, "decapsulation", "seed"))
