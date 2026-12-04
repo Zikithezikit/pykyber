@@ -702,3 +702,97 @@ class it belongs to; `docs/api.md` now says to use a seed with one class only.
 Not done in this pass: a guard in CI on the feature set of the curve crates.
 The constant-time path depends on `precomputed-tables` staying off, which
 today only review of `Cargo.toml` ensures.
+
+## 22. TLS 1.3 groups: assembly, timing and malformed inputs (no findings)
+
+`src/tls.rs` (3.2) has no arithmetic of its own. It calls ML-KEM,
+`x25519.rs` and `nistec.rs`, which items 17 and 19 cover, and puts the two
+results side by side. What is new is the order of the checks, the X25519
+zero check, and a private state that holds a curve private key where the
+hybrid KEMs hold a seed.
+
+Assembly. Release builds of the commit that added the classes, with rustc
+1.95.0 for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`
+(static library), disassembled with `llvm-objdump` 21. The counts are
+x86_64 / aarch64.
+
+| Function | Branches | What they test |
+|---|---|---|
+| `Group::decaps`, three instances | 18 to 22 / 12 to 16 | Read for the P-384 instance on x86_64 (22): the two lengths, the tag byte of the share, the result of the point decoding, the compare of `H(ek)` with the hash stored in the decapsulation key (FIPS 203 section 7.3, both values public), the results of ML-KEM decapsulation and of the agreement, allocation checks and wipe loops. |
+| `X25519::agree` | 3 / 3 | The length of the share, the answer of the zero check, an allocation. |
+| `mlkem::ct::equal` (the zero check) | 0 / 0 | It ORs the 32 byte differences and passes the result through `black_box` before the compare. |
+| `Group::keygen_with`, `Group::encaps_with`, three instances each | 64 to 67 and 28 to 52 / 40 to 43 and 22 to 33 | Counted, not read. |
+
+No function of `tls.rs` or `pytls.rs` contains a division instruction on
+either target.
+
+Timing of decapsulation. The three `_tls_*_decaps` functions were timed in a
+release build by the method of item 17: 100 000 calls per class of server
+share, on one pinned core of an Intel i7-7700 (Linux, Python 3.14.4).
+Nothing was flagged.
+
+| Group | Time per call | Largest \|t\| | Difference detectable at \|t\| = 5 (tightest crop) |
+|---|---|---|---|
+| X25519MLKEM768 | 115 microseconds | 3.05 | about 24 ns |
+| SecP256r1MLKEM768 | 276 microseconds | 1.94 | about 103 ns |
+| SecP384r1MLKEM1024 | 796 microseconds | 1.46 | about 323 ns |
+
+The positive control ran on the X25519 group only: a busy-wait of about 55
+to 160 ns after every call of the other classes was flagged, with |t| up to
+17.1. The two NIST groups had no control of their own, and key generation
+and encapsulation were not timed.
+
+Malformed inputs. The twelve private functions were called from Python
+against a debug build: 267 542 calls, in three runs per group with different
+seeds, about 30 000 calls each. Inputs: every length from 0 to 129
+and 20 below to 40 above the real share and key sizes for each argument, and
+two larger ones; wrong types; the 23 point encodings of item 19 for the two
+NIST groups and, for X25519, the seven encodings of points of small order,
+which give the all-zero output of RFC 7748 section 6.1, the same with the
+top bit set, and four shares that
+must be accepted, each in the client share and in the server share with the
+outcome it must have; curve
+private keys of 0, 1, n - 1, n, n + 1 and all ones in the private state of
+the NIST groups (0, 1 and all ones for X25519, where every string is a
+private key);
+ML-KEM parts at the edge of the modulus check with good and bad shares;
+random and mutated shares and private states. Every call returned bytes of
+the right size or raised a `KyberError` subclass (`TypeError` for a
+non-bytes argument). No panic, and no input with the wrong outcome. This was
+not fuzzed with a coverage-guided tool.
+
+Other areas, no findings:
+
+- RFC 10024: the order of the two parts in the shares and in the secret, the
+  sizes, and the checks of sections 4.2 and 4.3 were read against the RFC.
+  It has no test vectors, so the evidence is an exchange in both directions
+  with OpenSSL's own groups (skipped where no libcrypto 3.5 or later can be
+  loaded, as on the Windows runner with Python 3.11) and with a peer built
+  from the `cryptography` package.
+- Input checks: lengths and the curve check of the peer's share run before
+  the private state is read; in encapsulation the curve check and the
+  section 7.2 check run before any randomness is drawn. The X25519 zero
+  check can only run after the agreement.
+- Key confusion: a TLS class and the hybrid KEM of the same size refuse each
+  other's objects by algorithm tag (tested). Run by hand for every other
+  pair of classes: all refused, with `AlgorithmMismatchError` except in the
+  Kyber classes, which raise `TypeError` for a TLS object as they do for an
+  ML-KEM one. The shares have the sizes of the hybrid KEMs' keys and
+  ciphertexts, so raw bytes do not say which class made them.
+- No new dependency. The curve code is the one items 17 and 19 reviewed.
+
+SEC-018 (Info, not changed). In `Group::decaps` of the two NIST groups, the
+range check of the stored curve private key runs after ML-KEM
+decapsulation. A private state whose scalar is 0 or not below n is refused
+either way, the ML-KEM secret is wiped on that path, and the state is the
+caller's own, so nothing is disclosed to a peer. Moving the check first
+would be tidier.
+
+Memory hygiene is as in items 15, 18 and 20. The private state and the
+shared secret become Python `bytes`, and here the private state holds the
+expanded ML-KEM decapsulation key and the curve private key themselves, not
+a seed.
+
+Not checked: the branches of key generation and encapsulation (counted
+only); the aarch64 branches of `decaps` beyond their number; timing on
+another CPU; a TLS handshake, or an exchange with BoringSSL, Go or rustls.
