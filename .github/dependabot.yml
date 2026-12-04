@@ -1,0 +1,37 @@
+# Weekly version updates, opened against `dev` like every other PR.
+version: 2
+updates:
+  # Cargo.toml and Cargo.lock. A PR that moves one of the exactly pinned curve
+  # crates (curve25519-dalek, p256, p384) only starts the review AGENTS.md
+  # asks for; it is not merged on green CI alone.
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    open-pull-requests-limit: 5
+
+  # The actions used by the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Build and test tooling only: the package has no Python dependencies.
+  - package-ecosystem: pip
+    directories:
+      - /
+      - /performance-tests
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
