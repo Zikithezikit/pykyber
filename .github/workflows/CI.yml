@@ -206,7 +206,8 @@ jobs:
           python -m pip install --no-index --find-links dist pykyber
           python -c "
           import pykyber as p
-          for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384):
+          for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384,
+                    p.TLS_X25519_ML_KEM_768, p.TLS_P256_ML_KEM_768, p.TLS_P384_ML_KEM_1024):
               a = k(); r = k.encapsulate(a.public_key)
               assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret, k.ALGORITHM
           "
@@ -399,8 +400,9 @@ jobs:
           SMOKE_TEST: >-
             import sys, sysconfig, pykyber as p;
             assert all(k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret
-            for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384) for a in [k()] for r in [k.encapsulate(a.public_key)]);
-            print("pykyber ran ML-KEM-768 and the three hybrids on", sysconfig.get_platform(), sys.version)
+            for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384,
+            p.TLS_X25519_ML_KEM_768, p.TLS_P256_ML_KEM_768, p.TLS_P384_ML_KEM_1024) for a in [k()] for r in [k.encapsulate(a.public_key)]);
+            print("pykyber ran ML-KEM-768, the three hybrids and the three TLS groups on", sysconfig.get_platform(), sys.version)
 
   sdist:
     runs-on: ubuntu-latest
