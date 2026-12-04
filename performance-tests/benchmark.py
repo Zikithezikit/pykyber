@@ -7,7 +7,15 @@ Run it against a release build, because a debug build is many times slower:
     python performance-tests/benchmark.py
 
 It writes results.json, latency.png and ml_kem_vs_kyber.png next to itself and
-prints the table that the README shows. Needs matplotlib (see requirements-dev.txt).
+prints the tables that the README shows. Needs matplotlib (see requirements-dev.txt).
+
+ML-KEM is also timed in kyber-py and liboqs-python when they are installed, the
+same way and in the same process:
+
+    pip install kyber-py==1.2.0 liboqs-python==0.16.0.2
+
+Neither is a dependency of pykyber. liboqs-python needs the liboqs C library and
+builds it on first import if it is not found (set OQS_INSTALL_PATH to say where).
 """
 
 import json
@@ -16,6 +24,8 @@ import statistics
 import sys
 import time
 import warnings
+from datetime import date
+from importlib import metadata
 from pathlib import Path
 
 import matplotlib
@@ -24,6 +34,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 import pykyber  # noqa: E402
+
+try:
+    from kyber_py import ml_kem as kyber_py_ml_kem
+except ImportError:
+    kyber_py_ml_kem = None
+try:
+    import oqs
+except ImportError:
+    oqs = None
 
 HERE = Path(__file__).resolve().parent
 
@@ -83,6 +102,66 @@ def bench_class(cls):
     return {op: time_rounds(calls[op]) for op in OPERATIONS}
 
 
+def summarize(rounds):
+    return {
+        op: {
+            "median_ms": statistics.median(values),
+            "min_ms": min(values),
+            "max_ms": max(values),
+        }
+        for op, values in rounds.items()
+    }
+
+
+def kyber_py_calls(level):
+    kem = getattr(kyber_py_ml_kem, f"ML_KEM_{level}")
+    ek, dk = kem.keygen()
+    _, ciphertext = kem.encaps(ek)
+    return {
+        "keypair": kem.keygen,
+        "encapsulate": lambda: kem.encaps(ek),
+        "decapsulate": lambda: kem.decaps(dk, ciphertext),
+    }
+
+
+def liboqs_calls(level):
+    name = f"ML-KEM-{level}"
+    kem = oqs.KeyEncapsulation(name)
+    public_key = kem.generate_keypair()
+    ciphertext, _ = kem.encap_secret(public_key)
+    return {
+        # A second object, because generating a key replaces the one `kem` decapsulates with.
+        "keypair": oqs.KeyEncapsulation(name).generate_keypair,
+        "encapsulate": lambda: kem.encap_secret(public_key),
+        "decapsulate": lambda: kem.decap_secret(ciphertext),
+    }
+
+
+# The other libraries that are installed: distribution name -> calls for one level.
+OTHER_LIBRARIES = {
+    name: calls
+    for name, module, calls in (
+        ("liboqs-python", oqs, liboqs_calls),
+        ("kyber-py", kyber_py_ml_kem, kyber_py_calls),
+    )
+    if module is not None
+}
+
+
+def run_comparison():
+    """ML-KEM in the other libraries, timed like the pykyber classes."""
+    comparison = {}
+    for library, calls in OTHER_LIBRARIES.items():
+        comparison[library] = {}
+        for level in LEVELS:
+            print(f"timing {library} ML-KEM-{level} ...", flush=True)
+            level_calls = calls(level)
+            comparison[library][level] = summarize(
+                {op: time_rounds(level_calls[op]) for op in OPERATIONS}
+            )
+    return comparison
+
+
 def run():
     results = {}
     with warnings.catch_warnings():
@@ -92,14 +171,7 @@ def run():
                 name = pattern.format(level)
                 print(f"timing {name} ...", flush=True)
                 rounds = bench_class(getattr(pykyber, name))
-                results[name] = {
-                    op: {
-                        "median_ms": statistics.median(values),
-                        "min_ms": min(values),
-                        "max_ms": max(values),
-                    }
-                    for op, values in rounds.items()
-                }
+                results[name] = summarize(rounds)
     return results
 
 
@@ -112,10 +184,15 @@ def machine_info():
                 break
     except OSError:
         pass
+    libraries = {name: metadata.version(name) for name in ("pykyber", *OTHER_LIBRARIES)}
+    if oqs is not None:
+        libraries["liboqs"] = oqs.oqs_version()
     return {
         "cpu": cpu,
         "os": platform.platform(),
         "python": platform.python_version(),
+        "date": date.today().isoformat(),
+        "libraries": libraries,
         "iterations": ITERATIONS,
         "rounds": ROUNDS,
     }
@@ -225,13 +302,33 @@ def markdown_table(results):
     return "\n".join(lines)
 
 
+def comparison_table(results, comparison, info):
+    """ML-KEM in pykyber and the other libraries, one row per library and parameter set."""
+    versions = info["libraries"]
+    lines = [
+        "| Parameter set | Library | Key generation | Encapsulation | Decapsulation |",
+        "|---------------|---------|----------------|---------------|---------------|",
+    ]
+    for level in LEVELS:
+        rows = {"pykyber": results[f"ML_KEM_{level}"]}
+        rows.update({library: levels[level] for library, levels in comparison.items()})
+        for library, timings in rows.items():
+            cells = [f"{timings[op]['median_ms']:.3f} ms" for op in OPERATIONS]
+            label = f"{library} {versions[library]}"
+            lines.append(f"| ML-KEM-{level} | {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
 def main():
     if not hasattr(pykyber, "ML_KEM_768"):
         sys.exit("this pykyber build has no ML-KEM; build the 2.0 branch with maturin develop --release")
     info = machine_info()
     results = run()
+    comparison = run_comparison()
     (HERE / "results.json").write_text(
-        json.dumps({"machine": info, "results": results}, indent=2) + "\n", encoding="ascii"
+        json.dumps({"machine": info, "results": results, "comparison": comparison}, indent=2)
+        + "\n",
+        encoding="ascii",
     )
     latency_chart(results, info)
     comparison_chart(results, info)
@@ -239,6 +336,9 @@ def main():
     print(footnote(info))
     print()
     print(markdown_table(results))
+    if comparison:
+        print()
+        print(comparison_table(results, comparison, info))
     print("\nWrote results.json, latency.png and ml_kem_vs_kyber.png in", HERE)
 
 
