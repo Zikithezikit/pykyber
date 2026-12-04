@@ -162,6 +162,8 @@ ML-KEM-768 with ECDH on P-256, and ML-KEM-1024 with ECDH on P-384. They work lik
 
 The three hybrid classes do not accept each other's objects either.
 
+A secret key is 32 bytes in all three classes, and the bytes do not say which class they belong to. Use a seed with one class only: `ML_KEM_768_X25519` and `ML_KEM_768_P256` derive the same ML-KEM-768 key from the same seed.
+
 ---
 
 ## Exceptions
