@@ -62,8 +62,10 @@ Time per call from Python on an Intel Core i7-7700 (Python 3.14, release build, 
 | `ML_KEM_768` | 0.052 ms | 0.058 ms | 0.071 ms |
 | `ML_KEM_1024` | 0.082 ms | 0.089 ms | 0.106 ms |
 | `ML_KEM_768_X25519` | 0.100 ms | 0.152 ms | 0.208 ms |
+| `ML_KEM_768_P256` | 0.261 ms | 0.479 ms | 0.537 ms |
+| `ML_KEM_1024_P384` | 0.788 ms | 1.527 ms | 1.599 ms |
 
-The `ML_KEM_768_X25519` row was measured the same way on 2026-12-03 and is not in the chart.
+The three hybrid rows were measured the same way, `ML_KEM_768_X25519` on 2026-12-03 and the other two on 2026-12-04, and are not in the chart.
 
 ![ML-KEM time per operation](https://raw.githubusercontent.com/Zikithezikit/pykyber/main/performance-tests/latency.png)
 
