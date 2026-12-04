@@ -219,6 +219,19 @@ fn key_checks_match_acvp() {
     assert_eq!((ek_cases, dk_cases), (3 * 10, 3 * 10));
 }
 
+/// Decapsulation cases in each tr1 group whose key is a seed (ACVP-Server
+/// v1.1.0.44): five each with the `reason` "valid decapsulation", "modified
+/// ciphertext" and "decrypt pass decapsulation fail". The last is a ciphertext
+/// that decrypts to a message but fails the re-encryption check of FIPS 203
+/// Algorithm 18.
+const TR1_DECAPS_SEED_CASES: usize = 3 * 5;
+/// Decapsulation cases in each tr1 group with an expanded key: the same
+/// fifteen, and twelve whose `dk` was made with too much noise, so that an
+/// honest ciphertext decrypts to another message ("m' mismatch": five "off by
+/// one term", two "off by one value in one term" and five "off by many
+/// terms"). A seed cannot express such a key, so the seed groups have none.
+const TR1_DECAPS_EXPANDED_CASES: usize = TR1_DECAPS_SEED_CASES + 5 + 2 + 5;
+
 /// The tr1 groups of `function` whose `keyFormat` is `key_format`.
 fn tr1_cases(function: &str, key_format: &str, check: fn(usize, &Value) -> usize) -> usize {
     for_groups_where(
@@ -241,7 +254,7 @@ fn tr1_decaps_internal_matches_acvp_expanded_keys() {
     let cases = tr1_cases("decapsulation", "expanded", |k, t| {
         by_k!(decaps_internal_case, k, t)
     });
-    assert_eq!(cases, 3 * 10);
+    assert_eq!(cases, 3 * TR1_DECAPS_EXPANDED_CASES);
 }
 
 /// A seed-form key is `d || z`; the expanded `dk` is what Algorithm 16 makes of
@@ -261,7 +274,7 @@ fn tr1_decaps_internal_matches_acvp_seed_keys() {
     let cases = tr1_cases("decapsulation", "seed", |k, t| {
         by_k!(decaps_seed_case, k, t)
     });
-    assert_eq!(cases, 3 * 10);
+    assert_eq!(cases, 3 * TR1_DECAPS_SEED_CASES);
 }
 
 #[test]

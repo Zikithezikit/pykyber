@@ -110,7 +110,7 @@ CI runs the official test vectors on every pull request and on every push to `ma
 
 | Vectors | Cases | What they cover |
 |---------|-------|-----------------|
-| NIST ACVP ML-KEM: keyGen, encapDecap and the encapDecap `FIPS203-tr1` revision | 435 | Key generation, encapsulation and decapsulation for ML-KEM-512, 768 and 1024. 105 are failure cases: 45 modified ciphertexts, which must give the rejection secret, and 60 encapsulation and decapsulation keys that must be refused. |
+| NIST ACVP ML-KEM: keyGen, encapDecap and the encapDecap `FIPS203-tr1` revision | 501 | Key generation, encapsulation and decapsulation for ML-KEM-512, 768 and 1024. 171 are failure cases: 111 that must give the rejection secret (45 modified ciphertexts, 30 ciphertexts that decrypt but fail the re-encryption check and 36 keys with too much noise), and 60 encapsulation and decapsulation keys that must be refused. |
 | Wycheproof ML-KEM | 1725 | The four files for each parameter set: `test`, `encaps_test`, `keygen_seed_test` and `semi_expanded_decaps_test`. 534 cases are marked invalid and must be refused. |
 | C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
 | Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
