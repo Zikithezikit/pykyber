@@ -16,12 +16,14 @@ class InvalidInputError(KyberError):
 
 class InvalidEncapsulationKeyError(KyberError):
     """The encapsulation key failed the modulus check of FIPS 203 section 7.2,
-    or the curve point of a hybrid key is not on its curve."""
+    or the curve point of a hybrid key is not on its curve. For a TLS group
+    also: the X25519 part of the client share gives an all-zero secret."""
 
 
 class InvalidDecapsulationKeyError(KyberError):
     """The decapsulation key failed the hash check of FIPS 203 section 7.3,
-    or a hybrid seed yields no private scalar."""
+    or a hybrid seed yields no private scalar, or the curve part of a TLS
+    group's secret key is not a private key of its curve."""
 
 
 class KeyPairMismatchError(KyberError):
@@ -34,7 +36,8 @@ class RandomnessError(KyberError):
 
 class DecapsulationError(KyberError):
     """Decapsulation failed: the curve point of a hybrid ciphertext is not on
-    its curve."""
+    its curve, or the X25519 part of a TLS server share gives an all-zero
+    secret."""
 
 
 class AlgorithmMismatchError(KyberError, TypeError):
