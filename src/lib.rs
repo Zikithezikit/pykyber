@@ -1,5 +1,6 @@
 pub mod kyber;
 pub(crate) mod mlkem;
+mod nistec;
 mod pymlkem;
 mod pyxwing;
 mod x25519;
