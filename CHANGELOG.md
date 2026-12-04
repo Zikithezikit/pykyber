@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Added: the wheel ships a type stub for the compiled module (`_pykyber.pyi`) beside the `py.typed` marker. A type checker now sees the real signatures of `Kyber512`, `Kyber768` and `Kyber1024`; they were `Any` before. Nothing changes at run time.
+- Added: the wheel ships a type stub for the compiled module (`_pykyber.pyi`) beside the `py.typed` marker, and the package has the `Typing :: Typed` classifier. A type checker now sees the real signatures of `Kyber512`, `Kyber768` and `Kyber1024`; they were `Any` before. Nothing changes at run time.
+- Changed: the PyPI description and the first sentence of the README name both ML-KEM and Kyber, and the keywords add `ml-kem`, `mlkem`, `fips-203`, `x-wing`, `hybrid-kem` and `post-quantum-cryptography`.
 
 ## v3.1.0
 
