@@ -1,5 +1,14 @@
 # Migration
 
+## Upgrading to 3.1
+
+Nothing breaks. Code that runs on 3.0 runs on 3.1 unchanged, and every existing class gives the same output as before.
+
+- New and opt-in: `ML_KEM_768_P256` and `ML_KEM_1024_P384`, hybrids of ML-KEM with ECDH on P-256 and P-384. They follow an Internet-Draft that is still being revised; see the [API reference](api.md#hybrids-on-nist-curves-ml_kem_768_p256-ml_kem_1024_p384) before you store keys made with them.
+- `decapsulate` of these two classes can raise `DecapsulationError`, when the curve point in the ciphertext is not on the curve. The other classes behave as before. Code that handles several classes alike should catch `KyberError` around decapsulation.
+- The wheel now contains two more third-party cryptographic crates, `p256` and `p384`, pinned to exact versions and used for the two new classes only. They bring 20 more crates with them.
+- Building from source needs Rust 1.87 or newer (3.0 needed 1.85).
+
 ## Upgrading to 3.0
 
 The Python floor is the only breaking change. Code that runs on 2.1 runs on 3.0 unchanged, and Kyber and ML-KEM give the same output as before.
