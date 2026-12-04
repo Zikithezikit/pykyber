@@ -15,11 +15,13 @@ class InvalidInputError(KyberError):
 
 
 class InvalidEncapsulationKeyError(KyberError):
-    """The encapsulation key failed the modulus check of FIPS 203 section 7.2."""
+    """The encapsulation key failed the modulus check of FIPS 203 section 7.2,
+    or the curve point of a hybrid key is not on its curve."""
 
 
 class InvalidDecapsulationKeyError(KyberError):
-    """The decapsulation key failed the hash check of FIPS 203 section 7.3."""
+    """The decapsulation key failed the hash check of FIPS 203 section 7.3,
+    or a hybrid seed yields no private scalar."""
 
 
 class KeyPairMismatchError(KyberError):
@@ -31,7 +33,8 @@ class RandomnessError(KyberError):
 
 
 class DecapsulationError(KyberError):
-    """Decapsulation failed."""
+    """Decapsulation failed: the curve point of a hybrid ciphertext is not on
+    its curve."""
 
 
 class AlgorithmMismatchError(KyberError, TypeError):

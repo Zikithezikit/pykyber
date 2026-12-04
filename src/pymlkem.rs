@@ -32,11 +32,16 @@ fn error_class(error: &KyberError) -> &'static str {
     }
 }
 
-pub(crate) fn to_py_err(py: Python<'_>, error: KyberError) -> PyErr {
+/// An instance of the exception `class` of `ERROR_MODULE` with `message`.
+pub(crate) fn py_err(py: Python<'_>, class: &str, message: &str) -> PyErr {
     py.import(ERROR_MODULE)
-        .and_then(|module| module.getattr(error_class(&error)))
-        .and_then(|class| class.call1((error.to_string(),)))
+        .and_then(|module| module.getattr(class))
+        .and_then(|class| class.call1((message,)))
         .map_or_else(|failure| failure, PyErr::from_value)
+}
+
+pub(crate) fn to_py_err(py: Python<'_>, error: KyberError) -> PyErr {
+    py_err(py, error_class(&error), &error.to_string())
 }
 
 /// Split the 64-byte seed into `(d, z)`.

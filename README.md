@@ -4,7 +4,7 @@
 
 # PyKyber
 
-Post-quantum key encapsulation for Python: ML-KEM (FIPS 203) and the X-Wing hybrid of ML-KEM-768 with X25519, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates. Licensed MIT OR Apache-2.0.
+Post-quantum key encapsulation for Python: ML-KEM (FIPS 203) and hybrids of ML-KEM with X25519, P-256 or P-384, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates. Licensed MIT OR Apache-2.0.
 
 ## Install
 
@@ -39,6 +39,8 @@ assert alice.decapsulate(bob.ciphertext) == bob.shared_secret
 
 It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. It does not interoperate with the TLS group `X25519MLKEM768`, although the sizes are the same.
 
+`ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with the NIST curves, for when the classical part has to be P-256 or P-384. They follow `draft-irtf-cfrg-concrete-hybrid-kems-04`, a draft that is still being revised, and they do not interoperate with the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+
 ## Sizes
 
 | Class | Public key | Secret key | Ciphertext | Shared secret |
@@ -47,6 +49,8 @@ It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys 
 | `ML_KEM_768` | 1184 bytes | 2400 bytes | 1088 bytes | 32 bytes |
 | `ML_KEM_1024` | 1568 bytes | 3168 bytes | 1568 bytes | 32 bytes |
 | `ML_KEM_768_X25519` | 1216 bytes | 32 bytes | 1120 bytes | 32 bytes |
+| `ML_KEM_768_P256` | 1249 bytes | 32 bytes | 1153 bytes | 32 bytes |
+| `ML_KEM_1024_P384` | 1665 bytes | 32 bytes | 1665 bytes | 32 bytes |
 
 ## Performance
 
