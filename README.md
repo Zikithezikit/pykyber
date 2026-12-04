@@ -37,9 +37,23 @@ bob = pykyber.ML_KEM_768_X25519.encapsulate(alice.public_key)
 assert alice.decapsulate(bob.ciphertext) == bob.shared_secret
 ```
 
-It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. It does not interoperate with the TLS group `X25519MLKEM768`, although the sizes are the same.
+It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. It is not the TLS group `X25519MLKEM768`, although the sizes are the same: that one is `TLS_X25519_ML_KEM_768`, below.
 
-`ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with the NIST curves, for when the classical part has to be P-256 or P-384. They follow `draft-irtf-cfrg-concrete-hybrid-kems-04`, a draft that is still being revised, and they do not interoperate with the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+`ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with the NIST curves, for when the classical part has to be P-256 or P-384. They follow `draft-irtf-cfrg-concrete-hybrid-kems-04`, a draft that is still being revised, and they are not the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, which are `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024`, below.
+
+## TLS 1.3 hybrid groups
+
+`TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` are the TLS 1.3 groups `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` of RFC 10024, for writing or testing a TLS 1.3 stack. The client makes a key pair, the server encapsulates to the client's share, and the client decapsulates the server's share:
+
+```python
+client = pykyber.TLS_X25519_ML_KEM_768()  # client.public_key is the client's key_exchange value
+server = pykyber.TLS_X25519_ML_KEM_768.encapsulate(client.public_key)  # server.ciphertext is the server's
+assert client.decapsulate(server.ciphertext) == server.shared_secret
+```
+
+The shared secret is the two component secrets side by side, 64 or 80 bytes, as the RFC defines it. It is the input of the TLS 1.3 key schedule and not a key for anything else: outside TLS, use the hybrid classes above. These classes and the ones above do not work with each other.
+
+Key exchanges with OpenSSL 3.5.5's own implementation of the three groups agree in both directions (checked on 2026-12-04; the test is `python/tests/test_tls_hybrid_groups.py`). RFC 10024 has no test vectors.
 
 ## Sizes
 
@@ -51,6 +65,9 @@ It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys 
 | `ML_KEM_768_X25519` | 1216 bytes | 32 bytes | 1120 bytes | 32 bytes |
 | `ML_KEM_768_P256` | 1249 bytes | 32 bytes | 1153 bytes | 32 bytes |
 | `ML_KEM_1024_P384` | 1665 bytes | 32 bytes | 1665 bytes | 32 bytes |
+| `TLS_X25519_ML_KEM_768` | 1216 bytes | 2432 bytes | 1120 bytes | 64 bytes |
+| `TLS_P256_ML_KEM_768` | 1249 bytes | 2432 bytes | 1153 bytes | 64 bytes |
+| `TLS_P384_ML_KEM_1024` | 1665 bytes | 3216 bytes | 1665 bytes | 80 bytes |
 
 ## Performance
 
@@ -98,7 +115,7 @@ CI runs the official test vectors on every pull request and on every push to `ma
 | C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
 | Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
 
-The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
+RFC 10024 has no vectors for the TLS 1.3 groups, so the tests exchange keys with OpenSSL instead. The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
 
 The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
 
