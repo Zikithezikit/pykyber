@@ -361,6 +361,52 @@ mod tests {
         assert!(decode_point::<C>(&good[1..]).is_err());
     }
 
+    /// A coordinate must be below the field prime `p` (SEC 1 version 2
+    /// section 2.3.4). `x + p` names the same field element as `x`, so a
+    /// decoder that reduced it would accept a second encoding of the point.
+    /// `y_hex` is a root of `x^3 - 3x + b` for the small `x`, and
+    /// `x_plus_p_hex` is `x + p` with `p` from SP 800-186 section 3.2.1; both
+    /// were computed with Python integers. The origin is not on either curve.
+    fn unreduced_coordinates<C: NistCurve>(x: u8, y_hex: &str, x_plus_p_hex: &str) {
+        let mut good = vec![0u8; C::POINT_BYTES];
+        good[0] = UNCOMPRESSED_TAG;
+        good[C::SCALAR_BYTES] = x;
+        good[1 + C::SCALAR_BYTES..].copy_from_slice(&unhex(y_hex));
+        assert!(decode_point::<C>(&good).unwrap().is_some());
+
+        let mut alias = good.clone();
+        alias[1..=C::SCALAR_BYTES].copy_from_slice(&unhex(x_plus_p_hex));
+        assert!(decode_point::<C>(&alias).unwrap().is_none());
+
+        let mut origin = vec![0u8; C::POINT_BYTES];
+        origin[0] = UNCOMPRESSED_TAG;
+        assert!(decode_point::<C>(&origin).unwrap().is_none());
+    }
+
+    #[test]
+    fn unreduced_coordinates_p256() {
+        unreduced_coordinates::<NistP256>(
+            5,
+            "459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc",
+            "ffffffff00000001000000000000000000000001000000000000000000000004",
+        );
+    }
+
+    #[test]
+    fn unreduced_coordinates_p384() {
+        unreduced_coordinates::<NistP384>(
+            2,
+            concat!(
+                "8cdeadbbd04911a3c1931e26df3fa6439dca9c7eb286fbd4",
+                "6fc319f0e2bb780232baf57825fc0c1912ada2fefe84024c"
+            ),
+            concat!(
+                "ffffffffffffffffffffffffffffffffffffffffffffffff",
+                "fffffffffffffffeffffffff000000000000000100000001"
+            ),
+        );
+    }
+
     #[test]
     fn point_encoding_p256() {
         point_encoding::<NistP256>();
