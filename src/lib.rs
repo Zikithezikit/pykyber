@@ -4,7 +4,9 @@ pub(crate) mod mlkem;
 mod nistec;
 mod pyhybrid;
 mod pymlkem;
+mod pytls;
 mod pyxwing;
+mod tls;
 mod x25519;
 mod xwing;
 
@@ -215,6 +217,16 @@ mod _pykyber {
         _ml_kem_1024_p384_check_keypair, _ml_kem_1024_p384_decaps, _ml_kem_1024_p384_encaps,
         _ml_kem_1024_p384_keygen, _ml_kem_768_p256_check_keypair, _ml_kem_768_p256_decaps,
         _ml_kem_768_p256_encaps, _ml_kem_768_p256_keygen,
+    };
+
+    #[pymodule_export]
+    use super::pytls::{
+        _tls_secp256r1_mlkem768_check_keypair, _tls_secp256r1_mlkem768_decaps,
+        _tls_secp256r1_mlkem768_encaps, _tls_secp256r1_mlkem768_keygen,
+        _tls_secp384r1_mlkem1024_check_keypair, _tls_secp384r1_mlkem1024_decaps,
+        _tls_secp384r1_mlkem1024_encaps, _tls_secp384r1_mlkem1024_keygen,
+        _tls_x25519_mlkem768_check_keypair, _tls_x25519_mlkem768_decaps,
+        _tls_x25519_mlkem768_encaps, _tls_x25519_mlkem768_keygen,
     };
 
     #[pymodule_export]
