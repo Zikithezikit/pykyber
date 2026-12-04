@@ -217,4 +217,4 @@ pub(crate) fn check_keypair(pk: &[u8], sk: &[u8]) -> Result<(), KyberError> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
