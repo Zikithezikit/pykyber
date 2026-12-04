@@ -58,9 +58,9 @@ class ML_KEM_768_X25519(_Hybrid):
     If the final document changes, keys and ciphertexts made by this class
     will not work with it.
 
-    It does not interoperate with the TLS group ``X25519MLKEM768``
-    (RFC 10024). The key and ciphertext sizes are the same there, but the
-    shared secret is derived differently.
+    It is not the TLS group ``X25519MLKEM768`` (RFC 10024), which is the
+    class ``TLS_X25519_ML_KEM_768``. The key and ciphertext sizes are the same
+    there, but the shared secret is derived differently.
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
     is returned; the ML-KEM and X25519 parts are not available separately.
@@ -101,8 +101,8 @@ class ML_KEM_768_P256(_NistCurveHybrid):
     being revised. If a later version changes the algorithm, keys and
     ciphertexts made by this class will not work with it.
 
-    It does not interoperate with the TLS group ``SecP256r1MLKEM768``
-    (RFC 10024), which derives its shared secret differently.
+    It is not the TLS group ``SecP256r1MLKEM768`` (RFC 10024), which is the
+    class ``TLS_P256_ML_KEM_768`` and derives its shared secret differently.
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
     is returned; the ML-KEM and P-256 parts are not available separately.
@@ -125,8 +125,8 @@ class ML_KEM_1024_P384(_NistCurveHybrid):
     being revised. If a later version changes the algorithm, keys and
     ciphertexts made by this class will not work with it.
 
-    It does not interoperate with the TLS group ``SecP384r1MLKEM1024``
-    (RFC 10024), which derives its shared secret differently.
+    It is not the TLS group ``SecP384r1MLKEM1024`` (RFC 10024), which is the
+    class ``TLS_P384_ML_KEM_1024`` and derives its shared secret differently.
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
     is returned; the ML-KEM and P-384 parts are not available separately.
