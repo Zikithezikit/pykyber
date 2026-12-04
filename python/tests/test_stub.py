@@ -23,9 +23,9 @@ def _module_signatures():
     for name in dir(_pykyber):
         if name.startswith("__"):
             continue
-        # "(seed=None)" -> ["seed"]
+        # "(seed=None)" -> ["seed"], "()" -> []
         text = getattr(_pykyber, name).__text_signature__.strip("()")
-        out[name] = [part.split("=")[0].strip() for part in text.split(",")]
+        out[name] = [part.split("=")[0].strip() for part in text.split(",") if part.strip()]
     return out
 
 
