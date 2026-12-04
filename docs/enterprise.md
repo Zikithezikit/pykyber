@@ -42,4 +42,4 @@ Report vulnerabilities privately as described in [SECURITY.md](../SECURITY.md). 
 - Version numbers follow semantic versioning, and breaking changes are listed in the changelog.
 - The legacy `Kyber*` classes are frozen: their output is checked byte for byte against 1.0.5 in CI, and they warn on first use. They are not interoperable with ML-KEM; see the [migration guide](migration.md).
 - From 3.0, `ML_KEM_768_X25519` provides a hybrid: X-Wing, ML-KEM-768 combined with X25519. It follows the Internet-Draft `draft-connolly-cfrg-xwing-kem-11`, so stored keys and ciphertexts are tied to that draft, and it does not interoperate with the TLS group `X25519MLKEM768`. Hybrids with P-256 and P-384 are planned for 3.1 ([#63](https://github.com/Zikithezikit/pykyber/issues/63)).
-- 2.x gets security fixes only, until 2027-12-03, from the `2.x` branch.
+- 2.x gets security fixes only, until 2027-12-04, from the `2.x` branch.

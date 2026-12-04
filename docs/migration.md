@@ -4,7 +4,7 @@
 
 The Python floor is the only breaking change. Code that runs on 2.1 runs on 3.0 unchanged, and Kyber and ML-KEM give the same output as before.
 
-- Python 3.11 or newer is required. On Python 3.8, 3.9 and 3.10, `pip install pykyber` keeps installing 2.1.x, which gets security fixes until 2027-12-03.
+- Python 3.11 or newer is required. On Python 3.8, 3.9 and 3.10, `pip install pykyber` keeps installing 2.1.x, which gets security fixes until 2027-12-04.
 - Building from source needs Rust 1.85 or newer.
 - New and opt-in: `ML_KEM_768_X25519`, the X-Wing hybrid of ML-KEM-768 and X25519. It follows an Internet-Draft; see the [API reference](api.md#hybrid-ml_kem_768_x25519-x-wing) before you store keys made with it.
 - The wheel now contains one third-party cryptographic crate, `curve25519-dalek`, pinned to an exact version and used for X25519 only.

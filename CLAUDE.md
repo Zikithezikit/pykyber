@@ -57,7 +57,7 @@ Other locations: docs are in `docs/` (`api.md`, `index.md`), the benchmark is in
 
 - GitHub `Zikithezikit/pykyber`. The default branch is `main`. **Work happens on `dev`**: branch from it as `<type>/<issue>-<short-name>` and open PRs against it, never `main`.
 - Issues #4–#18 were the 2.0 work packages, all sub-issues of #3 in milestone `2.0.0`, with "blocked by" links set.
-- `2.x` (cut at `v2.1.0`) is the maintenance branch for the 2.x line: security fixes only, until 2027-12-03 (12 months after 3.0.0).
+- `2.x` (cut at `v2.1.0`) is the maintenance branch for the 2.x line: security fixes only, until 2027-12-04 (12 months after 3.0.0).
 - 3.0 is tracked in #56 (milestone `3.0.0`): work packages #52, #54 and #57-#62, sub-issues of #56 with "blocked by" links set. It adds X-Wing (draft-connolly-cfrg-xwing-kem-11) as `ML_KEM_768_X25519` (design in #47) and raises the Python floor to 3.11. The P-256 and P-384 hybrids are #63, for 3.1.
 - Tags are `v0.1.0`…`v0.2.0`, `v1.0.5`, `v2.0.0`, `v2.1.0` and `v3.0.0`. The legacy golden vectors should come from `v1.0.5` / the PyPI 1.0.5 wheel.
 - Commit style is Conventional Commits (`fix:`, `feat:`, `security:`).
