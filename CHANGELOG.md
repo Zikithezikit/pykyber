@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dependency (issue #63): `p256` 0.14.0 and `p384` 0.14.0, pinned to those exact versions, are now compiled into the wheel for the P-256 and P-384 hybrids. Only scalar multiplication and point validation are used (`src/nistec.rs`). They pull in 20 more crates. Building from source now needs Rust 1.87 (`rust-version`), because the releases of `crypto-bigint` and `ctutils` that fix RUSTSEC-2026-0387 and RUSTSEC-2026-0385 need it.
+
 ## v3.0.0
 
 Released 2026-12-04. Adds the X-Wing hybrid KEM as `ML_KEM_768_X25519` and raises the Python floor to 3.11. Kyber and ML-KEM output is unchanged, and no existing API changes. See "Upgrading to 3.0" in `docs/migration.md`.
