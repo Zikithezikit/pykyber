@@ -1,5 +1,5 @@
 # Development and CI tooling only. The extension has no runtime dependencies.
 maturin>=1.12,<2.0
-pytest>=7,<9
+pytest>=9.2.0,<10
 # OpenSSL's P-256 and P-384, to compare the hybrid KEMs with (tests only).
 cryptography>=42
