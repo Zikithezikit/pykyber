@@ -426,7 +426,7 @@ dependencies = [
  "p384",
  "pyo3",
  "rand",
- "rand_core 0.6.4",
+ "rand_core 0.10.1",
  "serde",
  "serde_json",
  "x-wing",
