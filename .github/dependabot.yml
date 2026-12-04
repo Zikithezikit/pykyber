@@ -26,10 +26,10 @@ updates:
         patterns: ["*"]
 
   # Build and test tooling only: the package has no Python dependencies.
+  # The root entry also finds performance-tests/requirements.txt; listing that
+  # directory as well gave two pull requests for one update (#87 and #91).
   - package-ecosystem: pip
-    directories:
-      - /
-      - /performance-tests
+    directory: /
     target-branch: dev
     schedule:
       interval: weekly
