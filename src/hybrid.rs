@@ -184,8 +184,10 @@ where
     fn keygen_with<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, HybridError> {
         // seed = random(Nseed)
         let sk = kem::random_seed(rng)?;
-        // A fresh seed that RandomScalar cannot use means the generator is
-        // broken, for example stuck on zeros.
+        // A seed that RandomScalar cannot use (chance below 2^-128) is
+        // reported as a generator failure, so the caller can simply retry.
+        // This does not detect a stuck generator: the seed goes through
+        // SHAKE256 first, so a constant seed gives a valid, constant key.
         let expanded = Self::expand(&sk).map_err(|_| KyberError::RandomBytesGeneration)?;
         Ok((Self::encode_pk(&expanded), sk))
     }
