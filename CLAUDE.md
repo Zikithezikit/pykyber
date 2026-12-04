@@ -14,7 +14,7 @@ PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implement
 
 ```bash
 maturin develop                 # build the Rust extension into .venv; required before Python tests
-make dev-build                  # clean + maturin develop + regenerate python/pykyber/_pykyber.pyi (pyo3-stubgen)
+make dev-build                  # clean + maturin develop
 make benchmark                  # .venv/bin/python performance-tests/benchmark.py
 
 cargo test --no-fail-fast       # Rust tests (src unit tests + tests/*.rs)
@@ -27,7 +27,7 @@ scripts/check.sh                # the full gate: fmt, clippy -D warnings, cargo 
 pytest python/tests/test_kyber.py::test_kyber768_new_api
 ```
 
-`make clean` deletes `target/`, the built `.so`, and the `.pyi`; rebuild afterwards.
+`make clean` deletes `target/` and the built `.so`; rebuild afterwards. `python/pykyber/_pykyber.pyi` is the hand-written stub of the compiled module and ships in the wheel with `py.typed`; `python/tests/test_stub.py` fails when a function is added in Rust without it.
 
 Known baseline (2026-10-30, after WP-4 / #12 and WP-5 / #13 merged): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `pytest python/tests` all pass on `dev`, and the legacy golden vectors (#6) are in. CI (`.github/workflows/CI.yml`) has a `test` job (Linux/macOS/Windows, Python 3.11 and newest); making it a required check on `dev` is a branch-protection setting only the maintainer can change (#7). The clippy lints `needless_range_loop`, `identity_op` and `explicit_counter_loop` are allowed per module in `src/kyber/` because the legacy loops mirror the reference C code; don't add new code that needs them. CI installs the latest stable toolchain, which can be newer than the one on your machine and bring new clippy lints (rustc 1.99 added `chunks_exact_to_as_chunks`, which failed PR #28 although 1.95 was clean), so run clippy with a recent stable before pushing: `rustup toolchain install stable` and `cargo +stable clippy --all-targets -- -D warnings`.
 

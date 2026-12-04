@@ -28,7 +28,7 @@ pytest python/tests             # Python tests (needs the built .so)
 cargo fmt --check               # formatting
 cargo clippy --all-targets -- -D warnings   # lints
 cargo test --no-fail-fast       # Rust unit + integration tests
-make dev-build                  # clean + rebuild + regenerate python/pykyber/_pykyber.pyi
+make dev-build                  # clean + rebuild
 make benchmark                  # performance-tests/benchmark.py
 ```
 
