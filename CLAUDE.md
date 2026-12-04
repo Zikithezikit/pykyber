@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; from 3.0 the one external crypto crate is `curve25519-dalek`, pinned exactly, for X25519 in `src/x25519.rs`) and bound with PyO3 + maturin (abi3, Python ≥3.11 from 3.0; the 2.x line supports 3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 3.0.0; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
+PyKyber: a Python package (`pykyber`) exposing round-3 CRYSTALS-Kyber, implemented from scratch in Rust (its own Keccak/FIPS 202, NTT, etc.; the external crypto crates are `curve25519-dalek` from 3.0, for X25519 in `src/x25519.rs`, and `p256` and `p384` from 3.1, for P-256 and P-384 in `src/nistec.rs`, all pinned exactly) and bound with PyO3 + maturin (abi3, Python ≥3.11 from 3.0; the 2.x line supports 3.8). MIT OR Apache-2.0 from 2.0 (version 1.0.5 was released under the Unlicense). Current version 3.0.0; the version lives in both `Cargo.toml` and `pyproject.toml`, so keep them in sync.
 
 2.0.0 (issue #3), which added ML-KEM (FIPS 203) beside the legacy Kyber classes, was released on 2026-10-31.
 
