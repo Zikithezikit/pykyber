@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "pykyber"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "curve25519-dalek",
  "flate2",
