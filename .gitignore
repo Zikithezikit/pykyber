@@ -4,6 +4,8 @@ __pycache__/
 .vscode/
 *.so
 *.pyi
+# The stub of the compiled module is kept by hand and ships in the wheel.
+!python/pykyber/_pykyber.pyi
 .pytest_cache/
 
 # Opencode

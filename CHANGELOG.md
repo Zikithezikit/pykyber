@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: the wheel ships a type stub for the compiled module (`_pykyber.pyi`) beside the `py.typed` marker. A type checker now sees the real signatures of `Kyber512`, `Kyber768` and `Kyber1024`; they were `Any` before. Nothing changes at run time.
+
 ## v3.1.0
 
 Released 2026-12-04. Adds two hybrid KEMs on NIST curves, `ML_KEM_768_P256` and `ML_KEM_1024_P384`. The output of every existing class is unchanged, and no existing API changes. See "Upgrading to 3.1" in `docs/migration.md`.
