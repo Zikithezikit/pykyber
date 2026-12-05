@@ -24,7 +24,7 @@ _SEED_HALF_BYTES = 32  # d, z, m, rho, H(ek)
 _POLY_BYTES = _N * _POLY_BITS // _BITS_PER_BYTE
 
 
-def _sizes(k: int, du: int, dv: int) -> tuple:
+def _sizes(k: int, du: int, dv: int) -> tuple[int, int, int]:
     """(ek, dk, c) sizes in bytes for the parameters of FIPS 203 Table 2."""
     ek = _POLY_BYTES * k + _SEED_HALF_BYTES  # t-hat || rho
     dk = _POLY_BYTES * k + ek + 2 * _SEED_HALF_BYTES  # dk_PKE || ek || H(ek) || z (Algorithm 16)
