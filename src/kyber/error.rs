@@ -13,6 +13,8 @@ pub enum KyberError {
     InvalidDecapsulationKey,
     /// ML-KEM public and secret key do not belong to the same key pair.
     KeyPairMismatch,
+    /// ML-KEM SampleNTT reached the loop limit of FIPS 203 Appendix B.
+    SampleNttLimit,
 }
 
 impl KyberError {
@@ -55,6 +57,10 @@ impl core::fmt::Display for KyberError {
             KyberError::KeyPairMismatch => write!(
                 f,
                 "Invalid key pair: the public key and the secret key do not belong together"
+            ),
+            KyberError::SampleNttLimit => write!(
+                f,
+                "Matrix sampling stopped at the iteration limit of FIPS 203 Appendix B"
             ),
         }
     }

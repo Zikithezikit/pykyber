@@ -97,7 +97,7 @@ mod tests {
     }
 
     fn keys<const K: usize>() -> (Vec<u8>, Vec<u8>) {
-        let (ek, dk_pke) = kpke::keygen::<K>(&[K as u8; KYBER_SYMBYTES]);
+        let (ek, dk_pke) = kpke::keygen::<K>(&[K as u8; KYBER_SYMBYTES]).unwrap();
         let mut h = [0u8; HASH_BYTES];
         sha3_256(&mut h, &ek, ek.len());
         let dk = [&dk_pke[..], &ek, &h, &[0x5a; KYBER_SYMBYTES]].concat();

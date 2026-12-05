@@ -129,7 +129,8 @@ fn draft_keygen<const K: usize>(d: &[u8; SEED_BYTES], z: &[u8; SEED_BYTES]) -> (
     let mut g = [0u8; 2 * SEED_BYTES];
     sha3_512(&mut g, d, d.len());
     let (rho, sigma) = g.split_at(SEED_BYTES);
-    let (ek, dk_pke) = keygen_expanded::<K>(rho.try_into().unwrap(), sigma.try_into().unwrap());
+    let (ek, dk_pke) =
+        keygen_expanded::<K>(rho.try_into().unwrap(), sigma.try_into().unwrap()).unwrap();
     let mut h = [0u8; SEED_BYTES];
     sha3_256(&mut h, &ek, ek.len());
     let dk = [&dk_pke[..], &ek, &h, z].concat();

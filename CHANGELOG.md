@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security (#126): ML-KEM's matrix sampling (SampleNTT, FIPS 203 Algorithm 7) stops after 280 iterations, the limit FIPS 203 Appendix B allows, instead of looping for as long as candidates are rejected. The chance of reaching it is 2^-261, so no key or ciphertext behaves differently; if it ever happens, key generation, encapsulation or decapsulation raises `KyberError`. The legacy `Kyber*` classes are unchanged.
 - Docs (#115): the performance table in the README has all nine classes, the three TLS groups included, and every number in it comes from one run of `performance-tests/benchmark.py` on 3.2.0. The script now times the hybrid and TLS classes too.
 - Changed (#111): the ML-KEM, hybrid and TLS classes release the GIL while a key generation, encapsulation or decapsulation runs, so calls in different threads run in parallel. On a four-core machine, ML-KEM-768 decapsulation went from about 14 000 calls per second on any number of threads to about 51 000 on four threads. One thread is as fast as before, and no output changes. The deprecated Kyber classes are unchanged.
 - Fixed (#109): `Kyber512`, `Kyber768` and `Kyber1024` raised a bare `TypeError` for an argument that has no length (`None`, a number), and `from_keys` did for text of the right length. They now raise a `KyberError`, like every other refusal. The error is still a `TypeError` as well, so code that catches that keeps working. No output changes.

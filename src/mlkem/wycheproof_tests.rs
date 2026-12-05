@@ -121,7 +121,7 @@ fn seed_case<const K: usize>(test: &Value) -> Option<Vec<u8>> {
         return None;
     }
     let (d, z) = halves(&seed);
-    let (ek, dk) = acvp::keygen_internal::<K>(&d, &z);
+    let (ek, dk) = acvp::keygen_internal::<K>(&d, &z).unwrap();
     assert_eq!(ek, field(test, "ek"), "tcId {}", test["tcId"]);
     decaps::<K>(&dk, &field(test, "c")).ok().map(|k| k.to_vec())
 }
@@ -149,7 +149,7 @@ fn encaps_case<const K: usize>(test: &Value) -> Option<Vec<u8>> {
 /// `mlkem_N_keygen_seed_test.json`: no refusal is possible, `K` is the `ek`.
 fn keygen_case<const K: usize>(test: &Value) -> Option<Vec<u8>> {
     let (d, z) = halves(&field(test, "seed"));
-    let (ek, dk) = acvp::keygen_internal::<K>(&d, &z);
+    let (ek, dk) = acvp::keygen_internal::<K>(&d, &z).unwrap();
     assert_eq!(dk.to_vec(), field(test, "dk"), "tcId {}", test["tcId"]);
     Some(ek)
 }

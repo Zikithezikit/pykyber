@@ -274,7 +274,7 @@ where
         // ML-KEM.KeyGen (FIPS 203 Algorithm 19): d and z, 32 random bytes each.
         let d = kem::random_seed(rng)?;
         let z = kem::random_seed(rng)?;
-        let (ek, dk) = kem::keygen_from_seed::<K>(&d, &z);
+        let (ek, dk) = kem::keygen_from_seed::<K>(&d, &z)?;
         let private = E::generate(rng)?;
         let share = E::share(&private)?;
         Ok((

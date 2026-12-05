@@ -1,10 +1,12 @@
 //! SampleNTT (FIPS 203 Algorithm 7) on top of the legacy SHAKE128 XOF and
-//! `rej_uniform`.
+//! `rej_uniform`, with the loop bound of FIPS 203 Appendix B.
 
+use crate::kyber::error::KyberError;
 use crate::kyber::indcpa::rej_uniform;
 use crate::kyber::params::{KYBER_N, KYBER_Q, KYBER_SYMBYTES};
 use crate::kyber::poly::Poly;
 use crate::kyber::symmetric::{xof_absorb_bytes, xof_squeeze_blocks, XofState, XOF_BLOCKBYTES};
+use zeroize::Zeroize;
 
 /// Bits of one rejection-sampling candidate (q < 2^12).
 const CANDIDATE_BITS: usize = 12;
@@ -22,9 +24,17 @@ const NBLOCKS: usize = (CANDIDATE_BITS * KYBER_N / u8::BITS as usize * (1 << CAN
     + XOF_BLOCKBYTES)
     / XOF_BLOCKBYTES;
 
+/// Iterations of the Algorithm 7 loop after which sampling stops with an
+/// error: the smallest limit FIPS 203 Appendix B (Table 4) allows. The chance
+/// of reaching it is 2^-261.
+const MAX_ITERATIONS: usize = 280;
+/// SHAKE128 blocks those iterations read, three bytes each (lines 5-7): 840
+/// bytes, exactly five blocks. Rounding up keeps the limit at least 280.
+const MAX_BLOCKS: usize = (MAX_ITERATIONS * PAIR_BYTES).div_ceil(XOF_BLOCKBYTES);
+
 /// Algorithm 7: `b` is `rho || j || i` (a 32-byte seed and two index bytes).
 /// The input is public, so the rejection loop may branch on the stream.
-pub(crate) fn sample_ntt(b: &[u8; INPUT_BYTES]) -> Poly {
+pub(crate) fn sample_ntt(b: &[u8; INPUT_BYTES]) -> Result<Poly, KyberError> {
     let mut state = XofState::new();
     xof_absorb_bytes(
         &mut state,
@@ -32,22 +42,38 @@ pub(crate) fn sample_ntt(b: &[u8; INPUT_BYTES]) -> Poly {
         b[SEED_BYTES],
         b[SEED_BYTES + 1],
     );
+    sample_from_stream(|buf, nblocks| xof_squeeze_blocks(buf, nblocks, &mut state))
+}
+
+/// The loop of Algorithm 7 over a stream that `squeeze(buf, n)` writes `n`
+/// blocks of at a time. Reads at most `MAX_BLOCKS` blocks; if the polynomial
+/// is still short then, the partial result is wiped and the error is always
+/// the same one (FIPS 203 Appendix B).
+fn sample_from_stream(mut squeeze: impl FnMut(&mut [u8], usize)) -> Result<Poly, KyberError> {
     let mut out = Poly::new();
     // Room to carry the unread tail of the previous block (at most PAIR_BYTES - 1).
     let mut buf = [0u8; NBLOCKS * XOF_BLOCKBYTES + PAIR_BYTES - 1];
-    xof_squeeze_blocks(&mut buf, NBLOCKS, &mut state);
+    squeeze(&mut buf, NBLOCKS);
     let mut buflen = NBLOCKS * XOF_BLOCKBYTES;
     let mut ctr = rej_uniform(&mut out.coeffs, KYBER_N, &buf, buflen);
-    while ctr < KYBER_N {
+    for _ in NBLOCKS..MAX_BLOCKS {
+        if ctr == KYBER_N {
+            break;
+        }
         // Carry the unread tail (buflen % PAIR_BYTES bytes) in front of the next block
         // so no stream byte is skipped.
         let off = buflen % PAIR_BYTES;
         buf.copy_within(buflen - off..buflen, 0);
-        xof_squeeze_blocks(&mut buf[off..], 1, &mut state);
+        squeeze(&mut buf[off..], 1);
         buflen = off + XOF_BLOCKBYTES;
         ctr += rej_uniform(&mut out.coeffs[ctr..], KYBER_N - ctr, &buf, buflen);
     }
-    out
+    buf.zeroize();
+    if ctr < KYBER_N {
+        out.coeffs.zeroize();
+        return Err(KyberError::SampleNttLimit);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -106,9 +132,41 @@ mod tests {
             if used > NBLOCKS * XOF_BLOCKBYTES {
                 refills += 1;
             }
-            assert_eq!(sample_ntt(&b).coeffs, want);
+            assert_eq!(sample_ntt(&b).unwrap().coeffs, want);
         }
         // The extra-block branch must actually have been exercised.
         assert!(refills > 0, "no input needed more than {NBLOCKS} blocks");
+    }
+
+    #[test]
+    fn the_limit_is_280_iterations_in_five_blocks() {
+        assert_eq!(MAX_BLOCKS * XOF_BLOCKBYTES, MAX_ITERATIONS * PAIR_BYTES);
+        assert_eq!(MAX_BLOCKS, 5);
+    }
+
+    /// A stream of the given byte, counting the blocks it hands out.
+    fn constant_stream(byte: u8, blocks: &mut usize) -> impl FnMut(&mut [u8], usize) + '_ {
+        move |buf, nblocks| {
+            buf[..nblocks * XOF_BLOCKBYTES].fill(byte);
+            *blocks += nblocks;
+        }
+    }
+
+    #[test]
+    fn a_stream_that_rejects_everything_stops_at_the_limit() {
+        // 0xff bytes give d1 = d2 = 4095 >= q: every candidate is rejected.
+        let mut blocks = 0;
+        let result = sample_from_stream(constant_stream(u8::MAX, &mut blocks));
+        assert_eq!(result.err(), Some(KyberError::SampleNttLimit));
+        assert_eq!(blocks, MAX_BLOCKS);
+    }
+
+    #[test]
+    fn a_stream_that_accepts_everything_reads_only_what_it_needs() {
+        // Zero bytes give d1 = d2 = 0 < q: two coefficients per three bytes.
+        let mut blocks = 0;
+        let poly = sample_from_stream(constant_stream(0, &mut blocks)).unwrap();
+        assert_eq!(poly.coeffs, [0; KYBER_N]);
+        assert_eq!(blocks, NBLOCKS);
     }
 }

@@ -79,8 +79,9 @@ fn seed_from(sk: &[u8]) -> Result<Zeroizing<Seed>, KyberError> {
     Ok(seed)
 }
 
-/// expandDecapsulationKey (section 5.2).
-fn expand(sk: &Seed) -> ExpandedKey {
+/// expandDecapsulationKey (section 5.2). Fails only when ML-KEM's SampleNTT
+/// reaches its loop limit.
+fn expand(sk: &Seed) -> Result<ExpandedKey, KyberError> {
     // expanded = SHAKE256(sk, 96*8)
     let mut expanded = Zeroizing::new([0u8; EXPANDED_BYTES]);
     shake256(&mut expanded[..], EXPANDED_BYTES, sk, sk.len());
@@ -91,17 +92,17 @@ fn expand(sk: &Seed) -> ExpandedKey {
     let mut z = Zeroizing::new([0u8; KYBER_SYMBYTES]);
     z.copy_from_slice(z_bytes);
     // (pk_M, sk_M) = ML-KEM-768.KeyGen_internal(expanded[0:32], expanded[32:64])
-    let (pk_m, sk_m) = kem::keygen_from_seed::<K>(&d, &z);
+    let (pk_m, sk_m) = kem::keygen_from_seed::<K>(&d, &z)?;
     // sk_X = expanded[64:96]
     let sk_x = Zeroizing::new(curve_bytes(sk_x_bytes));
     // pk_X = X25519(sk_X, X25519_BASE); a public value.
     let pk_x = *x25519(&sk_x, &X25519_BASE);
-    ExpandedKey {
+    Ok(ExpandedKey {
         sk_m,
         sk_x,
         pk_m,
         pk_x,
-    }
+    })
 }
 
 /// Combiner (section 5.3): SHA3-256 over one fixed-size buffer, so no copy of
@@ -136,7 +137,7 @@ fn encode_pk(expanded: &ExpandedKey) -> Vec<u8> {
 fn keygen_with<R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
     // sk = random(32)
     let sk = kem::random_seed(rng)?;
-    let pk = encode_pk(&expand(&sk));
+    let pk = encode_pk(&expand(&sk)?);
     Ok((pk, sk))
 }
 
@@ -149,7 +150,7 @@ pub(crate) fn keygen() -> Result<Keypair, KyberError> {
 /// `sk`. This is how a stored key is loaded, not a test-only path.
 pub(crate) fn public_key(sk: &[u8]) -> Result<Vec<u8>, KyberError> {
     let sk = seed_from(sk)?;
-    Ok(encode_pk(&expand(&sk)))
+    Ok(encode_pk(&expand(&sk)?))
 }
 
 /// Encapsulate (section 5.4) with the generator as a parameter. The ML-KEM
@@ -193,7 +194,7 @@ pub(crate) fn decaps(ct: &[u8], sk: &[u8]) -> Result<SharedSecret, KyberError> {
     check_len("ct", CT_BYTES, ct.len())?;
     let sk = seed_from(sk)?;
     // (sk_M, sk_X, pk_M, pk_X) = expandDecapsulationKey(sk)
-    let expanded = expand(&sk);
+    let expanded = expand(&sk)?;
     // ct_M = ct[0:1088], ct_X = ct[1088:1120]
     let (ct_m, ct_x) = ct.split_at(MlKem768::CT_BYTES);
     let ct_x = curve_bytes(ct_x);

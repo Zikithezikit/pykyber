@@ -108,7 +108,7 @@ macro_rules! by_k {
 }
 
 fn keygen_case<const K: usize>(t: &Value) -> usize {
-    let (ek, dk) = keygen::<K>(&seed(t, "d"));
+    let (ek, dk) = keygen::<K>(&seed(t, "d")).unwrap();
     assert_eq!(ek, hex(t, "ek"), "tcId {}", t["tcId"]);
     // dk = dk_PKE || ek || H(ek) || z (Algorithm 16 step 3).
     assert_eq!(
@@ -167,7 +167,7 @@ fn encaps_internal_matches_acvp() {
 
 /// Algorithm 16 end to end: `keygen_internal(d, z)` gives the whole `(ek, dk)`.
 fn keygen_internal_case<const K: usize>(t: &Value) -> usize {
-    let (ek, dk) = acvp::keygen_internal::<K>(&seed(t, "d"), &seed(t, "z"));
+    let (ek, dk) = acvp::keygen_internal::<K>(&seed(t, "d"), &seed(t, "z")).unwrap();
     assert_eq!(ek, hex(t, "ek"), "tcId {}", t["tcId"]);
     assert_eq!(dk.to_vec(), hex(t, "dk"), "tcId {}", t["tcId"]);
     1
@@ -261,7 +261,7 @@ fn tr1_decaps_internal_matches_acvp_expanded_keys() {
 /// it, so the vector's `dk` must equal `keygen_internal(d, z)` and decapsulating
 /// with that key must give the vector's `k`.
 fn decaps_seed_case<const K: usize>(t: &Value) -> usize {
-    let (ek, dk) = acvp::keygen_internal::<K>(&seed(t, "d"), &seed(t, "z"));
+    let (ek, dk) = acvp::keygen_internal::<K>(&seed(t, "d"), &seed(t, "z")).unwrap();
     assert_eq!(ek, hex(t, "ek"), "tcId {}", t["tcId"]);
     assert_eq!(dk.to_vec(), hex(t, "dk"), "tcId {}", t["tcId"]);
     let k = acvp::decaps_internal::<K>(&dk, &hex(t, "c")).unwrap();

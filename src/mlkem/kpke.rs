@@ -39,6 +39,8 @@ const MAX_NOISE_BYTES: usize = prf_bytes(ETA_3);
 const D_MESSAGE: u32 = 1;
 
 type Seed = [u8; SEED_BYTES];
+/// `(ek_PKE, dk_PKE)`; `dk_PKE` is wiped on drop.
+type PkeKeypair = (Vec<u8>, Zeroizing<Vec<u8>>);
 
 /// One noise polynomial: `SamplePolyCBD_eta(PRF_eta(seed, nonce))`, then the
 /// nonce counter `N` advances (Algorithm 13 steps 9-10, 13-14; Algorithm 14
@@ -64,8 +66,13 @@ fn sample_noise_vec<const K: usize>(out: &mut PolyVec<K>, seed: &Seed, nonce: &m
 
 /// Row `i` of the matrix, or with `transposed` its column `i` (row `i` of the
 /// transpose), in the NTT domain. Entry `A[i][j]` is `SampleNTT(rho || j || i)`
-/// (Algorithm 13 step 5, Algorithm 14 step 6). Public data.
-fn matrix_row<const K: usize>(rho: &Seed, i: usize, transposed: bool) -> PolyVec<K> {
+/// (Algorithm 13 step 5, Algorithm 14 step 6). Public data. Fails only when
+/// SampleNTT reaches its loop limit.
+fn matrix_row<const K: usize>(
+    rho: &Seed,
+    i: usize,
+    transposed: bool,
+) -> Result<PolyVec<K>, KyberError> {
     let mut row = PolyVec::<K>::new();
     for (j, p) in row.vec.iter_mut().enumerate() {
         // `A[row][col] = SampleNTT(rho || col || row)`; K <= 4 fits a byte.
@@ -74,9 +81,9 @@ fn matrix_row<const K: usize>(rho: &Seed, i: usize, transposed: bool) -> PolyVec
         input[..SEED_BYTES].copy_from_slice(rho);
         input[SEED_BYTES] = col_index as u8;
         input[SEED_BYTES + 1] = row_index as u8;
-        *p = sample_ntt(&input);
+        *p = sample_ntt(&input)?;
     }
-    row
+    Ok(row)
 }
 
 fn check_len(param: &'static str, expected: usize, actual: usize) -> Result<(), KyberError> {
@@ -87,8 +94,9 @@ fn check_len(param: &'static str, expected: usize, actual: usize) -> Result<(), 
     }
 }
 
-/// K-PKE.KeyGen (Algorithm 13): returns `(ek_PKE, dk_PKE)`.
-pub(crate) fn keygen<const K: usize>(d: &Seed) -> (Vec<u8>, Zeroizing<Vec<u8>>) {
+/// K-PKE.KeyGen (Algorithm 13): returns `(ek_PKE, dk_PKE)`. Fails only when
+/// SampleNTT reaches its loop limit.
+pub(crate) fn keygen<const K: usize>(d: &Seed) -> Result<PkeKeypair, KyberError> {
     // Step 1: (rho, sigma) <- G(d || k). The byte k is the domain separator.
     let mut g_input = Zeroizing::new([0u8; KEYGEN_INPUT_BYTES]);
     g_input[..SEED_BYTES].copy_from_slice(d);
@@ -107,7 +115,7 @@ pub(crate) fn keygen<const K: usize>(d: &Seed) -> (Vec<u8>, Zeroizing<Vec<u8>>) 
 pub(crate) fn keygen_expanded<const K: usize>(
     rho: &Seed,
     sigma: &Seed,
-) -> (Vec<u8>, Zeroizing<Vec<u8>>) {
+) -> Result<PkeKeypair, KyberError> {
     // Steps 2, 8-15: s and e from sigma, nonces 0..K and K..2K.
     let mut nonce = 0u8;
     let mut s = PolyVec::<K>::new();
@@ -122,7 +130,7 @@ pub(crate) fn keygen_expanded<const K: usize>(
     // Step 18: t = A s + e. The product carries 2^-16; poly_tomont removes it.
     let mut t = PolyVec::<K>::new();
     for (i, ti) in t.vec.iter_mut().enumerate() {
-        PolyVec::basemul_acc(ti, &matrix_row::<K>(rho, i, false), &s);
+        PolyVec::basemul_acc(ti, &matrix_row::<K>(rho, i, false)?, &s);
         poly_tomont(ti);
     }
     t.add(&e);
@@ -135,7 +143,7 @@ pub(crate) fn keygen_expanded<const K: usize>(
     ek_rho.copy_from_slice(rho);
     let mut dk = Zeroizing::new(vec![0u8; ParamSet::<K>::DK_PKE_BYTES]);
     s.to_bytes(&mut dk);
-    (ek, dk)
+    Ok((ek, dk))
 }
 
 /// K-PKE.Encrypt (Algorithm 14). Fails if `ek` is not `EK_BYTES` long; the
@@ -168,7 +176,7 @@ pub(crate) fn encrypt<const K: usize>(
     // Step 19: u = NTT^-1(A^T y) + e1. basemul's 2^-16 and invntt's 2^16 cancel.
     let mut u = PolyVec::<K>::new();
     for (i, ui) in u.vec.iter_mut().enumerate() {
-        PolyVec::basemul_acc(ui, &matrix_row::<K>(&rho, i, true), &y);
+        PolyVec::basemul_acc(ui, &matrix_row::<K>(&rho, i, true)?, &y);
     }
     u.invntt_tomont();
     u.add(&e1);
@@ -264,7 +272,7 @@ mod tests {
 
     fn keygen_uses_g_of_d_and_k<const K: usize>() {
         let d = Prng(1).seed();
-        let (ek, dk) = keygen::<K>(&d);
+        let (ek, dk) = keygen::<K>(&d).unwrap();
         assert_eq!(ek.len(), ParamSet::<K>::EK_BYTES);
         assert_eq!(dk.len(), ParamSet::<K>::DK_PKE_BYTES);
         // rho is the first half of G(d || k), the trailing seed of ek.
@@ -274,7 +282,7 @@ mod tests {
         // Round-3 Kyber used G(d); it must not be what ML-KEM produces.
         assert_ne!(ek[ek.len() - SEED_BYTES..], g(&d)[..SEED_BYTES]);
         // Deterministic in d.
-        let (ek2, dk2) = keygen::<K>(&d);
+        let (ek2, dk2) = keygen::<K>(&d).unwrap();
         assert_eq!((ek.clone(), dk.to_vec()), (ek2, dk2.to_vec()));
     }
 
@@ -288,7 +296,7 @@ mod tests {
     fn round_trip<const K: usize>() {
         let mut rng = Prng(K as u64);
         for round in 0..ROUNDS {
-            let (ek, dk) = keygen::<K>(&rng.seed());
+            let (ek, dk) = keygen::<K>(&rng.seed()).unwrap();
             // Include the all-zeros and all-ones messages, then random ones.
             let m = match round {
                 0 => [0u8; MSG_BYTES],
@@ -314,8 +322,8 @@ mod tests {
     #[test]
     fn a_different_key_does_not_decrypt() {
         let mut rng = Prng(7);
-        let (ek, _) = keygen::<{ MlKem768::K }>(&rng.seed());
-        let (_, other_dk) = keygen::<{ MlKem768::K }>(&rng.seed());
+        let (ek, _) = keygen::<{ MlKem768::K }>(&rng.seed()).unwrap();
+        let (_, other_dk) = keygen::<{ MlKem768::K }>(&rng.seed()).unwrap();
         let m = rng.seed();
         let c = encrypt::<{ MlKem768::K }>(&ek, &m, &rng.seed()).unwrap();
         assert_ne!(*decrypt::<{ MlKem768::K }>(&other_dk, &c).unwrap(), m);
@@ -325,7 +333,7 @@ mod tests {
     fn lengths_are_checked_before_any_work() {
         type P = MlKem768;
         let mut rng = Prng(9);
-        let (ek, dk) = keygen::<{ P::K }>(&rng.seed());
+        let (ek, dk) = keygen::<{ P::K }>(&rng.seed()).unwrap();
         let m = rng.seed();
         let c = encrypt::<{ P::K }>(&ek, &m, &rng.seed()).unwrap();
         let bad = |param, expected, actual| KyberError::invalid_input(param, expected, actual);

@@ -29,6 +29,7 @@ fn error_class(error: &KyberError) -> &'static str {
         KyberError::InvalidEncapsulationKey => "InvalidEncapsulationKeyError",
         KyberError::InvalidDecapsulationKey => "InvalidDecapsulationKeyError",
         KyberError::KeyPairMismatch => "KeyPairMismatchError",
+        KyberError::SampleNttLimit => "KyberError",
     }
 }
 
@@ -65,6 +66,7 @@ fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult
         Some(seed) => {
             let (d, z) = split_seed(seed).map_err(|e| to_py_err(py, e))?;
             py.detach(|| kem::keygen_from_seed::<K>(d, z))
+                .map_err(|e| to_py_err(py, e))?
         }
         None => py.detach(kem::keygen::<K>).map_err(|e| to_py_err(py, e))?,
     };
@@ -150,3 +152,14 @@ parameter_set!(
     _mlkem_1024_check_keypair,
     MlKem1024
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sampling_limit_is_a_plain_kyber_error() {
+        // FIPS 203 Appendix B: the same error for every run that reaches the limit.
+        assert_eq!(error_class(&KyberError::SampleNttLimit), "KyberError");
+    }
+}

@@ -135,7 +135,7 @@ where
         d.copy_from_slice(d_bytes);
         let mut z = Zeroizing::new([0u8; KYBER_SYMBYTES]);
         z.copy_from_slice(z_bytes);
-        let (ek_pq, dk_pq) = kem::keygen_from_seed::<K>(&d, &z);
+        let (ek_pq, dk_pq) = kem::keygen_from_seed::<K>(&d, &z)?;
         // dk_T = Group_T.RandomScalar(seed_T)
         let dk_t = random_scalar::<C>(seed_t)?.ok_or(HybridError::UnusableSeed)?;
         // ek_T = Group_T.Exp(Group_T.g, dk_T); a public value.

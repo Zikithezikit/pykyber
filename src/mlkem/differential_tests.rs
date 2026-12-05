@@ -97,7 +97,7 @@ macro_rules! differential_test {
                 // KeyGen.
                 let seed = Array::try_from([&d[..], &z[..]].concat().as_slice()).unwrap();
                 let (ref_dk, ref_ek) = ml_kem::$reference::from_seed(&seed);
-                let (ek, dk) = acvp::keygen_internal::<K>(&d, &z);
+                let (ek, dk) = acvp::keygen_internal::<K>(&d, &z).unwrap();
                 assert_eq!(
                     ek.as_slice(),
                     ref_ek.to_bytes().as_slice(),

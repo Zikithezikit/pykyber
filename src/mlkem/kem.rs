@@ -43,10 +43,11 @@ pub(crate) type SharedSecret = Zeroizing<[u8; KYBER_SSBYTES]>;
 /// `(ek, dk)`; `dk` is wiped on drop.
 pub(crate) type Keypair = (Vec<u8>, Zeroizing<Vec<u8>>);
 
-/// Algorithm 16, ML-KEM.KeyGen_internal.
-fn keygen_internal<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
+/// Algorithm 16, ML-KEM.KeyGen_internal. Fails only when SampleNTT reaches its
+/// loop limit (FIPS 203 Appendix B).
+fn keygen_internal<const K: usize>(d: &Seed, z: &Seed) -> Result<Keypair, KyberError> {
     // Step 1: (ek_PKE, dk_PKE) <- K-PKE.KeyGen(d). Step 2: ek <- ek_PKE.
-    let (ek, dk_pke) = kpke::keygen::<K>(d);
+    let (ek, dk_pke) = kpke::keygen::<K>(d)?;
     // Step 3: dk <- dk_PKE || ek || H(ek) || z.
     let mut h = [0u8; HASH_BYTES];
     hash_sha3_256(&mut h, &ek, ek.len());
@@ -56,7 +57,7 @@ fn keygen_internal<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
     dk.extend_from_slice(&ek);
     dk.extend_from_slice(&h);
     dk.extend_from_slice(z);
-    (ek, dk)
+    Ok((ek, dk))
 }
 
 /// Algorithm 17, ML-KEM.Encaps_internal. `ek` must have passed `check_ek`;
@@ -138,7 +139,7 @@ fn keygen_with<const K: usize, R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, 
     let d = random_seed(rng)?;
     let z = random_seed(rng)?;
     // Step 6.
-    Ok(keygen_internal::<K>(&d, &z))
+    keygen_internal::<K>(&d, &z)
 }
 
 /// Algorithm 20 with the generator as a parameter. The key is checked before
@@ -161,7 +162,7 @@ pub(crate) fn keygen<const K: usize>() -> Result<Keypair, KyberError> {
 
 /// ML-KEM.KeyGen_internal from a stored seed `(d, z)` (section 3.3 allows
 /// keeping the seed in place of the key). The seed is as sensitive as `dk`.
-pub(crate) fn keygen_from_seed<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
+pub(crate) fn keygen_from_seed<const K: usize>(d: &Seed, z: &Seed) -> Result<Keypair, KyberError> {
     keygen_internal::<K>(d, z)
 }
 
@@ -214,7 +215,10 @@ pub(crate) fn check_keypair<const K: usize>(ek: &[u8], dk: &[u8]) -> Result<(), 
 pub(crate) mod acvp {
     use super::*;
 
-    pub(crate) fn keygen_internal<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
+    pub(crate) fn keygen_internal<const K: usize>(
+        d: &Seed,
+        z: &Seed,
+    ) -> Result<Keypair, KyberError> {
         super::keygen_internal::<K>(d, z)
     }
 
@@ -331,28 +335,28 @@ mod tests {
     /// Algorithm 16 step 3: dk = dk_PKE || ek || H(ek) || z, deterministic in (d, z).
     fn keygen_layout<const K: usize>() {
         let (d, z) = ([1u8; SEED_BYTES], [2u8; SEED_BYTES]);
-        let (ek, dk) = keygen_from_seed::<K>(&d, &z);
-        let (pke_ek, dk_pke) = kpke::keygen::<K>(&d);
+        let (ek, dk) = keygen_from_seed::<K>(&d, &z).unwrap();
+        let (pke_ek, dk_pke) = kpke::keygen::<K>(&d).unwrap();
         assert_eq!(ek, pke_ek);
         let parts = split_dk::<K>(&dk).unwrap();
         assert_eq!(parts.dk_pke, &dk_pke[..]);
         assert_eq!(parts.ek, &ek[..]);
         assert_eq!(parts.h, h(&ek));
         assert_eq!(parts.z, z);
-        let (ek2, dk2) = keygen_from_seed::<K>(&d, &z);
+        let (ek2, dk2) = keygen_from_seed::<K>(&d, &z).unwrap();
         assert_eq!((&ek, &*dk), (&ek2, &*dk2));
         // z only changes the tail of dk; d changes ek.
-        let (ek3, dk3) = keygen_from_seed::<K>(&d, &[3u8; SEED_BYTES]);
+        let (ek3, dk3) = keygen_from_seed::<K>(&d, &[3u8; SEED_BYTES]).unwrap();
         assert_eq!(ek, ek3);
         assert_eq!(dk[..dk.len() - SEED_BYTES], dk3[..dk3.len() - SEED_BYTES]);
         assert_ne!(dk, dk3);
-        assert_ne!(ek, keygen_from_seed::<K>(&[9u8; SEED_BYTES], &z).0);
+        assert_ne!(ek, keygen_from_seed::<K>(&[9u8; SEED_BYTES], &z).unwrap().0);
     }
     all_sets!(keygen_layout, keygen_layout_for_all_sets);
 
     /// Algorithm 17: (K, r) = G(m || H(ek)), no H(m), no H(c).
     fn encaps_derivation<const K: usize>() {
-        let (ek, _) = keygen_from_seed::<K>(&[4u8; SEED_BYTES], &[5u8; SEED_BYTES]);
+        let (ek, _) = keygen_from_seed::<K>(&[4u8; SEED_BYTES], &[5u8; SEED_BYTES]).unwrap();
         let m = [6u8; MSG_BYTES];
         let (k, c) = acvp::encaps_internal::<K>(&ek, &m).unwrap();
         let kr = g(&[&m[..], &h(&ek)].concat());
@@ -393,7 +397,7 @@ mod tests {
     /// secret of any other modified ciphertext, and the same on every call.
     fn implicit_rejection<const K: usize>() {
         let (d, z) = ([7u8; SEED_BYTES], [8u8; SEED_BYTES]);
-        let (ek, dk) = keygen_from_seed::<K>(&d, &z);
+        let (ek, dk) = keygen_from_seed::<K>(&d, &z).unwrap();
         let (k, c) = acvp::encaps_internal::<K>(&ek, &[9u8; MSG_BYTES]).unwrap();
         assert_eq!(*decaps::<K>(&dk, &c).unwrap(), *k);
 
@@ -421,7 +425,8 @@ mod tests {
             j(&[&z[..], &zeros].concat())
         );
         // A key that did not make the ciphertext rejects it as well.
-        let (_, other_dk) = keygen_from_seed::<K>(&[10u8; SEED_BYTES], &[11u8; SEED_BYTES]);
+        let (_, other_dk) =
+            keygen_from_seed::<K>(&[10u8; SEED_BYTES], &[11u8; SEED_BYTES]).unwrap();
         let other = decaps::<K>(&other_dk, &c).unwrap();
         assert_ne!(*other, *k);
         assert_eq!(*other, j(&[&[11u8; SEED_BYTES][..], &c].concat()));
@@ -429,7 +434,7 @@ mod tests {
     all_sets!(implicit_rejection, implicit_rejection_for_all_sets);
 
     fn encaps_rejects_bad_keys_before_drawing_randomness<const K: usize>() {
-        let (ek, _) = keygen_from_seed::<K>(&[12u8; SEED_BYTES], &[13u8; SEED_BYTES]);
+        let (ek, _) = keygen_from_seed::<K>(&[12u8; SEED_BYTES], &[13u8; SEED_BYTES]).unwrap();
         let mut rng = FailingRng::new(usize::MAX);
 
         let len = ParamSet::<K>::EK_BYTES;
@@ -459,7 +464,7 @@ mod tests {
     );
 
     fn decaps_rejects_bad_inputs<const K: usize>() {
-        let (ek, dk) = keygen_from_seed::<K>(&[14u8; SEED_BYTES], &[15u8; SEED_BYTES]);
+        let (ek, dk) = keygen_from_seed::<K>(&[14u8; SEED_BYTES], &[15u8; SEED_BYTES]).unwrap();
         let (_, c) = acvp::encaps_internal::<K>(&ek, &[16u8; MSG_BYTES]).unwrap();
         let bad_c = |n| KyberError::invalid_input("c", ParamSet::<K>::CT_BYTES, n);
         let bad_dk = |n| KyberError::invalid_input("dk", ParamSet::<K>::DK_BYTES, n);
@@ -506,7 +511,7 @@ mod tests {
         assert_eq!(keygen_with::<{ P::K }, _>(&mut FailingRng::new(0)), err);
         assert_eq!(keygen_with::<{ P::K }, _>(&mut FailingRng::new(1)), err);
         assert!(keygen_with::<{ P::K }, _>(&mut FailingRng::new(2)).is_ok());
-        let (ek, _) = keygen_from_seed::<{ P::K }>(&[0u8; SEED_BYTES], &[0u8; SEED_BYTES]);
+        let (ek, _) = keygen_from_seed::<{ P::K }>(&[0u8; SEED_BYTES], &[0u8; SEED_BYTES]).unwrap();
         assert_eq!(
             encaps_with::<{ P::K }, _>(&ek, &mut FailingRng::new(0)).map(|(k, _)| *k),
             Err(KyberError::RandomBytesGeneration)
