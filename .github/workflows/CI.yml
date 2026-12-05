@@ -58,6 +58,19 @@ jobs:
       - name: pytest
         run: python -m pytest python/tests
 
+  # Added by hand for issue #103, like `test`. The wheels are built from the
+  # library alone, so that is what has to build with the `rust-version` of
+  # Cargo.toml; the tests and their dev-dependencies run on stable.
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build the library with the minimum Rust version
+        run: |
+          MSRV=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          rustup toolchain install "$MSRV" --profile minimal --no-self-update
+          cargo "+$MSRV" check --lib --locked
+
   linux:
     runs-on: ${{ matrix.platform.runner }}
     strategy:
