@@ -29,7 +29,7 @@ Earlier checks of X-Wing, the P-256 and P-384 hybrids and the legacy Kyber code 
 
 - CI does not check timing or assembly. The wheels on PyPI are built in CI with the current stable Rust for many targets, and the checks above cover one compiler on one target. The same source can compile differently elsewhere.
 - The timing of key generation and encapsulation was not measured for this page, for ML-KEM or for the TLS groups. For the TLS groups only the jumps of the X25519 zero check were read in the assembly, and only on x86_64.
-- The timing test runs through the Python interpreter on a desktop machine, so it cannot see differences of a few nanoseconds. The script is not in the repository.
+- The timing test runs through the Python interpreter on a desktop machine, so it cannot see differences of a few nanoseconds. The scripts are in `scripts/security/`, with a note on how to run them.
 - No power, electromagnetic, cache or fault analysis has been done, and nothing is formally verified.
 - Two limits are known and open: the Keccak permutation leaves copies of its state on the stack (SECURITY.md item 15), and secrets are returned to Python as `bytes`, which cannot be wiped (items 12, 18 and 20).
 
