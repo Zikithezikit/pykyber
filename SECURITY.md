@@ -392,7 +392,8 @@ pairs, with |t| between 24 and 27 at the 80th percentile crop.
 This shows no difference between accepted and rejected ciphertexts of the
 size stated, on one machine. It says nothing about smaller differences, other
 CPUs, or power and electromagnetic leakage. The script is a small adaptation
-of the one written for issue #16 and is not in the repository. Its delay
+of the one written for issue #16; both are in `scripts/security/`
+(`timing_xwing.py`, `timing_decaps.py`) since #114. Its delay
 injection counted from the start of the call, which adds nothing to a call
 longer than the delay; the control above was run with that corrected.
 
@@ -599,8 +600,9 @@ These runs show no difference of the stated size on one machine. They say
 nothing about smaller differences, other CPUs, or power and electromagnetic
 leakage. The multiplication program is not the library: it uses the same
 crate versions and optimization level, and the compiler may still have
-generated different code for it. The scripts and the program are not in the
-repository.
+generated different code for it. The decapsulation script is
+`scripts/security/timing_nist.py` (since #114). The multiplication program is
+not in the repository.
 
 Malformed inputs. The eight private functions were called from Python
 against a debug build, where integer overflow and debug assertions (the
