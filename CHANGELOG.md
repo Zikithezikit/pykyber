@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed (#102): under mypy, unpacking a key pair or a result (`public_key, secret_key = keypair`) and the size constants (`PUBLIC_KEY_SIZE` and the others) were `Any`. They are `bytes` and `int` now. Nothing changes at run time.
 - Dependency (#101): `rand` 0.10.4 and `rand_core` 0.10.1 replace 0.8.6 and 0.6.4. The operating system generator is now `SysRng` from `getrandom` 0.4.3; it was `OsRng` on `getrandom` 0.2.17. The wheel is built with one `rand_core` instead of two, and without `rand_chacha`, `ppv-lite86` and `zerocopy`. On Linux and Android `getrandom` 0.4 calls the C library's `getrandom()` where 0.2 made the system call itself, and on Windows it calls `ProcessPrng` where 0.2 called `BCryptGenRandom`. Keys and secrets are drawn as before, and a failing generator still raises `RandomnessError`.
 - Packaging: the sdist no longer contains `.github/`, `AGENTS.md` and `CLAUDE.md`, files that are about working in the repository and not about building the package. Everything else in it is unchanged, and the wheels are not affected.
 - Dependency: `zeroize`, the crate that wipes secrets from memory, moves from 1.8.2 to 1.9.2 in `Cargo.lock`, so the wheels are built with it. The requirement in `Cargo.toml` (`1.7`) is unchanged. The wipes pykyber relies on were read in the new source and checked in release assembly (x86_64, aarch64).
