@@ -75,13 +75,14 @@ Run all of these and report the results:
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --no-fail-fast
+python -m mypy
 maturin develop && pytest python/tests
 ```
 
 Then prove every commit in the branch passes, not only the tip:
 
 ```bash
-git rebase --exec 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --no-fail-fast && maturin develop && pytest python/tests' dev
+git rebase --exec scripts/check.sh dev
 ```
 
 If you touched secret-handling code, also complete the PR checklist below and include evidence (e.g. the assembly grep output) in the PR.
