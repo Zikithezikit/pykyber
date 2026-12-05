@@ -44,6 +44,12 @@ Documentation = "https://github.com/Zikithezikit/pykyber/tree/v3.2.0/docs"
 Repository = "https://github.com/Zikithezikit/pykyber"
 Issues = "https://github.com/Zikithezikit/pykyber/issues"
 
+# `python -m mypy` checks the package's own annotations (part of scripts/check.sh).
+[tool.mypy]
+files = ["python/pykyber"]
+mypy_path = "python"
+strict = true
+
 [tool.maturin]
 python-source = "python"
 module-name = "pykyber._pykyber"

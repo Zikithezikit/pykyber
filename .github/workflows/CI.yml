@@ -57,6 +57,8 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: cargo test
         run: cargo test --locked --no-fail-fast
+      - name: mypy
+        run: python -m mypy
       - name: maturin develop
         run: maturin develop
       - name: pytest
