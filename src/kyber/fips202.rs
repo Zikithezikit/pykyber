@@ -35,12 +35,6 @@ impl KeccakState {
     }
 }
 
-/// Rotate left operation for 64-bit values.
-/// Rotates `value` left by `offset` bits.
-fn rotate_left(value: u64, offset: u64) -> u64 {
-    value.rotate_left(offset as u32)
-}
-
 /// Load 8 bytes from little-endian byte array into a 64-bit unsigned integer.
 pub fn load_u64(bytes: &[u8]) -> u64 {
     let mut result = 0u64;
@@ -85,249 +79,86 @@ const KECCAKF_ROUNDCONSTANTS: [u64; NROUNDS] = [
     0x8000000080008008,
 ];
 
-pub fn keccakf1600_statepermute(state: &mut [u64]) {
-    let mut aba = state[0];
-    let mut abe = state[1];
-    let mut abi = state[2];
-    let mut abo = state[3];
-    let mut abu = state[4];
-    let mut aga = state[5];
-    let mut age = state[6];
-    let mut agi = state[7];
-    let mut ago = state[8];
-    let mut agu = state[9];
-    let mut aka = state[10];
-    let mut ake = state[11];
-    let mut aki = state[12];
-    let mut ako = state[13];
-    let mut aku = state[14];
-    let mut ama = state[15];
-    let mut ame = state[16];
-    let mut ami = state[17];
-    let mut amo = state[18];
-    let mut amu = state[19];
-    let mut asa = state[20];
-    let mut ase = state[21];
-    let mut asi = state[22];
-    let mut aso = state[23];
-    let mut asu = state[24];
+/// Lanes in a row or a column of the state (FIPS 202 section 3.1).
+const SIDE: usize = 5;
+/// Lanes in the state. Lane (x, y) is `state[x + SIDE * y]`, the order of
+/// FIPS 202 section 3.1.2 (`A[x, y, z] = S[w(5y + x) + z]`).
+const LANES: usize = SIDE * SIDE;
 
-    for round in (0..NROUNDS).step_by(2) {
-        let mut bca = aba ^ aga ^ aka ^ ama ^ asa;
-        let mut bce = abe ^ age ^ ake ^ ame ^ ase;
-        let mut bci = abi ^ agi ^ aki ^ ami ^ asi;
-        let mut bco = abo ^ ago ^ ako ^ amo ^ aso;
-        let mut bcu = abu ^ agu ^ aku ^ amu ^ asu;
-
-        let mut da = bcu ^ rotate_left(bce, 1);
-        let mut de = bca ^ rotate_left(bci, 1);
-        let mut di = bce ^ rotate_left(bco, 1);
-        let mut d_o = bci ^ rotate_left(bcu, 1);
-        let mut du = bco ^ rotate_left(bca, 1);
-
-        aba ^= da;
-        bca = aba;
-        age ^= de;
-        bce = rotate_left(age, 44);
-        aki ^= di;
-        bci = rotate_left(aki, 43);
-        amo ^= d_o;
-        bco = rotate_left(amo, 21);
-        asu ^= du;
-        bcu = rotate_left(asu, 14);
-        let mut eba = bca ^ ((!bce) & bci);
-        eba ^= KECCAKF_ROUNDCONSTANTS[round];
-        let mut ebe = bce ^ ((!bci) & bco);
-        let mut ebi = bci ^ ((!bco) & bcu);
-        let mut ebo = bco ^ ((!bcu) & bca);
-        let mut ebu = bcu ^ ((!bca) & bce);
-
-        abo ^= d_o;
-        bca = rotate_left(abo, 28);
-        agu ^= du;
-        bce = rotate_left(agu, 20);
-        aka ^= da;
-        bci = rotate_left(aka, 3);
-        ame ^= de;
-        bco = rotate_left(ame, 45);
-        asi ^= di;
-        bcu = rotate_left(asi, 61);
-        let mut ega = bca ^ ((!bce) & bci);
-        let mut ege = bce ^ ((!bci) & bco);
-        let mut egi = bci ^ ((!bco) & bcu);
-        let mut ego = bco ^ ((!bcu) & bca);
-        let mut egu = bcu ^ ((!bca) & bce);
-
-        abe ^= de;
-        bca = rotate_left(abe, 1);
-        agi ^= di;
-        bce = rotate_left(agi, 6);
-        ako ^= d_o;
-        bci = rotate_left(ako, 25);
-        amu ^= du;
-        bco = rotate_left(amu, 8);
-        asa ^= da;
-        bcu = rotate_left(asa, 18);
-        let mut eka = bca ^ ((!bce) & bci);
-        let mut eke = bce ^ ((!bci) & bco);
-        let mut eki = bci ^ ((!bco) & bcu);
-        let mut eko = bco ^ ((!bcu) & bca);
-        let mut eku = bcu ^ ((!bca) & bce);
-
-        abu ^= du;
-        bca = rotate_left(abu, 27);
-        aga ^= da;
-        bce = rotate_left(aga, 36);
-        ake ^= de;
-        bci = rotate_left(ake, 10);
-        ami ^= di;
-        bco = rotate_left(ami, 15);
-        aso ^= d_o;
-        bcu = rotate_left(aso, 56);
-        let mut ema = bca ^ ((!bce) & bci);
-        let mut eme = bce ^ ((!bci) & bco);
-        let mut emi = bci ^ ((!bco) & bcu);
-        let mut emo = bco ^ ((!bcu) & bca);
-        let mut emu = bcu ^ ((!bca) & bce);
-
-        abi ^= di;
-        bca = rotate_left(abi, 62);
-        ago ^= d_o;
-        bce = rotate_left(ago, 55);
-        aku ^= du;
-        bci = rotate_left(aku, 39);
-        ama ^= da;
-        bco = rotate_left(ama, 41);
-        ase ^= de;
-        bcu = rotate_left(ase, 2);
-        let mut esa = bca ^ ((!bce) & bci);
-        let mut ese = bce ^ ((!bci) & bco);
-        let mut esi = bci ^ ((!bco) & bcu);
-        let mut eso = bco ^ ((!bcu) & bca);
-        let mut esu = bcu ^ ((!bca) & bce);
-
-        bca = eba ^ ega ^ eka ^ ema ^ esa;
-        bce = ebe ^ ege ^ eke ^ eme ^ ese;
-        bci = ebi ^ egi ^ eki ^ emi ^ esi;
-        bco = ebo ^ ego ^ eko ^ emo ^ eso;
-        bcu = ebu ^ egu ^ eku ^ emu ^ esu;
-
-        da = bcu ^ rotate_left(bce, 1);
-        de = bca ^ rotate_left(bci, 1);
-        di = bce ^ rotate_left(bco, 1);
-        d_o = bci ^ rotate_left(bcu, 1);
-        du = bco ^ rotate_left(bca, 1);
-
-        eba ^= da;
-        bca = eba;
-        ege ^= de;
-        bce = rotate_left(ege, 44);
-        eki ^= di;
-        bci = rotate_left(eki, 43);
-        emo ^= d_o;
-        bco = rotate_left(emo, 21);
-        esu ^= du;
-        bcu = rotate_left(esu, 14);
-        aba = bca ^ ((!bce) & bci);
-        aba ^= KECCAKF_ROUNDCONSTANTS[round + 1];
-        abe = bce ^ ((!bci) & bco);
-        abi = bci ^ ((!bco) & bcu);
-        abo = bco ^ ((!bcu) & bca);
-        abu = bcu ^ ((!bca) & bce);
-
-        ebo ^= d_o;
-        bca = rotate_left(ebo, 28);
-        egu ^= du;
-        bce = rotate_left(egu, 20);
-        eka ^= da;
-        bci = rotate_left(eka, 3);
-        eme ^= de;
-        bco = rotate_left(eme, 45);
-        esi ^= di;
-        bcu = rotate_left(esi, 61);
-        aga = bca ^ ((!bce) & bci);
-        age = bce ^ ((!bci) & bco);
-        agi = bci ^ ((!bco) & bcu);
-        ago = bco ^ ((!bcu) & bca);
-        agu = bcu ^ ((!bca) & bce);
-
-        ebe ^= de;
-        bca = rotate_left(ebe, 1);
-        egi ^= di;
-        bce = rotate_left(egi, 6);
-        eko ^= d_o;
-        bci = rotate_left(eko, 25);
-        emu ^= du;
-        bco = rotate_left(emu, 8);
-        esa ^= da;
-        bcu = rotate_left(esa, 18);
-        aka = bca ^ ((!bce) & bci);
-        ake = bce ^ ((!bci) & bco);
-        aki = bci ^ ((!bco) & bcu);
-        ako = bco ^ ((!bcu) & bca);
-        aku = bcu ^ ((!bca) & bce);
-
-        ebu ^= du;
-        bca = rotate_left(ebu, 27);
-        ega ^= da;
-        bce = rotate_left(ega, 36);
-        eke ^= de;
-        bci = rotate_left(eke, 10);
-        emi ^= di;
-        bco = rotate_left(emi, 15);
-        eso ^= d_o;
-        bcu = rotate_left(eso, 56);
-        ama = bca ^ ((!bce) & bci);
-        ame = bce ^ ((!bci) & bco);
-        ami = bci ^ ((!bco) & bcu);
-        amo = bco ^ ((!bcu) & bca);
-        amu = bcu ^ ((!bca) & bce);
-
-        ebi ^= di;
-        bca = rotate_left(ebi, 62);
-        ego ^= d_o;
-        bce = rotate_left(ego, 55);
-        eku ^= du;
-        bci = rotate_left(eku, 39);
-        ema ^= da;
-        bco = rotate_left(ema, 41);
-        ese ^= de;
-        bcu = rotate_left(ese, 2);
-        asa = bca ^ ((!bce) & bci);
-        ase = bce ^ ((!bci) & bco);
-        asi = bci ^ ((!bco) & bcu);
-        aso = bco ^ ((!bcu) & bca);
-        asu = bcu ^ ((!bca) & bce);
-    }
-
-    state[0] = aba;
-    state[1] = abe;
-    state[2] = abi;
-    state[3] = abo;
-    state[4] = abu;
-    state[5] = aga;
-    state[6] = age;
-    state[7] = agi;
-    state[8] = ago;
-    state[9] = agu;
-    state[10] = aka;
-    state[11] = ake;
-    state[12] = aki;
-    state[13] = ako;
-    state[14] = aku;
-    state[15] = ama;
-    state[16] = ame;
-    state[17] = ami;
-    state[18] = amo;
-    state[19] = amu;
-    state[20] = asa;
-    state[21] = ase;
-    state[22] = asi;
-    state[23] = aso;
-    state[24] = asu;
+/// Lane index of (x, y).
+const fn lane(x: usize, y: usize) -> usize {
+    x + SIDE * y
 }
 
-fn keccak_squeezeblocks(h: &mut [u8], mut nblocks: usize, s: &mut [u64], r: usize) {
+/// The rotation offset of each lane in rho, computed as in FIPS 202
+/// Algorithm 2, steps 2-3 (the values of its Table 2, reduced mod 64).
+const RHO_OFFSETS: [u32; LANES] = rho_offsets();
+
+const fn rho_offsets() -> [u32; LANES] {
+    let mut offsets = [0u32; LANES];
+    let (mut x, mut y) = (1, 0);
+    let mut t = 0;
+    // Steps 3a and 3b for t = 0..23; lane (0, 0) keeps offset 0 (step 1).
+    while t < LANES - 1 {
+        offsets[lane(x, y)] = ((t + 1) * (t + 2) / 2 % u64::BITS as usize) as u32;
+        (x, y) = (y, (2 * x + 3 * y) % SIDE);
+        t += 1;
+    }
+    offsets
+}
+
+/// theta, FIPS 202 Algorithm 1: XOR each lane with the parities of two columns.
+fn theta(a: &mut [u64; LANES]) {
+    let mut c = [0u64; SIDE];
+    for (x, parity) in c.iter_mut().enumerate() {
+        *parity = (0..SIDE).fold(0, |acc, y| acc ^ a[lane(x, y)]);
+    }
+    for x in 0..SIDE {
+        // Step 2: the (z - 1) mod w of the second column is a rotation left by one.
+        let d = c[(x + SIDE - 1) % SIDE] ^ c[(x + 1) % SIDE].rotate_left(1);
+        for y in 0..SIDE {
+            a[lane(x, y)] ^= d;
+        }
+    }
+}
+
+/// rho then pi, FIPS 202 Algorithms 2 and 3: lane (x, y) of the result is
+/// lane ((x + 3y) mod 5, x) of the input, rotated by that lane's offset.
+fn rho_pi(a: &[u64; LANES]) -> [u64; LANES] {
+    let mut b = [0u64; LANES];
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let from = lane((x + 3 * y) % SIDE, x);
+            b[lane(x, y)] = a[from].rotate_left(RHO_OFFSETS[from]);
+        }
+    }
+    b
+}
+
+/// chi, FIPS 202 Algorithm 4: each lane XOR (NOT its right neighbour AND the
+/// one after), along the row.
+fn chi(a: &mut [u64; LANES], b: &[u64; LANES]) {
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            a[lane(x, y)] =
+                b[lane(x, y)] ^ (!b[lane((x + 1) % SIDE, y)] & b[lane((x + 2) % SIDE, y)]);
+        }
+    }
+}
+
+/// Keccak-f[1600] = Keccak-p[1600, 24], FIPS 202 Algorithm 7: the 24 rounds
+/// `Rnd(A, ir) = iota(chi(pi(rho(theta(A)))), ir)` of section 3.3.
+pub fn keccakf1600_statepermute(state: &mut [u64; LANES]) {
+    for round_constant in KECCAKF_ROUNDCONSTANTS {
+        theta(state);
+        let b = rho_pi(state);
+        chi(state, &b);
+        // iota, FIPS 202 Algorithm 6: only lane (0, 0) changes.
+        state[lane(0, 0)] ^= round_constant;
+    }
+}
+
+fn keccak_squeezeblocks(h: &mut [u8], mut nblocks: usize, s: &mut [u64; LANES], r: usize) {
     let mut idx = 0usize;
     while nblocks > 0 {
         keccakf1600_statepermute(s);
@@ -374,12 +205,12 @@ pub fn sha3_512(h: &mut [u8], input: &[u8], inlen: usize) {
     s.zeroize();
 }
 
-fn keccak_finalize(s: &mut [u64], pos: usize, r: usize, p: u8) {
+fn keccak_finalize(s: &mut [u64; LANES], pos: usize, r: usize, p: u8) {
     s[pos / 8] ^= (p as u64) << (8 * (pos % 8));
     s[r / 8 - 1] ^= 1u64 << 63;
 }
 
-pub fn keccak_absorb_once(s: &mut [u64], r: usize, input: &[u8], mut inlen: usize, p: u8) {
+pub fn keccak_absorb_once(s: &mut [u64; LANES], r: usize, input: &[u8], mut inlen: usize, p: u8) {
     s.fill(0);
 
     let mut idx = 0usize;
@@ -402,7 +233,7 @@ pub fn keccak_absorb_once(s: &mut [u64], r: usize, input: &[u8], mut inlen: usiz
 fn keccak_squeeze(
     out: &mut [u8],
     mut outlen: usize,
-    s: &mut [u64],
+    s: &mut [u64; LANES],
     mut pos: usize,
     r: usize,
 ) -> usize {
