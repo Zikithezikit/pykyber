@@ -157,6 +157,9 @@ where
         ct_t: &[u8],
         ek_t: &[u8],
     ) -> SharedSecret {
+        debug_assert_eq!(ss_t.len(), C::SCALAR_BYTES);
+        debug_assert_eq!(ct_t.len(), C::POINT_BYTES);
+        debug_assert_eq!(ek_t.len(), C::POINT_BYTES);
         // KDF(concat(ss_PQ, ss_T, ct_T, ek_T, label))
         let parts = [&ss_pq[..], ss_t, ct_t, ek_t, Self::LABEL];
         let total = parts.iter().map(|part| part.len()).sum();
@@ -176,6 +179,7 @@ where
         let mut pk = Vec::with_capacity(Self::PK_BYTES);
         pk.extend_from_slice(&expanded.ek_pq);
         pk.extend_from_slice(&expanded.ek_t);
+        debug_assert_eq!(pk.len(), Self::PK_BYTES);
         pk
     }
 

@@ -52,10 +52,13 @@ fn keygen_internal<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
     hash_sha3_256(&mut h, &ek, ek.len());
     // Exact capacity: growing the vector would leave an unwiped copy of dk_PKE.
     let mut dk = Zeroizing::new(Vec::with_capacity(ParamSet::<K>::DK_BYTES));
+    let capacity = dk.capacity();
     dk.extend_from_slice(&dk_pke);
     dk.extend_from_slice(&ek);
     dk.extend_from_slice(&h);
     dk.extend_from_slice(z);
+    debug_assert_eq!(dk.len(), ParamSet::<K>::DK_BYTES);
+    debug_assert_eq!(dk.capacity(), capacity);
     (ek, dk)
 }
 
@@ -108,8 +111,10 @@ fn decaps_internal<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret, 
 
     // Step 7: K-bar <- J(z || c), with J = SHAKE256 and 32 bytes of output.
     let mut j_input = Zeroizing::new(Vec::with_capacity(z.len() + c.len()));
+    let capacity = j_input.capacity();
     j_input.extend_from_slice(z);
     j_input.extend_from_slice(c);
+    debug_assert_eq!(j_input.capacity(), capacity);
     let mut k_bar = Zeroizing::new([0u8; KYBER_SSBYTES]);
     shake256_kdf(&mut k_bar[..], &j_input, j_input.len());
 
