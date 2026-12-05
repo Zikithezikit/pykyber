@@ -22,8 +22,10 @@ zeroize = { version = "1.7", features = ["derive"] }
 curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
 p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
 p384 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
-rand = "0.8"
-rand_core = "0.6"
+# Only the operating system generator (`SysRng`, from `getrandom`) and the
+# `TryCryptoRng` trait are used; no userspace generator is compiled in.
+rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
+rand_core = "0.10"
 
 [features]
 # Exposes the ML-KEM `*_internal` functions that take caller-chosen randomness,
@@ -35,7 +37,7 @@ flate2 = "1"
 # Independent FIPS 203 implementation for the differential test only (never a
 # runtime dependency). `hazmat` exposes encapsulation with a caller-chosen m.
 ml-kem = { version = "=0.3.4", features = ["hazmat"] }
-rand = "0.8"
+rand = "0.10"
 # Independent X-Wing implementation for the differential test only (never a
 # runtime dependency). Its `encapsulate_deterministic` takes a caller-chosen eseed.
 x-wing = "=0.1.1"

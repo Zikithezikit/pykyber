@@ -1,11 +1,11 @@
 use super::error::KyberError;
 use super::kem::{crypto_kem_dec, crypto_kem_enc, crypto_kem_keypair};
 use super::params::*;
-use rand_core::{CryptoRng, RngCore};
+use rand_core::{TryCryptoRng, TryRng};
 
 pub fn keypair<R>(rng: &mut R) -> Result<Keypair, KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     let mut public = [0u8; KYBER_PUBLICKEYBYTES];
     let mut secret = [0u8; KYBER_SECRETKEYBYTES];
@@ -15,7 +15,7 @@ where
 
 pub fn encapsulate<R>(pk: &[u8], rng: &mut R) -> Encapsulated
 where
-    R: CryptoRng + RngCore,
+    R: TryCryptoRng,
 {
     if pk.len() != KYBER_PUBLICKEYBYTES {
         return Err(KyberError::invalid_input(
@@ -60,28 +60,27 @@ pub struct Keypair {
 }
 
 impl Keypair {
-    pub fn generate<R: CryptoRng + RngCore>(rng: &mut R) -> Result<Keypair, KyberError> {
+    pub fn generate<R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
         keypair(rng)
     }
 }
 
-/// Stands in for a generator on the seeded path, which draws no randomness. The
-/// KEM code asks only through `try_fill_bytes`, so if that ever changed it would
-/// get a `RandomBytesGeneration` error and not a panic.
+/// Stands in for a generator on the seeded path, which draws no randomness. If
+/// that ever changed, the KEM code would get a `RandomBytesGeneration` error
+/// and not a panic: a `TryRng` has no method that cannot fail.
 struct DummyRng {}
-impl CryptoRng for DummyRng {}
-impl RngCore for DummyRng {
-    fn next_u32(&mut self) -> u32 {
-        panic!()
+impl TryCryptoRng for DummyRng {}
+impl TryRng for DummyRng {
+    type Error = KyberError;
+
+    fn try_next_u32(&mut self) -> Result<u32, KyberError> {
+        Err(KyberError::RandomBytesGeneration)
     }
-    fn next_u64(&mut self) -> u64 {
-        panic!()
+    fn try_next_u64(&mut self) -> Result<u64, KyberError> {
+        Err(KyberError::RandomBytesGeneration)
     }
-    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        Err(rand_core::Error::new("the seeded path draws no randomness"))
-    }
-    fn fill_bytes(&mut self, _dest: &mut [u8]) {
-        panic!()
+    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), KyberError> {
+        Err(KyberError::RandomBytesGeneration)
     }
 }
 

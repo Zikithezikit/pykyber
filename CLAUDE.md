@@ -36,7 +36,7 @@ Known baseline (2026-10-30, after WP-4 / #12 and WP-5 / #13 merged): `cargo fmt 
 Three layers (the legacy Kyber path; ML-KEM sits beside it, see below):
 
 1. **Rust core `src/kyber/`**: round-3 Kyber (`kem.rs` pre-hashes `m` and puts `H(c)` into the KDF, so it is not ML-KEM). `params.rs` holds constants per level. `kem.rs`/`indcpa.rs`/`polyvec.rs` are copied per level as `_512`, unsuffixed (= 768, `KYBER_K = 3`), and `_1024` functions. `api.rs` is a safe Rust API for 768 only. `verify.rs` has the constant-time compare/`cmov`; `error.rs` has `KyberError`; secrets use `zeroize`.
-2. **PyO3 boundary `src/lib.rs`**: private `#[pyfunction]`s (`_keypair_{512,768,1024}`, `_encapsulate_*`, `_decapsulate_*`, plus unsuffixed 768 aliases) in module `pykyber._pykyber` (`module-name` in `pyproject.toml`; the Python source root is `python/`). Errors are raised as a generic `PyException`. Key generation and encapsulation use the OS generator (`rand::rngs::OsRng`).
+2. **PyO3 boundary `src/lib.rs`**: private `#[pyfunction]`s (`_keypair_{512,768,1024}`, `_encapsulate_*`, `_decapsulate_*`, plus unsuffixed 768 aliases) in module `pykyber._pykyber` (`module-name` in `pyproject.toml`; the Python source root is `python/`). Errors are raised as a generic `PyException`. Key generation and encapsulation use the OS generator (`rand::rngs::SysRng`, which is `getrandom`'s).
 3. **Python wrapper `python/pykyber/`**:
    - `_kyber.py` has the `Kyber512/768/1024` classes (an instance is a keypair; static `encapsulate`/`decapsulate`/`from_keys`).
    - `_types.py` has `Keypair`/`EncapsulationResult` (tuple-unpackable, hex/b64/dict).

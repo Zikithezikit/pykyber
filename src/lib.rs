@@ -19,7 +19,7 @@ use kyber::{
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use rand::rngs::OsRng;
+use rand::rngs::SysRng;
 use zeroize::{Zeroize, Zeroizing};
 
 fn make_kyber_error(msg: &str) -> PyErr {
@@ -77,7 +77,7 @@ fn generate_keypair(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
             .map(|keys| (keys.public.to_vec(), SecretBytes::new(keys.secret.to_vec())))
             .map_err(|e| legacy_err(&e))
     } else {
-        let mut rng = OsRng;
+        let mut rng = SysRng;
         keypair(&mut rng)
             .map(|keys| (keys.public.to_vec(), SecretBytes::new(keys.secret.to_vec())))
             .map_err(|e| legacy_err(&e))
@@ -86,7 +86,7 @@ fn generate_keypair(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
 
 #[pyfunction]
 fn generate_keypair_512(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
-    let mut rng = OsRng;
+    let mut rng = SysRng;
     let mut pk = vec![0u8; KYBER_512_PUBLICKEYBYTES];
     let mut sk = Zeroizing::new(vec![0u8; KYBER_512_SECRETKEYBYTES]);
     let s_opt = if let Some(s) = seed {
@@ -104,7 +104,7 @@ fn generate_keypair_512(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)>
 
 #[pyfunction]
 fn generate_keypair_1024(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
-    let mut rng = OsRng;
+    let mut rng = SysRng;
     let mut pk = vec![0u8; KYBER_1024_PUBLICKEYBYTES];
     let mut sk = Zeroizing::new(vec![0u8; KYBER_1024_SECRETKEYBYTES]);
     let s_opt = if let Some(s) = seed {
@@ -122,7 +122,7 @@ fn generate_keypair_1024(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)
 
 #[pyfunction]
 fn encapsulate_key(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
-    let mut rng = OsRng;
+    let mut rng = SysRng;
     encapsulate(pk, &mut rng)
         .map(|(ct, ss)| (ct.to_vec(), SecretBytes::from_array(ss)))
         .map_err(|e| legacy_err(&e))
@@ -142,7 +142,7 @@ fn encapsulate_key_512(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
             &KyberError::invalid_input("pk", KYBER_512_PUBLICKEYBYTES, pk.len()).to_string(),
         ));
     }
-    let mut rng = OsRng;
+    let mut rng = SysRng;
     let mut ct = vec![0u8; KYBER_512_CIPHERTEXTBYTES];
     let mut ss = Zeroizing::new(vec![0u8; 32]);
     crypto_kem_enc_512(&mut ct, &mut ss, pk, &mut rng, None)
@@ -157,7 +157,7 @@ fn encapsulate_key_1024(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
             &KyberError::invalid_input("pk", KYBER_1024_PUBLICKEYBYTES, pk.len()).to_string(),
         ));
     }
-    let mut rng = OsRng;
+    let mut rng = SysRng;
     let mut ct = vec![0u8; KYBER_1024_CIPHERTEXTBYTES];
     let mut ss = Zeroizing::new(vec![0u8; 32]);
     crypto_kem_enc_1024(&mut ct, &mut ss, pk, &mut rng, None)
