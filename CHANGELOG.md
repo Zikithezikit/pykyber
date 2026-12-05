@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added (#112): wheels for free-threaded Python 3.14 (`cp314t`) on Linux (glibc and musl), macOS and Windows, beside the abi3 wheels. `pip install pykyber` on `python3.14t` built from the sdist before. The extension does not switch the GIL back on, and the test suite runs on 3.14t in CI. There is no wheel for 3.13t: PyO3 0.30 does not support it.
 - Added (#102): `MlKemKeypair`, `MlKemEncapsulationResult`, `HybridKeypair`, `HybridEncapsulationResult`, `TlsKeypair` and `TlsEncapsulationResult` can be imported from `pykyber`, for annotations and `isinstance` checks. They were only in the private module `pykyber._types`. The classes are the same; the two types of the deprecated Kyber classes stay where they are.
 - Fixed (#102): under mypy, unpacking a key pair or a result (`public_key, secret_key = keypair`) and the size constants (`PUBLIC_KEY_SIZE` and the others) were `Any`. They are `bytes` and `int` now. Nothing changes at run time.
 - Dependency (#101): `rand` 0.10.4 and `rand_core` 0.10.1 replace 0.8.6 and 0.6.4. The operating system generator is now `SysRng` from `getrandom` 0.4.3; it was `OsRng` on `getrandom` 0.2.17. The wheel is built with one `rand_core` instead of two, and without `rand_chacha`, `ppv-lite86` and `zerocopy`. On Linux and Android `getrandom` 0.4 calls the C library's `getrandom()` where 0.2 made the system call itself, and on Windows it calls `ProcessPrng` where 0.2 called `BCryptGenRandom`. Keys and secrets are drawn as before, and a failing generator still raises `RandomnessError`.

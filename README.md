@@ -12,7 +12,7 @@ Post-quantum key encapsulation for Python: ML-KEM (FIPS 203, the standard that c
 pip install pykyber
 ```
 
-Python 3.11 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS, Windows and Android.
+Python 3.11 or newer. Prebuilt wheels cover Linux (glibc and musl), macOS, Windows and Android. Free-threaded Python 3.14 (`python3.14t`) has its own wheels on Linux, macOS and Windows.
 
 ## Quick start
 
