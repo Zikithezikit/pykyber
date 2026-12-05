@@ -184,11 +184,13 @@ class MlKemKeypair:
 
     def encapsulate(self) -> MlKemEncapsulationResult:
         """Encapsulate a shared secret using the public key."""
-        return self._cls.encapsulate(self._public_key)
+        result: MlKemEncapsulationResult = self._cls.encapsulate(self._public_key)
+        return result
 
     def decapsulate(self, ciphertext: Any) -> bytes:
         """Decapsulate a shared secret using ciphertext."""
-        return self._cls.decapsulate(ciphertext, self._secret_key)
+        shared_secret: bytes = self._cls.decapsulate(ciphertext, self._secret_key)
+        return shared_secret
 
     @property
     def secret_key(self) -> bytes:

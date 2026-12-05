@@ -27,7 +27,7 @@ class Kyber512:
     SHARED_SECRET_SIZE = 32
     
     @_deprecated_kyber
-    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:
+    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:  # type: ignore[misc]
         """Generate a new key pair, optionally from a 64-byte seed."""
         from . import _pykyber
         pk, sk = _validate_keypair(_pykyber._keypair_512)(seed)
@@ -73,7 +73,7 @@ class Kyber768:
     SHARED_SECRET_SIZE = 32
     
     @_deprecated_kyber
-    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:
+    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:  # type: ignore[misc]
         """Generate a new key pair, optionally from a 64-byte seed."""
         from . import _pykyber
         pk, sk = _validate_keypair(_pykyber._keypair_768)(seed)
@@ -119,7 +119,7 @@ class Kyber1024:
     SHARED_SECRET_SIZE = 32
     
     @_deprecated_kyber
-    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:
+    def __new__(cls, seed: Optional[bytes] = None) -> Keypair:  # type: ignore[misc]
         """Generate a new key pair, optionally from a 64-byte seed."""
         from . import _pykyber
         pk, sk = _validate_keypair(_pykyber._keypair_1024)(seed)
