@@ -205,6 +205,11 @@ fn decapsulate_key_1024(ct: &[u8], sk: &[u8]) -> PyResult<SecretBytes> {
 mod _pykyber {
     use pyo3::prelude::*;
 
+    /// The version this extension was compiled as (`version` in Cargo.toml).
+    #[pymodule_export]
+    #[allow(non_upper_case_globals)]
+    const __version__: &str = env!("CARGO_PKG_VERSION");
+
     #[pymodule_export]
     use super::pymlkem::{
         _mlkem_1024_check_keypair, _mlkem_1024_decaps, _mlkem_1024_encaps, _mlkem_1024_keygen,

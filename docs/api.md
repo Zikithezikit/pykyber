@@ -219,6 +219,12 @@ Key exchanges with OpenSSL 3.5.5's implementation of the three groups agree in b
 
 ---
 
+## Version
+
+`pykyber.__version__` is the version of the installed package as a string, for example `"3.2.0"`. It is compiled into the extension.
+
+---
+
 ## Exceptions
 
 ### `KyberError`
