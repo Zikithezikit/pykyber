@@ -24,7 +24,7 @@ As with ML-KEM, secrets cross from Rust into immutable Python ``bytes`` that
 cannot be wiped (secret key and shared secret).
 """
 
-from typing import Union
+from typing import Union, cast
 
 from . import _pykyber
 from ._hybrid import _P256_POINT_BYTES, _P384_POINT_BYTES, _X25519_BYTES
@@ -47,7 +47,7 @@ class _TlsGroup(_MlKem):
     _keypair_type = TlsKeypair
     _result_type = TlsEncapsulationResult
 
-    def __new__(cls) -> TlsKeypair:
+    def __new__(cls) -> TlsKeypair:  # type: ignore[misc]
         """Generate the client's key share and the private state that goes with it."""
         public_key, secret_key = cls._keygen()
         return cls._keypair_type(cls, public_key, secret_key)
@@ -61,7 +61,7 @@ class _TlsGroup(_MlKem):
         curve, or if the X25519 shared secret is all zero. TLS answers each of
         these with an ``illegal_parameter`` alert.
         """
-        return super().encapsulate(public_key)
+        return cast(TlsEncapsulationResult, super().encapsulate(public_key))
 
     @classmethod
     def decapsulate(cls, ciphertext: Union[bytes, MlKemEncapsulationResult], secret_key: _Key) -> bytes:
@@ -83,7 +83,7 @@ class _TlsGroup(_MlKem):
         belong together raises ``KeyPairMismatchError``. The layout of the
         secret key is PyKyber's own: no document defines one.
         """
-        return super().from_keys(public_key, secret_key)
+        return cast(TlsKeypair, super().from_keys(public_key, secret_key))
 
 
 class TLS_X25519_ML_KEM_768(_TlsGroup):

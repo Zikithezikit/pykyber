@@ -9,7 +9,7 @@ As with ML-KEM, secrets cross from Rust into immutable Python ``bytes`` that
 cannot be wiped (secret key and shared secret).
 """
 
-from typing import Optional, Union
+from typing import Optional, Union, cast
 
 from . import _pykyber
 from ._mlkem import ML_KEM_768, ML_KEM_1024, _Key, _MlKem
@@ -32,13 +32,13 @@ class _Hybrid(_MlKem):
     _keypair_type = HybridKeypair
     _result_type = HybridEncapsulationResult
 
-    def __new__(cls, seed: Optional[bytes] = None) -> HybridKeypair:
+    def __new__(cls, seed: Optional[bytes] = None) -> HybridKeypair:  # type: ignore[misc]
         """Generate a new key pair, or rebuild one from its 32-byte secret key.
 
         ``seed`` is the secret key itself: passing ``seed=kp.secret_key`` to
         the class of ``kp`` gives the same pair again.
         """
-        return super().__new__(cls, seed)
+        return cast(HybridKeypair, super().__new__(cls, seed))
 
     @classmethod
     def from_keys(cls, public_key: _Key, secret_key: _Key) -> HybridKeypair:
@@ -48,7 +48,7 @@ class _Hybrid(_MlKem):
         pair that does not belong together raises ``KeyPairMismatchError``.
         There is no way in from separate ML-KEM or curve keys.
         """
-        return super().from_keys(public_key, secret_key)
+        return cast(HybridKeypair, super().from_keys(public_key, secret_key))
 
 
 class ML_KEM_768_X25519(_Hybrid):
