@@ -75,14 +75,17 @@ Time per call from Python on an Intel Core i7-7700 (Python 3.14, release build, 
 
 | Class | Key generation | Encapsulation | Decapsulation |
 |-------|----------------|---------------|---------------|
-| `ML_KEM_512` | 0.031 ms | 0.037 ms | 0.047 ms |
-| `ML_KEM_768` | 0.051 ms | 0.058 ms | 0.072 ms |
-| `ML_KEM_1024` | 0.080 ms | 0.083 ms | 0.099 ms |
-| `ML_KEM_768_X25519` | 0.100 ms | 0.152 ms | 0.208 ms |
-| `ML_KEM_768_P256` | 0.261 ms | 0.479 ms | 0.537 ms |
-| `ML_KEM_1024_P384` | 0.788 ms | 1.527 ms | 1.599 ms |
+| `ML_KEM_512` | 0.030 ms | 0.036 ms | 0.045 ms |
+| `ML_KEM_768` | 0.053 ms | 0.061 ms | 0.073 ms |
+| `ML_KEM_1024` | 0.082 ms | 0.091 ms | 0.103 ms |
+| `ML_KEM_768_X25519` | 0.098 ms | 0.154 ms | 0.212 ms |
+| `ML_KEM_768_P256` | 0.268 ms | 0.490 ms | 0.553 ms |
+| `ML_KEM_1024_P384` | 0.815 ms | 1.576 ms | 1.657 ms |
+| `TLS_X25519_ML_KEM_768` | 0.102 ms | 0.154 ms | 0.118 ms |
+| `TLS_P256_ML_KEM_768` | 0.269 ms | 0.501 ms | 0.292 ms |
+| `TLS_P384_ML_KEM_1024` | 0.822 ms | 1.576 ms | 0.842 ms |
 
-The ML-KEM rows are from the run of 2026-12-04 below. The three hybrid rows were measured the same way in earlier runs, `ML_KEM_768_X25519` on 2026-12-03 and the other two on 2026-12-04, and are not in the chart.
+All nine rows are from the run of 2026-12-05 described below. The chart shows the three ML-KEM classes. In a TLS group the server's step (encapsulation) does two curve multiplications, one for its own key share and one for the shared secret, and the client's step (decapsulation) does one.
 
 ![ML-KEM time per operation](https://raw.githubusercontent.com/Zikithezikit/pykyber/main/performance-tests/latency.png)
 
@@ -92,17 +95,17 @@ The same script times ML-KEM in two other Python libraries, in the same process 
 
 | Parameter set | Library | Key generation | Encapsulation | Decapsulation |
 |---------------|---------|----------------|---------------|---------------|
-| ML-KEM-512 | pykyber 3.1.0 | 0.031 ms | 0.037 ms | 0.047 ms |
-| ML-KEM-512 | liboqs-python 0.16.0.2 | 0.011 ms | 0.014 ms | 0.013 ms |
-| ML-KEM-512 | kyber-py 1.2.0 | 1.747 ms | 2.485 ms | 3.469 ms |
-| ML-KEM-768 | pykyber 3.1.0 | 0.051 ms | 0.058 ms | 0.072 ms |
-| ML-KEM-768 | liboqs-python 0.16.0.2 | 0.015 ms | 0.018 ms | 0.018 ms |
-| ML-KEM-768 | kyber-py 1.2.0 | 2.836 ms | 3.775 ms | 5.145 ms |
-| ML-KEM-1024 | pykyber 3.1.0 | 0.080 ms | 0.083 ms | 0.099 ms |
-| ML-KEM-1024 | liboqs-python 0.16.0.2 | 0.020 ms | 0.022 ms | 0.023 ms |
-| ML-KEM-1024 | kyber-py 1.2.0 | 4.220 ms | 5.535 ms | 7.103 ms |
+| ML-KEM-512 | pykyber 3.2.0 | 0.030 ms | 0.036 ms | 0.045 ms |
+| ML-KEM-512 | liboqs-python 0.16.0.2 | 0.011 ms | 0.013 ms | 0.012 ms |
+| ML-KEM-512 | kyber-py 1.2.0 | 1.781 ms | 2.678 ms | 3.701 ms |
+| ML-KEM-768 | pykyber 3.2.0 | 0.053 ms | 0.061 ms | 0.073 ms |
+| ML-KEM-768 | liboqs-python 0.16.0.2 | 0.016 ms | 0.017 ms | 0.018 ms |
+| ML-KEM-768 | kyber-py 1.2.0 | 2.992 ms | 4.000 ms | 5.407 ms |
+| ML-KEM-1024 | pykyber 3.2.0 | 0.082 ms | 0.091 ms | 0.103 ms |
+| ML-KEM-1024 | liboqs-python 0.16.0.2 | 0.021 ms | 0.023 ms | 0.024 ms |
+| ML-KEM-1024 | kyber-py 1.2.0 | 4.504 ms | 5.682 ms | 7.452 ms |
 
-Measured on 2026-12-04 on an Intel Core i7-7700 (Linux, Python 3.14.4) with pykyber 3.1.0, liboqs-python 0.16.0.2 on liboqs 0.16.0, and kyber-py 1.2.0. liboqs was built from source with the options liboqs-python picks, a release build with its x86_64-optimized ML-KEM code enabled; pykyber has no platform-specific code. One machine, one run. The numbers are in [results.json](performance-tests/results.json), and `performance-tests/benchmark.py` says how to repeat them.
+Measured on 2026-12-05 on an Intel Core i7-7700 (Linux, Python 3.14.4) with pykyber 3.2.0, liboqs-python 0.16.0.2 on liboqs 0.16.0, and kyber-py 1.2.0. liboqs was built from source with the options liboqs-python picks, a release build with its x86_64-optimized ML-KEM code enabled; pykyber has no platform-specific code. One machine, one run. The numbers are in [results.json](performance-tests/results.json), and `performance-tests/benchmark.py` says how to repeat them.
 
 ## Testing and validation
 
