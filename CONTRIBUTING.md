@@ -1,10 +1,11 @@
 # Contributing to PyKyber
 
-PyKyber is a post-quantum KEM library: round-3 CRYSTALS-Kyber, implemented
-from scratch in Rust (the only third-party crypto at runtime is the curve arithmetic of the hybrids, from three pinned crates) and exposed to Python
-through PyO3. Release 2.0.0 added ML-KEM (FIPS 203) beside the legacy Kyber
-API. This file covers how to work on the repo; `AGENTS.md` is the binding
-rulebook for humans *and* AI agents.
+PyKyber is a post-quantum KEM library: ML-KEM (FIPS 203), hybrids of ML-KEM
+with X25519, P-256 and P-384, the TLS 1.3 hybrid groups and the legacy round-3
+Kyber classes, implemented from scratch in Rust and exposed to Python through
+PyO3. The only third-party crypto at runtime is the curve arithmetic of the
+hybrids, from three pinned crates. This file covers how to work on the repo;
+`AGENTS.md` is the binding rulebook for humans *and* AI agents.
 
 ## Development setup
 
@@ -77,8 +78,7 @@ branch.
 - To prove the *whole* branch passes, not only the tip:
 
   ```bash
-  git rebase --exec 'cargo fmt --check && cargo clippy --all-targets -- -D warnings \
-    && cargo test --no-fail-fast' dev
+  git rebase --exec scripts/check.sh dev
   ```
 
 ## Code rules (the short list)
