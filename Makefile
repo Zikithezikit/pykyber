@@ -7,7 +7,7 @@ dev-build-package:
 	maturin develop
 
 clean:
-	rm ./python/pykyber/*.so
+	rm -f ./python/pykyber/*.so
 	rm -rf ./target/
 
 benchmark:
