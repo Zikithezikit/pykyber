@@ -57,7 +57,7 @@ keypair = pykyber.ML_KEM_768.from_keys(pk, sk)
 
 ### `MlKemKeypair`
 
-Returned by `ML_KEM_*()` instantiation and `from_keys()`.
+Returned by `ML_KEM_*()` instantiation and `from_keys()`. For annotations it can be imported from `pykyber`, like `MlKemEncapsulationResult` and the hybrid and TLS types (`HybridKeypair`, `HybridEncapsulationResult`, `TlsKeypair`, `TlsEncapsulationResult`).
 
 #### Properties
 

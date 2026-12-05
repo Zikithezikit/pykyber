@@ -55,3 +55,16 @@ def test_every_function_of_the_package_says_what_it_returns():
                 where = f"{source.name}:{node.lineno} {node.name}"
                 assert node.returns is not None, where
                 assert not (isinstance(node.returns, ast.Name) and node.returns.id in BARE_CONTAINERS), where
+
+
+def test_the_key_pair_and_result_types_can_be_imported():
+    families = [
+        (pykyber.ML_KEM_768, pykyber.MlKemKeypair, pykyber.MlKemEncapsulationResult),
+        (pykyber.ML_KEM_768_X25519, pykyber.HybridKeypair, pykyber.HybridEncapsulationResult),
+        (pykyber.TLS_X25519_ML_KEM_768, pykyber.TlsKeypair, pykyber.TlsEncapsulationResult),
+    ]
+    for kem, keypair_type, result_type in families:
+        keypair = kem()
+        assert type(keypair) is keypair_type
+        assert type(keypair.encapsulate()) is result_type
+        assert {keypair_type.__name__, result_type.__name__} <= set(pykyber.__all__)
