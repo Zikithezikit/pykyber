@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed (#109): `Kyber512`, `Kyber768` and `Kyber1024` raised a bare `TypeError` for an argument that has no length (`None`, a number), and `from_keys` did for text of the right length. They now raise a `KyberError`, like every other refusal. The error is still a `TypeError` as well, so code that catches that keeps working. No output changes.
 - Added (#108): `pykyber.__version__`, the version of the package as a string. It is compiled into the extension, so it is the version of the code that runs.
 - Added (#112): wheels for free-threaded Python 3.14 (`cp314t`) on Linux (glibc and musl), macOS and Windows, beside the abi3 wheels. `pip install pykyber` on `python3.14t` built from the sdist before. The extension does not switch the GIL back on, and the test suite runs on 3.14t in CI. There is no wheel for 3.13t: PyO3 0.30 does not support it.
 - Added (#102): `MlKemKeypair`, `MlKemEncapsulationResult`, `HybridKeypair`, `HybridEncapsulationResult`, `TlsKeypair` and `TlsEncapsulationResult` can be imported from `pykyber`, for annotations and `isinstance` checks. They were only in the private module `pykyber._types`. The classes are the same; the two types of the deprecated Kyber classes stay where they are.
