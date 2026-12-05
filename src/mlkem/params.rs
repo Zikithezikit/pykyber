@@ -33,7 +33,43 @@ pub(crate) const fn prf_bytes(eta: usize) -> usize {
     KYBER_N * 2 * eta / u8::BITS as usize
 }
 
+/// A noise width eta of FIPS 203 Table 2. There are only two, so choosing
+/// the CBD routine for one needs no fallback.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Eta {
+    Two,
+    Three,
+}
+
+impl Eta {
+    /// The `Eta` of a width from Table 2. Used only in constants, so another
+    /// width is a compile error.
+    #[expect(
+        clippy::panic,
+        reason = "used only in constants, where a panic is a compile error"
+    )]
+    const fn of(width: usize) -> Self {
+        match width {
+            2 => Eta::Two,
+            3 => Eta::Three,
+            _ => panic!("ML-KEM defines eta in {{2, 3}}"),
+        }
+    }
+
+    /// The width itself.
+    pub(crate) const fn width(self) -> usize {
+        match self {
+            Eta::Two => 2,
+            Eta::Three => 3,
+        }
+    }
+}
+
 // The parameter values below are FIPS 203 Table 2, one arm per set.
+#[expect(
+    clippy::panic,
+    reason = "used only in constants, where a panic is a compile error"
+)]
 const fn eta1(k: usize) -> usize {
     match k {
         2 => 3,
@@ -42,6 +78,10 @@ const fn eta1(k: usize) -> usize {
     }
 }
 
+#[expect(
+    clippy::panic,
+    reason = "used only in constants, where a panic is a compile error"
+)]
 const fn du(k: usize) -> usize {
     match k {
         2 | 3 => 10,
@@ -50,6 +90,10 @@ const fn du(k: usize) -> usize {
     }
 }
 
+#[expect(
+    clippy::panic,
+    reason = "used only in constants, where a panic is a compile error"
+)]
 const fn dv(k: usize) -> usize {
     match k {
         2 | 3 => 4,
@@ -69,6 +113,9 @@ impl<const K: usize> ParamSet<K> {
     pub const ETA1: usize = eta1(K);
     /// Noise parameter for e1 and e2.
     pub const ETA2: usize = 2;
+    /// `ETA1` and `ETA2` as `Eta`, which pick the CBD routine.
+    pub(crate) const NOISE1: Eta = Eta::of(Self::ETA1);
+    pub(crate) const NOISE2: Eta = Eta::of(Self::ETA2);
     /// Compression bits for the vector u in the ciphertext.
     pub const DU: usize = du(K);
     /// Compression bits for the polynomial v in the ciphertext.

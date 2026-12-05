@@ -202,7 +202,7 @@ fn strcmp_vectors() {
 
 fn modulus_level<const K: usize>(name: &str) {
     let mut text = String::new();
-    flate2::read::GzDecoder::new(&read(&format!("modulus/{name}.txt.gz"))[..])
+    let _ = flate2::read::GzDecoder::new(&read(&format!("modulus/{name}.txt.gz"))[..])
         .read_to_string(&mut text)
         .unwrap();
     let mut keys = 0;

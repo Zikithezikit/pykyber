@@ -78,16 +78,26 @@ fn set_coefficient(encoded: &mut [u8], index: usize, value: u16) {
 
 macro_rules! differential_test {
     ($name:ident, $params:ident, $module:ident, $reference:ident) => {
-        #[test]
-        fn $name() {
+        mod $name {
+            use super::*;
             use ml_kem::$module::{Ciphertext, DecapsulationKey, EncapsulationKey};
-            const K: usize = $params::K;
-            let mut rng = Prng(PRNG_SEED);
-            // dk = dk_PKE || ek || H(ek) || z (Algorithm 16 step 3), and ek = t || rho.
-            let t_bytes = ParamSet::<K>::DK_PKE_BYTES;
-            let z_start = ParamSet::<K>::DK_BYTES - SEED_BYTES;
 
-            for round in 0..ROUNDS {
+            const K: usize = $params::K;
+            // dk = dk_PKE || ek || H(ek) || z (Algorithm 16 step 3), and ek = t || rho.
+            const T_BYTES: usize = ParamSet::<K>::DK_PKE_BYTES;
+            const Z_START: usize = ParamSet::<K>::DK_BYTES - SEED_BYTES;
+
+            #[test]
+            fn matches_the_reference() {
+                let mut rng = Prng(PRNG_SEED);
+                for round in 0..ROUNDS {
+                    let (ek, dk) = kem_round(round, &mut rng);
+                    key_checks(round, &mut rng, &ek, &dk);
+                }
+            }
+
+            /// KeyGen and Encaps, then the Decaps cases; returns `(ek, dk)`.
+            fn kem_round(round: usize, rng: &mut Prng) -> (Vec<u8>, Vec<u8>) {
                 let (d, z, m) = (
                     rng.bytes::<SEED_BYTES>(),
                     rng.bytes::<SEED_BYTES>(),
@@ -113,15 +123,28 @@ macro_rules! differential_test {
                 assert_eq!(c.as_slice(), ref_c.as_slice(), "round {round}: c");
                 assert_eq!(k.as_slice(), ref_k.as_slice(), "round {round}: K");
 
-                // Decaps: valid, one flipped bit, random.
-                let mut flipped = c.clone();
+                decaps_cases(round, rng, &dk, &ref_dk, &c, &k[..]);
+                changed_dk(round, rng, &dk, &c, &ref_c);
+                (ek, dk.to_vec())
+            }
+
+            /// Decaps of the valid ciphertext, one with a flipped bit and a random one.
+            fn decaps_cases(
+                round: usize,
+                rng: &mut Prng,
+                dk: &[u8],
+                ref_dk: &DecapsulationKey,
+                c: &[u8],
+                k: &[u8],
+            ) {
+                let mut flipped = c.to_vec();
                 flipped[rng.below(c.len())] ^= 1 << rng.below(BYTE_BITS);
                 for (label, input) in [
-                    ("valid", c.clone()),
+                    ("valid", c.to_vec()),
                     ("flipped", flipped),
                     ("random", rng.vec(c.len())),
                 ] {
-                    let ours = acvp::decaps_internal::<K>(&dk, &input).unwrap();
+                    let ours = acvp::decaps_internal::<K>(dk, &input).unwrap();
                     let theirs =
                         ref_dk.decapsulate(&Ciphertext::try_from(input.as_slice()).unwrap());
                     assert_eq!(
@@ -130,15 +153,17 @@ macro_rules! differential_test {
                         "round {round}: decaps of {label}"
                     );
                     assert_eq!(
-                        ours.as_slice() == k.as_slice(),
+                        ours.as_slice() == k,
                         label == "valid",
                         "round {round}: {label}"
                     );
                 }
+            }
 
-                // Decaps with a changed dk_PKE or z (both pass the section 7.3 checks).
+            /// Decaps with a changed dk_PKE or z (both pass the section 7.3 checks).
+            fn changed_dk(round: usize, rng: &mut Prng, dk: &[u8], c: &[u8], ref_c: &Ciphertext) {
                 let mut changed = dk.to_vec();
-                let position = [rng.below(t_bytes), z_start + rng.below(SEED_BYTES)][rng.below(2)];
+                let position = [rng.below(T_BYTES), Z_START + rng.below(SEED_BYTES)][rng.below(2)];
                 changed[position] ^= 1 << rng.below(BYTE_BITS);
                 #[allow(deprecated)]
                 let ref_changed = DecapsulationKey::from_expanded_bytes(
@@ -147,25 +172,27 @@ macro_rules! differential_test {
                 let ref_changed =
                     ref_changed.expect("hash check passes when only dk_PKE or z changes");
                 check_dk::<K>(&changed).unwrap();
-                let ours = acvp::decaps_internal::<K>(&changed, &c).unwrap();
-                let theirs = ref_changed.decapsulate(&ref_c);
+                let ours = acvp::decaps_internal::<K>(&changed, c).unwrap();
+                let theirs = ref_changed.decapsulate(ref_c);
                 assert_eq!(
                     ours.as_slice(),
                     theirs.as_slice(),
                     "round {round}: decaps, changed dk byte {position}"
                 );
+            }
 
-                // Key checks: both must give the same verdict on a random byte change.
-                let mut bad_ek = ek.clone();
+            /// Key checks: both must give the same verdict on a random byte change.
+            fn key_checks(round: usize, rng: &mut Prng, ek: &[u8], dk: &[u8]) {
+                let mut bad_ek = ek.to_vec();
                 bad_ek[rng.below(ek.len())] = rng.bytes::<1>()[0];
                 let ours = check_ek::<K>(&bad_ek).is_ok();
                 let theirs = EncapsulationKey::new_from_slice(&bad_ek).is_ok();
                 assert_eq!(ours, theirs, "round {round}: ek check after a random byte");
 
-                let mut overflow_ek = ek.clone();
+                let mut overflow_ek = ek.to_vec();
                 let value = KYBER_Q + rng.below((1 << COEFFICIENT_BITS) - KYBER_Q);
                 set_coefficient(
-                    &mut overflow_ek[..t_bytes],
+                    &mut overflow_ek[..T_BYTES],
                     rng.below(K * KYBER_N),
                     value as u16,
                 );
@@ -179,7 +206,7 @@ macro_rules! differential_test {
                 );
 
                 let mut bad_dk = dk.to_vec();
-                let position = t_bytes + rng.below(z_start - t_bytes);
+                let position = T_BYTES + rng.below(Z_START - T_BYTES);
                 bad_dk[position] =
                     bad_dk[position].wrapping_add(1 + rng.below(u8::MAX as usize) as u8);
                 let ours = check_dk::<K>(&bad_dk).is_ok();
@@ -201,21 +228,6 @@ macro_rules! differential_test {
     };
 }
 
-differential_test!(
-    ml_kem_512_matches_the_reference,
-    MlKem512,
-    ml_kem_512,
-    MlKem512
-);
-differential_test!(
-    ml_kem_768_matches_the_reference,
-    MlKem768,
-    ml_kem_768,
-    MlKem768
-);
-differential_test!(
-    ml_kem_1024_matches_the_reference,
-    MlKem1024,
-    ml_kem_1024,
-    MlKem1024
-);
+differential_test!(ml_kem_512, MlKem512, ml_kem_512, MlKem512);
+differential_test!(ml_kem_768, MlKem768, ml_kem_768, MlKem768);
+differential_test!(ml_kem_1024, MlKem1024, ml_kem_1024, MlKem1024);

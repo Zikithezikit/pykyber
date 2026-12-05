@@ -50,6 +50,11 @@ files = ["python/pykyber"]
 mypy_path = "python"
 strict = true
 
+# A warning fails the test run, except the deprecation warning that the legacy
+# Kyber tests trigger on purpose.
+[tool.pytest.ini_options]
+filterwarnings = ["error", "ignore::pykyber.KyberDeprecationWarning"]
+
 [tool.maturin]
 python-source = "python"
 module-name = "pykyber._pykyber"
