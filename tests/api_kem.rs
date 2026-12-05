@@ -108,6 +108,7 @@ fn test_public_key_extraction() {
     let keys = keypair(&mut thread_rng()).unwrap();
     let extracted_pub = public(&keys.secret);
     assert_eq!(extracted_pub.len(), KYBER_INDCPA_PUBLICKEYBYTES);
+    assert_eq!(extracted_pub, keys.public);
 }
 
 #[test]
