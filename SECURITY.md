@@ -164,6 +164,23 @@ secret key is wiped if the second draw fails. Checked by Rust tests with a
 generator that fails, and end to end with `strace -e inject=getrandom:error=EIO`
 (all six Python entry points raised `RandomnessError`, no panic). Status: FIXED.
 
+Update for #101 (2026-12-05). With `rand` 0.10 the generator is `SysRng`, which
+is `getrandom` 0.4.3. On Linux it calls the C library's `getrandom()`, found
+with `dlsym`, where 0.2.17 made the system call itself. On the machine used
+here (glibc 2.43, Linux 7.0) that call makes no system call, so the `strace`
+injection above no longer reaches pykyber: `strace -c` counted three
+`getrandom` calls for twelve key generations, all from Python's start-up. The
+check was repeated with an `LD_PRELOAD` library that makes `getrandom()` fail
+with EIO once the keys exist. Key generation and encapsulation in all twelve
+classes, and `from_keys` in the six that draw randomness, raised
+`RandomnessError`. With ENOSYS or EPERM the calls succeeded: `getrandom` then
+reads `/dev/urandom` after waiting for `/dev/random` to become readable, as
+0.2.17 did. It does the same when the C library has no `getrandom()` (glibc
+older than 2.25), where 0.2.17 still made the system call. That is the same
+kernel generator, not a weaker source. Not checked: a failure on the
+`/dev/urandom` path, and the macOS (`getentropy`) and Windows (`ProcessPrng`)
+code, which was read but not run.
+
 ## 10. Decapsulation intermediates (SEC-004, Low, fixed)
 
 `m'`, the KDF input and the re-encrypted ciphertext were wiped only on the
