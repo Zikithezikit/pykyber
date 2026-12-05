@@ -1,3 +1,19 @@
+// No unsafe code anywhere in the crate.
+#![forbid(unsafe_code)]
+// Outside tests: no panicking shortcuts, no ignored return values, and short
+// functions (the limit is in clippy.toml). CI denies warnings, so these fail it.
+#![warn(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::todo,
+    clippy::unimplemented,
+    clippy::dbg_macro,
+    clippy::too_many_lines,
+    unused_results
+)]
+
 mod hybrid;
 pub mod kyber;
 pub(crate) mod mlkem;

@@ -14,7 +14,7 @@
 //! `d = 1`.
 
 use super::compress::{compressed_bytes, poly_compress, poly_decompress, poly_from_msg, MSG_BYTES};
-use super::params::{prf_bytes, ParamSet};
+use super::params::{prf_bytes, Eta, ParamSet};
 use super::polyvec::PolyVec;
 use super::sample::{sample_ntt, INPUT_BYTES};
 use crate::kyber::cbd::{cbd2, cbd3};
@@ -30,11 +30,8 @@ const SEED_BYTES: usize = KYBER_SYMBYTES;
 const KEYGEN_INPUT_BYTES: usize = SEED_BYTES + 1;
 /// Output of G: two 32-byte seeds.
 const G_OUTPUT_BYTES: usize = 2 * SEED_BYTES;
-/// The two values of eta in Table 2 and the CBD routine each one selects.
-const ETA_2: usize = 2;
-const ETA_3: usize = 3;
 /// Largest PRF output for one noise polynomial (eta = 3).
-const MAX_NOISE_BYTES: usize = prf_bytes(ETA_3);
+const MAX_NOISE_BYTES: usize = prf_bytes(Eta::Three.width());
 /// Compression width of the message in Decrypt (Algorithm 15, step 7).
 const D_MESSAGE: u32 = 1;
 
@@ -43,20 +40,19 @@ type Seed = [u8; SEED_BYTES];
 /// One noise polynomial: `SamplePolyCBD_eta(PRF_eta(seed, nonce))`, then the
 /// nonce counter `N` advances (Algorithm 13 steps 9-10, 13-14; Algorithm 14
 /// steps 10-11, 14-15, 17). `eta` is a public parameter.
-fn sample_noise(out: &mut Poly, seed: &Seed, nonce: &mut u8, eta: usize) {
+fn sample_noise(out: &mut Poly, seed: &Seed, nonce: &mut u8, eta: Eta) {
     let mut buf = Zeroizing::new([0u8; MAX_NOISE_BYTES]);
-    let len = prf_bytes(eta);
+    let len = prf_bytes(eta.width());
     shake256_prf_expand(&mut buf[..len], len, seed, *nonce);
     match eta {
-        ETA_2 => cbd2(out, &buf[..len]),
-        ETA_3 => cbd3(out, &buf[..len]),
-        _ => unreachable!("ML-KEM defines eta in {{2, 3}}"),
+        Eta::Two => cbd2(out, &buf[..len]),
+        Eta::Three => cbd3(out, &buf[..len]),
     }
     *nonce += 1;
 }
 
 /// `K` noise polynomials in a row, as in the loops of Algorithms 13 and 14.
-fn sample_noise_vec<const K: usize>(out: &mut PolyVec<K>, seed: &Seed, nonce: &mut u8, eta: usize) {
+fn sample_noise_vec<const K: usize>(out: &mut PolyVec<K>, seed: &Seed, nonce: &mut u8, eta: Eta) {
     for p in out.vec.iter_mut() {
         sample_noise(p, seed, nonce, eta);
     }
@@ -113,8 +109,8 @@ pub(crate) fn keygen_expanded<const K: usize>(
     let mut nonce = 0u8;
     let mut s = PolyVec::<K>::new();
     let mut e = PolyVec::<K>::new();
-    sample_noise_vec(&mut s, sigma, &mut nonce, ParamSet::<K>::ETA1);
-    sample_noise_vec(&mut e, sigma, &mut nonce, ParamSet::<K>::ETA1);
+    sample_noise_vec(&mut s, sigma, &mut nonce, ParamSet::<K>::NOISE1);
+    sample_noise_vec(&mut e, sigma, &mut nonce, ParamSet::<K>::NOISE1);
 
     // Steps 16-17.
     s.ntt();
@@ -159,9 +155,9 @@ pub(crate) fn encrypt<const K: usize>(
     let mut y = PolyVec::<K>::new();
     let mut e1 = PolyVec::<K>::new();
     let mut e2 = Poly::new();
-    sample_noise_vec(&mut y, r, &mut nonce, ParamSet::<K>::ETA1);
-    sample_noise_vec(&mut e1, r, &mut nonce, ParamSet::<K>::ETA2);
-    sample_noise(&mut e2, r, &mut nonce, ParamSet::<K>::ETA2);
+    sample_noise_vec(&mut y, r, &mut nonce, ParamSet::<K>::NOISE1);
+    sample_noise_vec(&mut e1, r, &mut nonce, ParamSet::<K>::NOISE2);
+    sample_noise(&mut e2, r, &mut nonce, ParamSet::<K>::NOISE2);
 
     // Step 18.
     y.ntt();

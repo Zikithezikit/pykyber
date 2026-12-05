@@ -61,11 +61,12 @@ impl TryRng for ReplayRng {
     /// Not a `KyberError`: the code under test has to map it.
     type Error = core::fmt::Error;
 
+    // The KEM only fills byte buffers.
     fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
-        unimplemented!("the KEM only fills byte buffers")
+        Err(core::fmt::Error)
     }
     fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
-        unimplemented!("the KEM only fills byte buffers")
+        Err(core::fmt::Error)
     }
     fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         let end = self.used + dest.len();
