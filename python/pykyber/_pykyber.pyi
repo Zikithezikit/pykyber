@@ -3,6 +3,8 @@
 Kept by hand; `python/tests/test_stub.py` fails when it and the module differ.
 """
 
+__version__: str
+
 # Round-3 Kyber. The unsuffixed names are Kyber-768.
 def _generate_keypair(seed: bytes | None) -> tuple[bytes, bytes]: ...
 def _encapsulate(pk: bytes) -> tuple[bytes, bytes]: ...
