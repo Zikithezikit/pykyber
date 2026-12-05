@@ -64,16 +64,18 @@ fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult
     let (ek, dk) = match seed {
         Some(seed) => {
             let (d, z) = split_seed(seed).map_err(|e| to_py_err(py, e))?;
-            kem::keygen_from_seed::<K>(d, z)
+            py.detach(|| kem::keygen_from_seed::<K>(d, z))
         }
-        None => kem::keygen::<K>().map_err(|e| to_py_err(py, e))?,
+        None => py.detach(kem::keygen::<K>).map_err(|e| to_py_err(py, e))?,
     };
     Ok((PyBytes::new(py, &ek), PyBytes::new(py, &dk)))
 }
 
 /// `(c, K)`: ciphertext first, like the legacy functions.
 fn encaps<'py, const K: usize>(py: Python<'py>, ek: &[u8]) -> PyResult<BytesPair<'py>> {
-    let (shared_secret, ciphertext) = kem::encaps::<K>(ek).map_err(|e| to_py_err(py, e))?;
+    let (shared_secret, ciphertext) = py
+        .detach(|| kem::encaps::<K>(ek))
+        .map_err(|e| to_py_err(py, e))?;
     Ok((
         PyBytes::new(py, &ciphertext),
         PyBytes::new(py, &shared_secret[..]),
@@ -85,13 +87,16 @@ fn decaps<'py, const K: usize>(
     ciphertext: &[u8],
     dk: &[u8],
 ) -> PyResult<Bound<'py, PyBytes>> {
-    let shared_secret = kem::decaps::<K>(dk, ciphertext).map_err(|e| to_py_err(py, e))?;
+    let shared_secret = py
+        .detach(|| kem::decaps::<K>(dk, ciphertext))
+        .map_err(|e| to_py_err(py, e))?;
     Ok(PyBytes::new(py, &shared_secret[..]))
 }
 
 /// Returns nothing: the secrets of the pairwise check never leave Rust.
 fn check_keypair<const K: usize>(py: Python<'_>, ek: &[u8], dk: &[u8]) -> PyResult<()> {
-    kem::check_keypair::<K>(ek, dk).map_err(|e| to_py_err(py, e))
+    py.detach(|| kem::check_keypair::<K>(ek, dk))
+        .map_err(|e| to_py_err(py, e))
 }
 
 /// The four `#[pyfunction]`s of one parameter set.
