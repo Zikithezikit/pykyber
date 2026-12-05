@@ -8,11 +8,10 @@ use pykyber::kyber::crypto_kem_enc_512;
 use pykyber::kyber::crypto_kem_keypair_1024;
 use pykyber::kyber::crypto_kem_keypair_512;
 use pykyber::kyber::params::*;
-use rand::thread_rng;
 
 #[test]
 fn test_kyber_512_keypair_sizes() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let mut pk = vec![0u8; KYBER_512_PUBLICKEYBYTES];
     let mut sk = vec![0u8; KYBER_512_SECRETKEYBYTES];
     crypto_kem_keypair_512(&mut pk, &mut sk, &mut rng, None).unwrap();
@@ -23,7 +22,7 @@ fn test_kyber_512_keypair_sizes() {
 
 #[test]
 fn test_kyber_768_keypair_sizes() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys = keypair(&mut rng).unwrap();
 
     assert_eq!(keys.public.len(), KYBER_768_PUBLICKEYBYTES);
@@ -32,7 +31,7 @@ fn test_kyber_768_keypair_sizes() {
 
 #[test]
 fn test_kyber_1024_keypair_sizes() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let mut pk = vec![0u8; KYBER_1024_PUBLICKEYBYTES];
     let mut sk = vec![0u8; KYBER_1024_SECRETKEYBYTES];
     crypto_kem_keypair_1024(&mut pk, &mut sk, &mut rng, None).unwrap();
@@ -43,7 +42,7 @@ fn test_kyber_1024_keypair_sizes() {
 
 #[test]
 fn test_kyber_512_encapsulate_decapsulate() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let mut pk = vec![0u8; KYBER_512_PUBLICKEYBYTES];
     let mut sk = vec![0u8; KYBER_512_SECRETKEYBYTES];
     crypto_kem_keypair_512(&mut pk, &mut sk, &mut rng, None).unwrap();
@@ -62,7 +61,7 @@ fn test_kyber_512_encapsulate_decapsulate() {
 
 #[test]
 fn test_kyber_768_encapsulate_decapsulate() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys = keypair(&mut rng).unwrap();
 
     let (ct, ss) = encapsulate(&keys.public, &mut rng).unwrap();
@@ -75,7 +74,7 @@ fn test_kyber_768_encapsulate_decapsulate() {
 
 #[test]
 fn test_kyber_1024_encapsulate_decapsulate() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let mut pk = vec![0u8; KYBER_1024_PUBLICKEYBYTES];
     let mut sk = vec![0u8; KYBER_1024_SECRETKEYBYTES];
     crypto_kem_keypair_1024(&mut pk, &mut sk, &mut rng, None).unwrap();
@@ -94,7 +93,7 @@ fn test_kyber_1024_encapsulate_decapsulate() {
 
 #[test]
 fn test_different_keypairs_produce_different_secrets() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys1 = keypair(&mut rng).unwrap();
     let keys2 = keypair(&mut rng).unwrap();
 
@@ -111,7 +110,7 @@ fn test_different_keypairs_produce_different_secrets() {
 
 #[test]
 fn test_wrong_key_fails() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys = keypair(&mut rng).unwrap();
     let wrong_keys = keypair(&mut rng).unwrap();
 
@@ -123,7 +122,7 @@ fn test_wrong_key_fails() {
 
 #[test]
 fn test_decapsulation_is_deterministic() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys = keypair(&mut rng).unwrap();
 
     let (ct, _) = encapsulate(&keys.public, &mut rng).unwrap();
@@ -140,48 +139,48 @@ fn test_decapsulation_is_deterministic() {
 
 #[test]
 fn test_invalid_public_key_length() {
-    let result = encapsulate(b"short", &mut thread_rng());
+    let result = encapsulate(b"short", &mut rand::rng());
     assert!(result.is_err());
 }
 
 #[test]
 fn test_invalid_ciphertext_length() {
-    let keys = keypair(&mut thread_rng()).unwrap();
+    let keys = keypair(&mut rand::rng()).unwrap();
     let result = decapsulate(b"short", &keys.secret);
     assert!(result.is_err());
 }
 
 #[test]
 fn test_invalid_secret_key_length() {
-    let keys = keypair(&mut thread_rng()).unwrap();
-    let (ct, _) = encapsulate(&keys.public, &mut thread_rng()).unwrap();
+    let keys = keypair(&mut rand::rng()).unwrap();
+    let (ct, _) = encapsulate(&keys.public, &mut rand::rng()).unwrap();
     let result = decapsulate(&ct, b"short");
     assert!(result.is_err());
 }
 
 #[test]
 fn test_empty_public_key() {
-    let result = encapsulate(&[], &mut thread_rng());
+    let result = encapsulate(&[], &mut rand::rng());
     assert!(result.is_err());
 }
 
 #[test]
 fn test_empty_ciphertext() {
-    let keys = keypair(&mut thread_rng()).unwrap();
+    let keys = keypair(&mut rand::rng()).unwrap();
     let result = decapsulate(&[], &keys.secret);
     assert!(result.is_err());
 }
 
 #[test]
 fn test_keypair_not_all_zeros() {
-    let keys = keypair(&mut thread_rng()).unwrap();
+    let keys = keypair(&mut rand::rng()).unwrap();
     assert!(keys.public.iter().any(|&x| x != 0));
     assert!(keys.secret.iter().any(|&x| x != 0));
 }
 
 #[test]
 fn test_shared_secret_not_all_zeros() {
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     let keys = keypair(&mut rng).unwrap();
     let (ct, ss) = encapsulate(&keys.public, &mut rng).unwrap();
 

@@ -14,7 +14,7 @@ use pykyber::kyber::params::{
     KYBER_512_CIPHERTEXTBYTES, KYBER_512_PUBLICKEYBYTES, KYBER_512_SECRETKEYBYTES,
     KYBER_768_CIPHERTEXTBYTES, KYBER_768_PUBLICKEYBYTES, KYBER_768_SECRETKEYBYTES, KYBER_SSBYTES,
 };
-use rand_core::{CryptoRng, RngCore};
+use rand_core::{TryCryptoRng, TryRng};
 use serde::Deserialize;
 use std::fs;
 
@@ -32,21 +32,20 @@ const PARAMETER_SETS: usize = 3;
 /// Panicking RNG: the seeded v1.0.5 paths must not consume randomness. These
 /// vectors freeze the seeded paths only; any rng use here is a bug.
 struct PanicRng;
-impl RngCore for PanicRng {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for PanicRng {
+    type Error = core::fmt::Error;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         panic!("rng consumed on a seeded path")
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         panic!("rng consumed on a seeded path")
     }
-    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        panic!("rng consumed on a seeded path")
-    }
-    fn fill_bytes(&mut self, _dest: &mut [u8]) {
+    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), Self::Error> {
         panic!("rng consumed on a seeded path")
     }
 }
-impl CryptoRng for PanicRng {}
+impl TryCryptoRng for PanicRng {}
 
 fn hex_decode(s: &str) -> Vec<u8> {
     assert_eq!(s.len() % 2, 0, "hex string must have even length");

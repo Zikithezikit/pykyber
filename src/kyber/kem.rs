@@ -6,7 +6,7 @@ use super::indcpa::{
 use super::params::*;
 use super::symmetric::{hash_sha3_256, hash_sha3_512, shake256_kdf};
 use super::verify::{cmov, verify};
-use rand_core::{CryptoRng, RngCore};
+use rand_core::TryCryptoRng;
 use zeroize::{Zeroize, Zeroizing};
 
 /// Fails with `InvalidInput` unless `actual == expected`; lengths are public.
@@ -59,7 +59,7 @@ pub fn crypto_kem_keypair<R>(
     _seed: Option<(&[u8], &[u8])>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_keypair_args(pk, sk, _seed, KYBER_PUBLICKEYBYTES, KYBER_SECRETKEYBYTES)?;
 
@@ -95,7 +95,7 @@ pub fn crypto_kem_enc<R>(
     _seed: Option<&[u8]>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_enc_args(
         ct,
@@ -184,7 +184,7 @@ pub fn crypto_kem_keypair_512<R>(
     _seed: Option<(&[u8], &[u8])>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_keypair_args(
         pk,
@@ -227,7 +227,7 @@ pub fn crypto_kem_enc_512<R>(
     _seed: Option<&[u8]>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_enc_args(
         ct,
@@ -316,7 +316,7 @@ pub fn crypto_kem_keypair_1024<R>(
     _seed: Option<(&[u8], &[u8])>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_keypair_args(
         pk,
@@ -359,7 +359,7 @@ pub fn crypto_kem_enc_1024<R>(
     _seed: Option<&[u8]>,
 ) -> Result<(), KyberError>
 where
-    R: RngCore + CryptoRng,
+    R: TryCryptoRng,
 {
     check_enc_args(
         ct,

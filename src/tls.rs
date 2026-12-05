@@ -32,8 +32,8 @@ use crate::x25519::{x25519, X25519_BASE, X25519_BYTES};
 use core::marker::PhantomData;
 use p256::NistP256;
 use p384::NistP384;
-use rand::rngs::OsRng;
-use rand_core::{CryptoRng, RngCore};
+use rand::rngs::SysRng;
+use rand_core::TryCryptoRng;
 use zeroize::Zeroizing;
 
 /// `(client share, private state)`; the private state is wiped on drop.
@@ -63,7 +63,7 @@ impl From<KyberError> for TlsError {
 }
 
 /// `len` bytes from `rng`; a failing generator is an error, never a fallback.
-fn random_bytes<R: RngCore + CryptoRng>(
+fn random_bytes<R: TryCryptoRng>(
     rng: &mut R,
     len: usize,
 ) -> Result<Zeroizing<Vec<u8>>, KyberError> {
@@ -83,7 +83,7 @@ pub(crate) trait Ecdhe {
     type Peer;
 
     /// A new private key.
-    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError>;
+    fn generate<R: TryCryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError>;
     /// The key share of `private`.
     fn share(private: &[u8]) -> Result<Vec<u8>, TlsError>;
     /// The peer's key share `share`, checked. `share` is public.
@@ -112,7 +112,7 @@ impl Ecdhe for X25519 {
     type Peer = [u8; X25519_BYTES];
 
     /// RFC 7748 section 6.1: 32 random bytes. `x25519` clamps them.
-    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError> {
+    fn generate<R: TryCryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError> {
         random_bytes(rng, X25519_BYTES)
     }
 
@@ -163,7 +163,7 @@ impl<C: NistCurve> Ecdhe for C {
     /// `C::SEED_BYTES` random bytes that is in range, as in
     /// `nistec::random_scalar`. Which candidate was taken is not hidden; it
     /// says nothing about the one returned.
-    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError> {
+    fn generate<R: TryCryptoRng>(rng: &mut R) -> Result<Zeroizing<Vec<u8>>, KyberError> {
         let candidates = random_bytes(rng, C::SEED_BYTES)?;
         for candidate in candidates.chunks_exact(C::SCALAR_BYTES) {
             if scalar::<C>(candidate)?.is_some() {
@@ -270,7 +270,7 @@ where
 
     /// The client's side of section 4.1, with the generator as a parameter
     /// so tests can make it fail.
-    fn keygen_with<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, TlsError> {
+    fn keygen_with<R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, TlsError> {
         // ML-KEM.KeyGen (FIPS 203 Algorithm 19): d and z, 32 random bytes each.
         let d = kem::random_seed(rng)?;
         let z = kem::random_seed(rng)?;
@@ -285,13 +285,13 @@ where
 
     /// A client share and its private state, from the OS generator.
     pub(crate) fn keygen() -> Result<Keypair, TlsError> {
-        Self::keygen_with(&mut OsRng)
+        Self::keygen_with(&mut SysRng)
     }
 
     /// The server's side of sections 4.2 and 4.3, with the generator as a
     /// parameter. Everything that can be checked on the client share alone
     /// is checked before any randomness is drawn.
-    fn encaps_with<R: RngCore + CryptoRng>(
+    fn encaps_with<R: TryCryptoRng>(
         client_share: &[u8],
         rng: &mut R,
     ) -> Result<Encapsulation, TlsError> {
@@ -317,7 +317,7 @@ where
 
     /// `(shared secret, server share)` for a client share.
     pub(crate) fn encaps(client_share: &[u8]) -> Result<Encapsulation, TlsError> {
-        Self::encaps_with(client_share, &mut OsRng)
+        Self::encaps_with(client_share, &mut SysRng)
     }
 
     /// The client's side of sections 4.2 and 4.3: the shared secret for a
