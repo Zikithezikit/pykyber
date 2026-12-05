@@ -101,7 +101,9 @@ pub fn derive(seed: &[u8]) -> Result<Keypair, KyberError> {
     Ok(Keypair { public, secret })
 }
 
-pub fn public(sk: &[u8]) -> PublicKey {
+/// The public key stored inside a secret key. Taking the array, not a slice,
+/// leaves no length that could make the fixed offsets below panic.
+pub fn public(sk: &SecretKey) -> PublicKey {
     let mut pk = [0u8; KYBER_INDCPA_PUBLICKEYBYTES];
     pk.copy_from_slice(
         &sk[KYBER_INDCPA_SECRETKEYBYTES..KYBER_INDCPA_SECRETKEYBYTES + KYBER_INDCPA_PUBLICKEYBYTES],
