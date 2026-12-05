@@ -61,6 +61,9 @@ __all__ = [
 
 from . import _pykyber
 
+# Compiled into the extension, so it is the version of the code that runs.
+__version__: str = _pykyber.__version__
+
 _generate_keypair = _validate_keypair(_pykyber._generate_keypair)
 _encapsulate = _validate_encapsulate(_pykyber._encapsulate, 1184, "_generate_keypair")
 _decapsulate = _validate_decapsulate(_pykyber._decapsulate, 1088, "_generate_keypair")
