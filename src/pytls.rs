@@ -50,15 +50,18 @@ macro_rules! tls_group {
         /// `(pk, sk)` from the OS generator.
         #[pyfunction]
         pub fn $keygen<'py>(py: Python<'py>) -> PyResult<BytesPair<'py>> {
-            let (pk, sk) = <$group>::keygen().map_err(|e| to_py(py, e, Given::ClientShare))?;
+            let (pk, sk) = py
+                .detach(<$group>::keygen)
+                .map_err(|e| to_py(py, e, Given::ClientShare))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, &sk[..])))
         }
 
         /// `(ct, ss)`: the server share first, like the other families.
         #[pyfunction]
         pub fn $encaps<'py>(py: Python<'py>, pk: &[u8]) -> PyResult<BytesPair<'py>> {
-            let (shared_secret, ciphertext) =
-                <$group>::encaps(pk).map_err(|e| to_py(py, e, Given::ClientShare))?;
+            let (shared_secret, ciphertext) = py
+                .detach(|| <$group>::encaps(pk))
+                .map_err(|e| to_py(py, e, Given::ClientShare))?;
             Ok((
                 PyBytes::new(py, &ciphertext),
                 PyBytes::new(py, &shared_secret[..]),
@@ -71,8 +74,9 @@ macro_rules! tls_group {
             ciphertext: &[u8],
             sk: &[u8],
         ) -> PyResult<Bound<'py, PyBytes>> {
-            let shared_secret =
-                <$group>::decaps(ciphertext, sk).map_err(|e| to_py(py, e, Given::ServerShare))?;
+            let shared_secret = py
+                .detach(|| <$group>::decaps(ciphertext, sk))
+                .map_err(|e| to_py(py, e, Given::ServerShare))?;
             Ok(PyBytes::new(py, &shared_secret[..]))
         }
 
@@ -80,7 +84,8 @@ macro_rules! tls_group {
         /// the private state `sk`.
         #[pyfunction]
         pub fn $check(py: Python<'_>, pk: &[u8], sk: &[u8]) -> PyResult<()> {
-            <$group>::check_keypair(pk, sk).map_err(|e| to_py(py, e, Given::ClientShare))
+            py.detach(|| <$group>::check_keypair(pk, sk))
+                .map_err(|e| to_py(py, e, Given::ClientShare))
         }
     };
 }

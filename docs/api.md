@@ -256,6 +256,12 @@ Subclass of `DeprecationWarning`, emitted once per process on the first use of a
 
 ---
 
+## Threads
+
+The ML-KEM, hybrid and TLS classes can be used from several threads at once. Their methods release the GIL while the key generation, encapsulation or decapsulation runs, so calls in different threads run in parallel on separate cores. No method changes the object it is called on, so one key pair can be shared by any number of threads. The deprecated Kyber classes are safe to use from threads too, but hold the GIL for the whole call.
+
+---
+
 ## Kyber (deprecated)
 
 `Kyber512`, `Kyber768` and `Kyber1024` implement round-3 CRYSTALS-Kyber, not ML-KEM. They are deprecated in favor of `ML_KEM_512`, `ML_KEM_768` and `ML_KEM_1024`, and are kept so that existing code and data keep working: their output is byte-identical to pykyber 1.0.5. Nothing has been removed or renamed.
