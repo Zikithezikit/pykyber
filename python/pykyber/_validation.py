@@ -2,13 +2,25 @@
 
 from typing import Tuple, Callable, Optional
 
-from ._error import AlgorithmMismatchError, InvalidInputError, KyberError
+from ._error import AlgorithmMismatchError, InvalidInputError, KyberError, _KyberTypeError
 from ._types import EncapsulationResult, Keypair, MlKemEncapsulationResult, MlKemKeypair
+
+
+def _wrong_type(value: object, what: str) -> _KyberTypeError:
+    return _KyberTypeError(f"Invalid {what}: expected bytes, got {type(value).__name__}.")
+
+
+def _len(value: bytes, what: str) -> int:
+    """``len(value)``, with a KyberError for a value that has no length."""
+    try:
+        return len(value)
+    except TypeError:
+        raise _wrong_type(value, what) from None
 
 
 def _validate_pk(pk: bytes, expected_size: int, method_name: str) -> None:
     """Validate public key length with a clear error message."""
-    actual_size = len(pk)
+    actual_size = _len(pk, f"public key for {method_name}")
     if actual_size != expected_size:
         raise KyberError(
             f"Invalid public key for {method_name}: expected {expected_size} bytes, got {actual_size}. "
@@ -30,10 +42,17 @@ def _validate_key_binding(
     detected. Both sides are public data, so a plain comparison is fine. A secret
     key of the wrong size is left alone: it fails its size check when it is used.
     """
-    if len(secret_key) != secret_key_size:
+    if _len(secret_key, f"secret key for {method_name}") != secret_key_size:
         return
-    embedded = bytes(secret_key[pke_secret_key_size:pke_secret_key_size + len(public_key)])
-    if bytes(public_key) != embedded:
+    try:
+        embedded = bytes(secret_key[pke_secret_key_size:pke_secret_key_size + len(public_key)])
+        given = bytes(public_key)
+    except (TypeError, ValueError):
+        # A str of the right length, or a list that does not hold byte values.
+        raise _KyberTypeError(
+            f"Invalid key pair for {method_name}: the public key and the secret key must be bytes."
+        ) from None
+    if given != embedded:
         raise KyberError(
             f"Invalid key pair for {method_name}: the public key does not match the "
             f"public key stored inside the secret key. Use the public key and the "
@@ -44,7 +63,7 @@ def _validate_key_binding(
 def _validate_seed(seed: Optional[bytes], expected_size: int = 64) -> None:
     """Validate seed length."""
     if seed is not None:
-        actual_size = len(seed)
+        actual_size = _len(seed, "seed")
         if actual_size != expected_size:
             raise KyberError(
                 f"Invalid seed size: expected {expected_size} bytes, got {actual_size}."
@@ -67,7 +86,7 @@ def _validate_encapsulate(fn: Callable[[bytes], Tuple[bytes, bytes]], expected_p
 
 def _validate_ct(ct: bytes, expected_size: int, method_name: str) -> None:
     """Validate ciphertext length with a clear error message."""
-    actual_size = len(ct)
+    actual_size = _len(ct, f"ciphertext for {method_name}")
     if actual_size != expected_size:
         raise KyberError(
             f"Invalid ciphertext for {method_name}: expected {expected_size} bytes, got {actual_size}."

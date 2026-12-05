@@ -1642,3 +1642,47 @@ class TestFromKeysBinding:
         short = cls.from_keys(pair.public_key, pair.secret_key[:-1])
         with pytest.raises(pykyber.KyberError, match="Invalid input for 'sk'"):
             short.decapsulate(pair.encapsulate().ciphertext)
+
+
+@pytest.mark.parametrize("cls", [pykyber.Kyber512, pykyber.Kyber768, pykyber.Kyber1024])
+class TestWrongTypedArguments:
+    """Issue #109: an argument without a length raised a bare TypeError."""
+
+    NOT_BYTES = [None, 12345, 1.5, object()]
+
+    @staticmethod
+    def refused(call):
+        # A KyberError, and still the TypeError these calls used to raise.
+        with pytest.raises(pykyber.KyberError, match="expected bytes, got") as caught:
+            call()
+        assert isinstance(caught.value, TypeError)
+
+    def test_encapsulate_and_decapsulate(self, cls):
+        pair = cls()
+        ciphertext = pair.encapsulate().ciphertext
+        for value in self.NOT_BYTES:
+            self.refused(lambda: cls.encapsulate(value))
+            self.refused(lambda: cls.decapsulate(value, pair.secret_key))
+            self.refused(lambda: pair.decapsulate(value))
+            with pytest.raises(pykyber.KyberError):
+                cls.decapsulate(ciphertext, value)
+
+    def test_from_keys(self, cls):
+        pair = cls()
+        for value in self.NOT_BYTES:
+            self.refused(lambda: cls.from_keys(value, pair.secret_key))
+            self.refused(lambda: cls.from_keys(pair.public_key, value))
+
+    def test_from_keys_with_text_of_the_right_length(self, cls):
+        pair = cls()
+        for call in (
+            lambda: cls.from_keys("x" * cls.PUBLIC_KEY_SIZE, pair.secret_key),
+            lambda: cls.from_keys(pair.public_key, "x" * cls.SECRET_KEY_SIZE),
+        ):
+            with pytest.raises(pykyber.KyberError, match="must be bytes") as caught:
+                call()
+            assert isinstance(caught.value, TypeError)
+
+    def test_seed(self, cls):
+        for value in self.NOT_BYTES[1:]:  # None means "no seed"
+            self.refused(lambda: cls(value))

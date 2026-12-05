@@ -6,6 +6,14 @@ class KyberError(Exception):
     pass
 
 
+class _KyberTypeError(KyberError, TypeError):
+    """A Kyber class was given an argument that is not bytes.
+
+    Private, and a TypeError as well: that is what these calls raised before
+    they raised a KyberError, so code that catches TypeError keeps working.
+    """
+
+
 # The classes below are what the Rust bindings raise for ML-KEM; the Rust side
 # looks them up by name in this module (src/pymlkem.rs, `error_class`).
 
