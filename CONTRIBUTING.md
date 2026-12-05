@@ -36,7 +36,7 @@ make benchmark                  # performance-tests/benchmark.py
 These commands are the gate for every PR:
 
 ```bash
-scripts/check.sh   # fmt, clippy -D warnings, cargo test, maturin develop, pytest
+scripts/check.sh   # fmt, clippy -D warnings, cargo test, mypy, maturin develop, pytest
 ```
 
 CI runs the same checks on Linux, macOS and Windows.

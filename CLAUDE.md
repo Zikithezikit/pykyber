@@ -23,7 +23,7 @@ cargo test <name>               # single Rust test by name
 cargo clippy --all-targets -- -D warnings   # clean since #25; keep it that way
 
 pytest python/tests             # Python tests; `pip install -r requirements-dev.txt` for pytest + maturin
-scripts/check.sh                # the full gate: fmt, clippy -D warnings, cargo test, maturin develop, pytest
+scripts/check.sh                # the full gate: fmt, clippy -D warnings, cargo test, mypy, maturin develop, pytest
 pytest python/tests/test_kyber.py::test_kyber768_new_api
 ```
 

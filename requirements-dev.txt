@@ -1,5 +1,7 @@
 # Development and CI tooling only. The extension has no runtime dependencies.
 maturin>=1.12,<2.0
 pytest>=9.2.0,<10
+# Checks the annotations of python/pykyber (scripts/check.sh).
+mypy>=2.4,<3
 # OpenSSL's P-256 and P-384, to compare the hybrid KEMs with (tests only).
 cryptography>=50.0.2
