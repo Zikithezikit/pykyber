@@ -11,6 +11,7 @@ from ._error import (
     InvalidEncapsulationKeyError,
     InvalidInputError,
     KeyPairMismatchError,
+    KyberError,
     RandomnessError,
 )
 from ._deprecation import KyberDeprecationWarning
@@ -25,15 +26,8 @@ from ._types import (
     TlsEncapsulationResult,
     TlsKeypair,
 )
-from ._kyber import (
-    Kyber768,
-    Kyber512,
-    Kyber1024,
-    KyberError,
-    _validate_encapsulate,
-    _validate_decapsulate,
-    _validate_keypair,
-)
+from ._kyber import Kyber768, Kyber512, Kyber1024
+from ._validation import _validate_encapsulate, _validate_decapsulate, _validate_keypair
 
 __all__ = [
     "Kyber512",

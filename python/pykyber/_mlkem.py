@@ -49,12 +49,12 @@ class _MlKem:
     _keypair_type = MlKemKeypair
     _result_type = MlKemEncapsulationResult
     # The private Rust functions, set per parameter set.
-    _keygen: staticmethod
-    _encaps: staticmethod
-    _decaps: staticmethod
-    _check_keypair: staticmethod
+    _keygen: "staticmethod[..., tuple[bytes, bytes]]"  # (seed) for the KEMs, () for the TLS groups
+    _encaps: "staticmethod[[bytes], tuple[bytes, bytes]]"
+    _decaps: "staticmethod[[bytes, bytes], bytes]"
+    _check_keypair: "staticmethod[[bytes, bytes], None]"
 
-    def __new__(cls, seed: Optional[bytes] = None) -> MlKemKeypair:
+    def __new__(cls, seed: Optional[bytes] = None) -> MlKemKeypair:  # type: ignore[misc]
         """Generate a new key pair, optionally from a 64-byte seed ``d || z``.
 
         The seed is secret: it determines the secret key. The keypair has a
