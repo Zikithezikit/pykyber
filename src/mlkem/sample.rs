@@ -38,6 +38,11 @@ pub(crate) fn sample_ntt(b: &[u8; INPUT_BYTES]) -> Poly {
     xof_squeeze_blocks(&mut buf, NBLOCKS, &mut state);
     let mut buflen = NBLOCKS * XOF_BLOCKBYTES;
     let mut ctr = rej_uniform(&mut out.coeffs, KYBER_N, &buf, buflen);
+    // No iteration limit, on purpose: FIPS 203 Appendix B says implementations
+    // should not bound this loop, since a wrong limit breaks interoperability.
+    // `rho` may come from the peer, but it cannot steer the SHAKE128 stream:
+    // needing more than 280 iterations (five blocks) has probability 2^-261
+    // (Table 4).
     while ctr < KYBER_N {
         // Carry the unread tail (buflen % PAIR_BYTES bytes) in front of the next block
         // so no stream byte is skipped.
