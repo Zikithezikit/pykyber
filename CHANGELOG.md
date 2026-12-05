@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Packaging: the sdist no longer contains `.github/`, `AGENTS.md` and `CLAUDE.md`, files that are about working in the repository and not about building the package. Everything else in it is unchanged, and the wheels are not affected.
 - Dependency: `zeroize`, the crate that wipes secrets from memory, moves from 1.8.2 to 1.9.2 in `Cargo.lock`, so the wheels are built with it. The requirement in `Cargo.toml` (`1.7`) is unchanged. The wipes pykyber relies on were read in the new source and checked in release assembly (x86_64, aarch64).
 
 ## v3.2.0

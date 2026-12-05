@@ -47,3 +47,5 @@ Issues = "https://github.com/Zikithezikit/pykyber/issues"
 [tool.maturin]
 python-source = "python"
 module-name = "pykyber._pykyber"
+# Repository housekeeping that nobody building from the sdist needs.
+exclude = [".github/**/*", "AGENTS.md", "CLAUDE.md"]
