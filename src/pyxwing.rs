@@ -19,11 +19,13 @@ pub fn _ml_kem_768_x25519_keygen<'py>(
 ) -> PyResult<BytesPair<'py>> {
     match seed {
         Some(seed) => {
-            let pk = xwing::public_key(seed).map_err(|e| to_py_err(py, e))?;
+            let pk = py
+                .detach(|| xwing::public_key(seed))
+                .map_err(|e| to_py_err(py, e))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, seed)))
         }
         None => {
-            let (pk, sk) = xwing::keygen().map_err(|e| to_py_err(py, e))?;
+            let (pk, sk) = py.detach(xwing::keygen).map_err(|e| to_py_err(py, e))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, &sk[..])))
         }
     }
@@ -32,7 +34,9 @@ pub fn _ml_kem_768_x25519_keygen<'py>(
 /// `(ct, ss)`: ciphertext first, like the other families.
 #[pyfunction]
 pub fn _ml_kem_768_x25519_encaps<'py>(py: Python<'py>, pk: &[u8]) -> PyResult<BytesPair<'py>> {
-    let (shared_secret, ciphertext) = xwing::encaps(pk).map_err(|e| to_py_err(py, e))?;
+    let (shared_secret, ciphertext) = py
+        .detach(|| xwing::encaps(pk))
+        .map_err(|e| to_py_err(py, e))?;
     Ok((
         PyBytes::new(py, &ciphertext),
         PyBytes::new(py, &shared_secret[..]),
@@ -45,12 +49,15 @@ pub fn _ml_kem_768_x25519_decaps<'py>(
     ciphertext: &[u8],
     sk: &[u8],
 ) -> PyResult<Bound<'py, PyBytes>> {
-    let shared_secret = xwing::decaps(ciphertext, sk).map_err(|e| to_py_err(py, e))?;
+    let shared_secret = py
+        .detach(|| xwing::decaps(ciphertext, sk))
+        .map_err(|e| to_py_err(py, e))?;
     Ok(PyBytes::new(py, &shared_secret[..]))
 }
 
 /// Raises `KeyPairMismatchError` unless `pk` is the public key of the seed `sk`.
 #[pyfunction]
 pub fn _ml_kem_768_x25519_check_keypair(py: Python<'_>, pk: &[u8], sk: &[u8]) -> PyResult<()> {
-    xwing::check_keypair(pk, sk).map_err(|e| to_py_err(py, e))
+    py.detach(|| xwing::check_keypair(pk, sk))
+        .map_err(|e| to_py_err(py, e))
 }
