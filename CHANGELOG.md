@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added (#112): wheels for free-threaded Python 3.14 (`cp314t`) on Linux (glibc and musl), macOS and Windows, beside the abi3 wheels. `pip install pykyber` on `python3.14t` built from the sdist before. The extension does not switch the GIL back on, and the test suite runs on 3.14t in CI. There is no wheel for 3.13t: PyO3 0.30 does not support it.
 - Dependency: `zeroize`, the crate that wipes secrets from memory, moves from 1.8.2 to 1.9.2 in `Cargo.lock`, so the wheels are built with it. The requirement in `Cargo.toml` (`1.7`) is unchanged. The wipes pykyber relies on were read in the new source and checked in release assembly (x86_64, aarch64).
 
 ## v3.2.0
