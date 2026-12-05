@@ -126,7 +126,7 @@ def _vectors():
             yield pytest.param(case, fields, id="%s-%d" % (case.kem.__name__, number))
 
 
-@pytest.mark.parametrize("case,vector", _vectors())
+@pytest.mark.parametrize("case,vector", list(_vectors()))
 def test_draft_vectors(case, vector):
     seed, public_key = vector["seed"], vector["encapsulation_key"]
     ciphertext, shared_secret = vector["ciphertext"], vector["shared_secret"]
@@ -390,7 +390,7 @@ def _other_families():
             yield pytest.param(case, other, id="%s-%s" % (case.kem.__name__, other.__name__))
 
 
-@pytest.mark.parametrize("case,other", _other_families())
+@pytest.mark.parametrize("case,other", list(_other_families()))
 def test_objects_of_other_families_are_refused_both_ways(case, other):
     kem = case.kem
     hybrid_key = kem()
