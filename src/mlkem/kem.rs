@@ -26,8 +26,8 @@ use super::params::ParamSet;
 use crate::kyber::error::KyberError;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};
 use crate::kyber::symmetric::{hash_sha3_256, hash_sha3_512, shake256_kdf};
-use rand::rngs::OsRng;
-use rand_core::{CryptoRng, RngCore};
+use rand::rngs::SysRng;
+use rand_core::TryCryptoRng;
 use zeroize::Zeroizing;
 
 /// The seeds d and z and the randomness m are 32 bytes (FIPS 203 Table 1).
@@ -125,9 +125,7 @@ fn decaps_internal<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret, 
 
 /// A 32-byte seed (d, z or m) from `rng`; a failing generator is an error, never
 /// a fallback (Algorithm 19 steps 3-5, Algorithm 20 steps 2-4).
-pub(crate) fn random_seed<R: RngCore + CryptoRng>(
-    rng: &mut R,
-) -> Result<Zeroizing<Seed>, KyberError> {
+pub(crate) fn random_seed<R: TryCryptoRng>(rng: &mut R) -> Result<Zeroizing<Seed>, KyberError> {
     let mut seed = Zeroizing::new([0u8; SEED_BYTES]);
     rng.try_fill_bytes(&mut seed[..])
         .map_err(|_| KyberError::RandomBytesGeneration)?;
@@ -135,7 +133,7 @@ pub(crate) fn random_seed<R: RngCore + CryptoRng>(
 }
 
 /// Algorithm 19 with the generator as a parameter, so tests can make it fail.
-fn keygen_with<const K: usize, R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
+fn keygen_with<const K: usize, R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
     // Steps 1-2: d and z, 32 random bytes each.
     let d = random_seed(rng)?;
     let z = random_seed(rng)?;
@@ -145,7 +143,7 @@ fn keygen_with<const K: usize, R: RngCore + CryptoRng>(rng: &mut R) -> Result<Ke
 
 /// Algorithm 20 with the generator as a parameter. The key is checked before
 /// any randomness is drawn.
-pub(crate) fn encaps_with<const K: usize, R: RngCore + CryptoRng>(
+pub(crate) fn encaps_with<const K: usize, R: TryCryptoRng>(
     ek: &[u8],
     rng: &mut R,
 ) -> Result<(SharedSecret, Vec<u8>), KyberError> {
@@ -158,7 +156,7 @@ pub(crate) fn encaps_with<const K: usize, R: RngCore + CryptoRng>(
 
 /// ML-KEM.KeyGen (Algorithm 19), with `d` and `z` from the OS generator.
 pub(crate) fn keygen<const K: usize>() -> Result<Keypair, KyberError> {
-    keygen_with::<K, _>(&mut OsRng)
+    keygen_with::<K, _>(&mut SysRng)
 }
 
 /// ML-KEM.KeyGen_internal from a stored seed `(d, z)` (section 3.3 allows
@@ -170,7 +168,7 @@ pub(crate) fn keygen_from_seed<const K: usize>(d: &Seed, z: &Seed) -> Keypair {
 /// ML-KEM.Encaps (Algorithm 20): checks `ek` (section 7.2), draws `m` from the
 /// OS generator and returns `(K, c)`.
 pub(crate) fn encaps<const K: usize>(ek: &[u8]) -> Result<(SharedSecret, Vec<u8>), KyberError> {
-    encaps_with::<K, _>(ek, &mut OsRng)
+    encaps_with::<K, _>(ek, &mut SysRng)
 }
 
 /// ML-KEM.Decaps (Algorithm 21): checks `c` and `dk` (section 7.3), then runs
@@ -186,7 +184,7 @@ pub(crate) fn decaps<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret
 /// section 7.2 on `ek`, section 7.3 on `dk`, `ek` equal to the copy inside `dk`,
 /// then pairwise consistency, which is the only one that reads `dk_PKE`.
 /// `z` cannot be checked without the seed.
-fn check_keypair_with<const K: usize, R: RngCore + CryptoRng>(
+fn check_keypair_with<const K: usize, R: TryCryptoRng>(
     ek: &[u8],
     dk: &[u8],
     rng: &mut R,
@@ -208,7 +206,7 @@ fn check_keypair_with<const K: usize, R: RngCore + CryptoRng>(
 
 /// `check_keypair_with` and the OS random generator.
 pub(crate) fn check_keypair<const K: usize>(ek: &[u8], dk: &[u8]) -> Result<(), KyberError> {
-    check_keypair_with::<K, _>(ek, dk, &mut OsRng)
+    check_keypair_with::<K, _>(ek, dk, &mut SysRng)
 }
 
 /// Algorithms 16 to 18 for vector tests. Not for applications (section 3.3).
@@ -241,7 +239,7 @@ mod tests {
     use crate::kyber::fips202::{sha3_256, sha3_512, shake256};
     use crate::kyber::params::KYBER_Q;
     use crate::mlkem::params::{MlKem1024, MlKem512, MlKem768};
-    use core::num::NonZeroU32;
+    use rand_core::TryRng;
 
     /// Round trips per parameter set.
     const ROUNDS: usize = 4;
@@ -262,28 +260,26 @@ mod tests {
             FailingRng { ok_calls, calls: 0 }
         }
     }
-    impl RngCore for FailingRng {
-        fn next_u32(&mut self) -> u32 {
-            0
+    impl TryRng for FailingRng {
+        /// Not a `KyberError`: the code under test has to map it.
+        type Error = core::fmt::Error;
+
+        fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+            Ok(0)
         }
-        fn next_u64(&mut self) -> u64 {
-            0
+        fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+            Ok(0)
         }
-        fn fill_bytes(&mut self, dest: &mut [u8]) {
-            dest.fill(0);
-        }
-        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
             self.calls += 1;
             if self.calls > self.ok_calls {
-                return Err(NonZeroU32::new(rand_core::Error::CUSTOM_START)
-                    .unwrap()
-                    .into());
+                return Err(core::fmt::Error);
             }
             dest.fill(0xa5);
             Ok(())
         }
     }
-    impl CryptoRng for FailingRng {}
+    impl TryCryptoRng for FailingRng {}
 
     fn h(input: &[u8]) -> [u8; HASH_BYTES] {
         let mut out = [0u8; HASH_BYTES];
@@ -374,7 +370,7 @@ mod tests {
     fn keypair_check<const K: usize>() {
         let (ek, dk) = keygen::<K>().unwrap();
         let (other_ek, other_dk) = keygen::<K>().unwrap();
-        let check = |ek: &[u8], dk: &[u8]| check_keypair_with::<K, _>(ek, dk, &mut OsRng);
+        let check = |ek: &[u8], dk: &[u8]| check_keypair_with::<K, _>(ek, dk, &mut SysRng);
         let mismatch = Err(KyberError::KeyPairMismatch);
         assert_eq!(check(&ek, &dk), Ok(()));
         assert_eq!(check(&other_ek, &other_dk), Ok(()));

@@ -32,4 +32,4 @@ pub use polyvec::{
     polyvec_ntt_1024, polyvec_ntt_512, polyvec_reduce, polyvec_reduce_1024, polyvec_reduce_512,
     polyvec_tobytes, polyvec_tobytes_1024, polyvec_tobytes_512, Polyvec, Polyvec1024, Polyvec512,
 };
-pub use rand_core::{CryptoRng, RngCore};
+pub use rand_core::{TryCryptoRng, TryRng};

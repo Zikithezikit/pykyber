@@ -7,7 +7,7 @@ use super::polyvec::*;
 use super::symmetric::{
     hash_sha3_512, xof_absorb_bytes, xof_squeeze_blocks, XofState, XOF_BLOCKBYTES,
 };
-use rand_core::{CryptoRng, RngCore};
+use rand_core::TryCryptoRng;
 use zeroize::{Zeroize, Zeroizing};
 
 fn pack_pk(r: &mut [u8], pk: &mut Polyvec, seed: &[u8]) {
@@ -109,7 +109,7 @@ pub fn indcpa_keypair<R>(
     _rng: &mut R,
 ) -> Result<(), KyberError>
 where
-    R: CryptoRng + RngCore,
+    R: TryCryptoRng,
 {
     let mut a: [Polyvec; KYBER_K] = core::array::from_fn(|_| Polyvec::new());
     let (mut e, mut pkpv, mut skpv) = (Polyvec::new(), Polyvec::new(), Polyvec::new());
@@ -291,7 +291,7 @@ pub fn indcpa_keypair_512<R>(
     _rng: &mut R,
 ) -> Result<(), KyberError>
 where
-    R: CryptoRng + RngCore,
+    R: TryCryptoRng,
 {
     const K: usize = KYBER_512_K;
     let mut a: [Polyvec512; K] = core::array::from_fn(|_| Polyvec512::new());
@@ -476,7 +476,7 @@ pub fn indcpa_keypair_1024<R>(
     _rng: &mut R,
 ) -> Result<(), KyberError>
 where
-    R: CryptoRng + RngCore,
+    R: TryCryptoRng,
 {
     const K: usize = KYBER_1024_K;
     let mut a: [Polyvec1024; K] = core::array::from_fn(|_| Polyvec1024::new());

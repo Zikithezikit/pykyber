@@ -30,8 +30,8 @@ use crate::mlkem::check::check_len;
 use crate::mlkem::kem::{self, SharedSecret};
 use crate::mlkem::params::MlKem768;
 use crate::x25519::{x25519, X25519_BASE, X25519_BYTES};
-use rand::rngs::OsRng;
-use rand_core::{CryptoRng, RngCore};
+use rand::rngs::SysRng;
+use rand_core::TryCryptoRng;
 use zeroize::Zeroizing;
 
 /// The ML-KEM parameter set of X-Wing (section 4).
@@ -133,7 +133,7 @@ fn encode_pk(expanded: &ExpandedKey) -> Vec<u8> {
 
 /// GenerateKeyPair (section 5.2) with the generator as a parameter, so tests
 /// can make it fail.
-fn keygen_with<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
+fn keygen_with<R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
     // sk = random(32)
     let sk = kem::random_seed(rng)?;
     let pk = encode_pk(&expand(&sk));
@@ -142,7 +142,7 @@ fn keygen_with<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, KyberErro
 
 /// GenerateKeyPair (section 5.2), with the seed from the OS generator.
 pub(crate) fn keygen() -> Result<Keypair, KyberError> {
-    keygen_with(&mut OsRng)
+    keygen_with(&mut SysRng)
 }
 
 /// GenerateKeyPairDerand (section 5.2.1): the encapsulation key of the seed
@@ -157,7 +157,7 @@ pub(crate) fn public_key(sk: &[u8]) -> Result<Vec<u8>, KyberError> {
 /// drawn, and `m` is the first half and `ek_X` the second half of what the
 /// generator yields, which is the `eseed` layout of EncapsulateDerand
 /// (section 5.4.1). The draft's vectors therefore run through this function.
-fn encaps_with<R: RngCore + CryptoRng>(
+fn encaps_with<R: TryCryptoRng>(
     pk: &[u8],
     rng: &mut R,
 ) -> Result<(SharedSecret, Vec<u8>), KyberError> {
@@ -184,7 +184,7 @@ fn encaps_with<R: RngCore + CryptoRng>(
 
 /// Encapsulate (section 5.4): `(ss, ct)` for the encapsulation key `pk`.
 pub(crate) fn encaps(pk: &[u8]) -> Result<(SharedSecret, Vec<u8>), KyberError> {
-    encaps_with(pk, &mut OsRng)
+    encaps_with(pk, &mut SysRng)
 }
 
 /// Decapsulate (section 5.5). Both lengths are checked before the seed is

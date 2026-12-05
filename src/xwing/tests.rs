@@ -5,8 +5,8 @@
 use super::*;
 use rand::rngs::StdRng;
 use rand::SeedableRng;
+use rand_core::{Rng, TryRng};
 use serde_json::Value;
-use std::num::NonZeroU32;
 use x_wing::{Decapsulate, Decapsulator, KeyExport};
 
 /// `spec/test-vectors.json` of the draft's repository at the commit tagged
@@ -57,29 +57,27 @@ impl ReplayRng {
     }
 }
 
-impl RngCore for ReplayRng {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for ReplayRng {
+    /// Not a `KyberError`: the code under test has to map it.
+    type Error = core::fmt::Error;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         unimplemented!("the KEM only fills byte buffers")
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         unimplemented!("the KEM only fills byte buffers")
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        self.try_fill_bytes(dest).unwrap()
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         let end = self.used + dest.len();
         if end > self.bytes.len() {
-            return Err(NonZeroU32::new(rand_core::Error::CUSTOM_START)
-                .unwrap()
-                .into());
+            return Err(core::fmt::Error);
         }
         dest.copy_from_slice(&self.bytes[self.used..end]);
         self.used = end;
         Ok(())
     }
 }
-impl CryptoRng for ReplayRng {}
+impl TryCryptoRng for ReplayRng {}
 
 fn random<const N: usize>(rng: &mut StdRng) -> [u8; N] {
     let mut out = [0u8; N];

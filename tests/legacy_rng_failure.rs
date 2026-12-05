@@ -9,7 +9,7 @@ use pykyber::kyber::{
     crypto_kem_enc, crypto_kem_enc_1024, crypto_kem_enc_512, crypto_kem_keypair,
     crypto_kem_keypair_1024, crypto_kem_keypair_512, keypair,
 };
-use rand_core::{CryptoRng, Error, RngCore};
+use rand_core::{TryCryptoRng, TryRng};
 
 /// Byte every successful fill writes.
 const FILL: u8 = 0x42;
@@ -21,19 +21,20 @@ struct FailingRng {
     ok_calls: usize,
 }
 
-impl RngCore for FailingRng {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for FailingRng {
+    /// Not a `KyberError`: the code under test has to map it.
+    type Error = core::fmt::Error;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         panic!("the legacy code must use try_fill_bytes");
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         panic!("the legacy code must use try_fill_bytes");
     }
-    fn fill_bytes(&mut self, _dest: &mut [u8]) {
-        panic!("the legacy code must use try_fill_bytes");
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         if self.ok_calls == 0 {
-            return Err(Error::new("simulated failure of the OS generator"));
+            // Simulated failure of the OS generator.
+            return Err(core::fmt::Error);
         }
         self.ok_calls -= 1;
         dest.fill(FILL);
@@ -41,7 +42,7 @@ impl RngCore for FailingRng {
     }
 }
 
-impl CryptoRng for FailingRng {}
+impl TryCryptoRng for FailingRng {}
 
 fn assert_randomness_error<T: std::fmt::Debug>(result: Result<T, KyberError>) {
     assert_eq!(result.unwrap_err(), KyberError::RandomBytesGeneration);

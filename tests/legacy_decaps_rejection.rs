@@ -10,27 +10,26 @@ use pykyber::kyber::{
     crypto_kem_dec, crypto_kem_dec_1024, crypto_kem_dec_512, crypto_kem_enc, crypto_kem_enc_1024,
     crypto_kem_enc_512, crypto_kem_keypair, crypto_kem_keypair_1024, crypto_kem_keypair_512,
 };
-use rand_core::{CryptoRng, Error, RngCore};
+use rand_core::{TryCryptoRng, TryRng};
 
 /// Seeded paths never draw randomness; this generator must not be asked to.
 struct NoRandomness;
 
-impl RngCore for NoRandomness {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for NoRandomness {
+    type Error = core::fmt::Error;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         unreachable!()
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         unreachable!()
     }
-    fn fill_bytes(&mut self, _dest: &mut [u8]) {
-        unreachable!()
-    }
-    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), Error> {
+    fn try_fill_bytes(&mut self, _dest: &mut [u8]) -> Result<(), Self::Error> {
         unreachable!()
     }
 }
 
-impl CryptoRng for NoRandomness {}
+impl TryCryptoRng for NoRandomness {}
 
 /// Fixed seeds `d`, `z` and `m` (arbitrary test data).
 const D_SEED: [u8; KYBER_SYMBYTES] = [0x11; KYBER_SYMBYTES];

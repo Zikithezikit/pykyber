@@ -37,8 +37,8 @@ use crate::nistec::{
 use core::marker::PhantomData;
 use p256::NistP256;
 use p384::NistP384;
-use rand::rngs::OsRng;
-use rand_core::{CryptoRng, RngCore};
+use rand::rngs::SysRng;
+use rand_core::TryCryptoRng;
 use zeroize::Zeroizing;
 
 /// Decapsulation key: a seed (concrete 4.1 and 4.3, "Ndk: 32").
@@ -181,7 +181,7 @@ where
 
     /// GenerateKeyPair (framework 5.2) with the generator as a parameter, so
     /// tests can make it fail.
-    fn keygen_with<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keypair, HybridError> {
+    fn keygen_with<R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, HybridError> {
         // seed = random(Nseed)
         let sk = kem::random_seed(rng)?;
         // A seed that RandomScalar cannot use (chance below 2^-128) is
@@ -194,7 +194,7 @@ where
 
     /// GenerateKeyPair (framework 5.2), with the seed from the OS generator.
     pub(crate) fn keygen() -> Result<Keypair, HybridError> {
-        Self::keygen_with(&mut OsRng)
+        Self::keygen_with(&mut SysRng)
     }
 
     /// DecapsToEncaps (framework 5.2): the encapsulation key of the seed
@@ -210,7 +210,7 @@ where
     /// yields the ML-KEM `m` first and the seed of the ephemeral scalar
     /// second, which is the `randomness` layout of EncapsDerand (framework
     /// appendix A). The draft's vectors therefore run through this function.
-    fn encaps_with<R: RngCore + CryptoRng>(
+    fn encaps_with<R: TryCryptoRng>(
         pk: &[u8],
         rng: &mut R,
     ) -> Result<(SharedSecret, Vec<u8>), HybridError> {
@@ -241,7 +241,7 @@ where
 
     /// Encaps (framework 5.5): `(ss, ct)` for the encapsulation key `pk`.
     pub(crate) fn encaps(pk: &[u8]) -> Result<(SharedSecret, Vec<u8>), HybridError> {
-        Self::encaps_with(pk, &mut OsRng)
+        Self::encaps_with(pk, &mut SysRng)
     }
 
     /// Decaps (framework 5.5). Both lengths and the curve point of the
