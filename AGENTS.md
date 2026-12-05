@@ -25,7 +25,7 @@ These apply to any value derived from a secret key, seed, `m`, `r`, noise, a dec
 - Zeroize every secret intermediate before the function returns (`zeroize::Zeroizing`, or `.zeroize()` on every exit path). FIPS 203 §3.3 requires it, and the decaps reject flag must never be returned or stored.
 - Validate inputs (lengths, the §7.2 modulus check, the §7.3 hash check) **before** any secret-dependent work, and return typed errors.
 - Randomness for keys and encapsulation comes from the OS RNG; propagate failure as an error and never fall back to a weaker source.
-- No `unsafe`. No `unwrap`/`expect`/`panic!`/indexing that can panic on attacker-controlled input outside tests. Panics must not cross the PyO3 boundary.
+- No `unsafe`. No `unwrap`/`expect`/`panic!`/indexing that can panic on attacker-controlled input outside tests. Panics must not cross the PyO3 boundary. The lints at the top of `src/lib.rs` (settings in `clippy.toml`) check this and the 60-line function limit; fix the code rather than adding an `allow`.
 - No floating point anywhere in crypto code (FIPS 203 §3.3).
 - `*_internal` functions that take caller-chosen randomness are test-only: `pub(crate)`, exposed only under `cfg(any(test, feature = "acvp"))`.
 
