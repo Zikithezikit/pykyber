@@ -209,7 +209,10 @@ def _libcrypto_candidates():
     aborts the process when it is loaded."""
     import _ssl  # the OpenSSL this Python itself is linked with
 
-    yield _ssl.__file__
+    # Some builds (python-build-standalone) compile _ssl into the interpreter:
+    # there is no file to load then, and the next candidates are tried.
+    if getattr(_ssl, "__file__", None):
+        yield _ssl.__file__
     if sys.platform.startswith("linux"):
         yield "libcrypto.so.3"
     elif sys.platform == "darwin":
