@@ -252,14 +252,17 @@ where
             (ml_kem, ecdhe)
         };
         let mut joined = Vec::with_capacity(first.len() + second.len());
+        let capacity = joined.capacity();
         joined.extend_from_slice(first);
         joined.extend_from_slice(second);
+        debug_assert_eq!(joined.capacity(), capacity);
         joined
     }
 
     /// `(ML-KEM part, ECDHE part)` of `joined`, whose length the caller has
     /// checked and whose ML-KEM part has `ml_kem_len` bytes.
     fn split(joined: &[u8], ml_kem_len: usize) -> (&[u8], &[u8]) {
+        debug_assert!(ml_kem_len <= joined.len());
         if Self::ECDHE_FIRST {
             let (ecdhe, ml_kem) = joined.split_at(joined.len() - ml_kem_len);
             (ml_kem, ecdhe)
