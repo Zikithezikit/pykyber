@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs (#115): the performance table in the README has all nine classes, the three TLS groups included, and every number in it comes from one run of `performance-tests/benchmark.py` on 3.2.0. The script now times the hybrid and TLS classes too.
 - Changed (#111): the ML-KEM, hybrid and TLS classes release the GIL while a key generation, encapsulation or decapsulation runs, so calls in different threads run in parallel. On a four-core machine, ML-KEM-768 decapsulation went from about 14 000 calls per second on any number of threads to about 51 000 on four threads. One thread is as fast as before, and no output changes. The deprecated Kyber classes are unchanged.
 - Fixed (#109): `Kyber512`, `Kyber768` and `Kyber1024` raised a bare `TypeError` for an argument that has no length (`None`, a number), and `from_keys` did for text of the right length. They now raise a `KyberError`, like every other refusal. The error is still a `TypeError` as well, so code that catches that keeps working. No output changes.
 - Added (#108): `pykyber.__version__`, the version of the package as a string. It is compiled into the extension, so it is the version of the code that runs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time ML-KEM and the legacy Kyber classes, then draw the charts in the README.
+"""Time every pykyber class, then draw the charts in the README.
 
 Run it against a release build, because a debug build is many times slower:
 
@@ -60,6 +60,15 @@ OPERATION_LABELS = {
     "decapsulate": "Decapsulation",
 }
 FAMILIES = {"ML-KEM": "ML_KEM_{}", "Kyber": "Kyber{}"}
+# The hybrid KEMs and the TLS 1.3 groups: timed and listed in the table, not in the charts.
+OTHER_CLASSES = (
+    "ML_KEM_768_X25519",
+    "ML_KEM_768_P256",
+    "ML_KEM_1024_P384",
+    "TLS_X25519_ML_KEM_768",
+    "TLS_P256_ML_KEM_768",
+    "TLS_P384_ML_KEM_1024",
+)
 
 NS_PER_MS = 1_000_000
 MS_PER_S = 1_000
@@ -166,12 +175,11 @@ def run():
     results = {}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # the Kyber classes warn once per process
-        for pattern in FAMILIES.values():
-            for level in LEVELS:
-                name = pattern.format(level)
-                print(f"timing {name} ...", flush=True)
-                rounds = bench_class(getattr(pykyber, name))
-                results[name] = summarize(rounds)
+        names = [pattern.format(level) for pattern in FAMILIES.values() for level in LEVELS]
+        for name in (*names, *OTHER_CLASSES):
+            print(f"timing {name} ...", flush=True)
+            rounds = bench_class(getattr(pykyber, name))
+            results[name] = summarize(rounds)
     return results
 
 
@@ -290,15 +298,13 @@ def markdown_table(results):
         "| Class | Key generation | Encapsulation | Decapsulation |",
         "|-------|----------------|---------------|---------------|",
     ]
-    for family, pattern in FAMILIES.items():
-        for level in LEVELS:
-            name = pattern.format(level)
-            cells = []
-            for op in OPERATIONS:
-                ms = results[name][op]["median_ms"]
-                cells.append(f"{ms:.3f} ms ({MS_PER_S / ms:,.0f}/s)")
-            label = f"`ML_KEM_{level}`" if family == "ML-KEM" else f"`Kyber{level}`"
-            lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    names = [pattern.format(level) for pattern in FAMILIES.values() for level in LEVELS]
+    for name in (*names, *OTHER_CLASSES):
+        cells = []
+        for op in OPERATIONS:
+            ms = results[name][op]["median_ms"]
+            cells.append(f"{ms:.3f} ms ({MS_PER_S / ms:,.0f}/s)")
+        lines.append(f"| `{name}` | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
