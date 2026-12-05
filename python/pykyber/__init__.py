@@ -17,6 +17,14 @@ from ._deprecation import KyberDeprecationWarning
 from ._mlkem import ML_KEM_512, ML_KEM_768, ML_KEM_1024
 from ._hybrid import ML_KEM_768_P256, ML_KEM_768_X25519, ML_KEM_1024_P384
 from ._tls import TLS_P256_ML_KEM_768, TLS_P384_ML_KEM_1024, TLS_X25519_ML_KEM_768
+from ._types import (
+    HybridEncapsulationResult,
+    HybridKeypair,
+    MlKemEncapsulationResult,
+    MlKemKeypair,
+    TlsEncapsulationResult,
+    TlsKeypair,
+)
 from ._kyber import (
     Kyber768,
     Kyber512,
@@ -40,6 +48,12 @@ __all__ = [
     "TLS_X25519_ML_KEM_768",
     "TLS_P256_ML_KEM_768",
     "TLS_P384_ML_KEM_1024",
+    "MlKemKeypair",
+    "MlKemEncapsulationResult",
+    "HybridKeypair",
+    "HybridEncapsulationResult",
+    "TlsKeypair",
+    "TlsEncapsulationResult",
     "KyberError",
     "KyberDeprecationWarning",
     "AlgorithmMismatchError",
