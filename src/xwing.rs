@@ -66,6 +66,7 @@ struct ExpandedKey {
 
 /// A fixed-size copy of `bytes`, whose length the caller has checked.
 fn curve_bytes(bytes: &[u8]) -> CurveBytes {
+    debug_assert_eq!(bytes.len(), X25519_BYTES);
     let mut out = [0u8; X25519_BYTES];
     out.copy_from_slice(bytes);
     out
@@ -118,6 +119,7 @@ fn combiner(
         input[offset..offset + part.len()].copy_from_slice(part);
         offset += part.len();
     }
+    debug_assert_eq!(offset, COMBINER_INPUT_BYTES);
     let mut ss = Zeroizing::new([0u8; KYBER_SSBYTES]);
     hash_sha3_256(&mut ss[..], &input[..], COMBINER_INPUT_BYTES);
     ss
@@ -128,6 +130,7 @@ fn encode_pk(expanded: &ExpandedKey) -> Vec<u8> {
     let mut pk = Vec::with_capacity(PK_BYTES);
     pk.extend_from_slice(&expanded.pk_m);
     pk.extend_from_slice(&expanded.pk_x);
+    debug_assert_eq!(pk.len(), PK_BYTES);
     pk
 }
 

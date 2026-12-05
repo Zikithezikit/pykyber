@@ -66,6 +66,7 @@ fn sample_noise_vec<const K: usize>(out: &mut PolyVec<K>, seed: &Seed, nonce: &m
 /// transpose), in the NTT domain. Entry `A[i][j]` is `SampleNTT(rho || j || i)`
 /// (Algorithm 13 step 5, Algorithm 14 step 6). Public data.
 fn matrix_row<const K: usize>(rho: &Seed, i: usize, transposed: bool) -> PolyVec<K> {
+    debug_assert!(i < K);
     let mut row = PolyVec::<K>::new();
     for (j, p) in row.vec.iter_mut().enumerate() {
         // `A[row][col] = SampleNTT(rho || col || row)`; K <= 4 fits a byte.

@@ -92,6 +92,7 @@ pub(crate) fn random_scalar<C: NistCurve>(
     seed: &[u8],
 ) -> Result<Option<SecretScalar<C>>, KyberError> {
     check_len("seed", C::SEED_BYTES, seed.len())?;
+    debug_assert_eq!(C::SEED_BYTES % C::SCALAR_BYTES, 0);
     for candidate in seed.chunks_exact(C::SCALAR_BYTES) {
         if let Some(k) = scalar::<C>(candidate)? {
             return Ok(Some(k));
@@ -126,6 +127,7 @@ pub(crate) fn base_mul<C: NistCurve>(k: &SecretScalar<C>) -> Vec<u8> {
     encoded.push(UNCOMPRESSED_TAG);
     encoded.extend_from_slice(&public.x());
     encoded.extend_from_slice(&public.y());
+    debug_assert_eq!(encoded.len(), C::POINT_BYTES);
     encoded
 }
 
@@ -142,6 +144,7 @@ pub(crate) fn diffie_hellman<C: NistCurve>(
     shared.zeroize();
     let secret = Zeroizing::new(x.to_vec());
     x.zeroize();
+    debug_assert_eq!(secret.len(), C::SCALAR_BYTES);
     secret
 }
 

@@ -9,6 +9,7 @@
 use crate::kyber::params::{KYBER_N, KYBER_Q};
 use crate::kyber::poly::Poly;
 use core::hint::black_box;
+use core::ops::RangeInclusive;
 
 /// Shift that moves the sign bit of an `i16` to bit 0.
 const SIGN_SHIFT: u32 = i16::BITS - 1;
@@ -20,6 +21,9 @@ const HALF_Q: u32 = (KYBER_Q as u32 - 1) / 2;
 /// used by ML-KEM, by the tests).
 const RECIPROCAL: u64 = 645_084;
 const RECIPROCAL_SHIFT: u32 = 31;
+/// The widths `d` this module handles: Compress_d is defined for d < 12
+/// (FIPS 203 (4.7)), and ML-KEM uses 1, 4, 5, 10 and 11 (Table 2).
+const COMPRESS_BITS: RangeInclusive<u32> = 1..=11;
 
 /// Bytes of one polynomial compressed to `d` bits per coefficient
 /// (FIPS 203 Algorithm 5: 256 coefficients of `d` bits).
@@ -37,6 +41,7 @@ pub(crate) const fn compressed_bytes(d: u32) -> usize {
 /// the only loop condition counts bits, which is public. `d` is a public
 /// parameter in 1..=11. `r` must hold `compressed_bytes(d)` bytes.
 pub(crate) fn poly_compress(r: &mut [u8], a: &Poly, d: u32) {
+    debug_assert!(COMPRESS_BITS.contains(&d));
     debug_assert_eq!(r.len(), compressed_bytes(d));
     let d_mask: u32 = (1 << d) - 1;
     // Bit accumulator: little-endian bit order, as in Algorithm 5.
@@ -71,6 +76,7 @@ const DECOMPRESSED_ONE: i16 = KYBER_Q.div_ceil(2) as i16;
 /// a public parameter in 1..=11. `a` must hold `compressed_bytes(d)` bytes; a
 /// shorter slice reads as zeros.
 pub(crate) fn poly_decompress(r: &mut Poly, a: &[u8], d: u32) {
+    debug_assert!(COMPRESS_BITS.contains(&d));
     debug_assert_eq!(a.len(), compressed_bytes(d));
     let d_mask: u32 = (1 << d) - 1;
     let mut bytes = a.iter();
