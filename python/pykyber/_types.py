@@ -2,7 +2,7 @@
 
 import base64
 from dataclasses import dataclass
-from typing import Tuple, Callable, Dict, Any, Optional
+from typing import Tuple, Callable, Dict, Any, Iterator, Optional
 
 
 @dataclass(frozen=True)
@@ -46,7 +46,7 @@ class EncapsulationResult:
             f"shared_secret={len(self.shared_secret)} bytes)"
         )
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[bytes]:
         yield self.ciphertext
         yield self.shared_secret
 
@@ -107,7 +107,7 @@ class Keypair:
     def __repr__(self) -> str:
         return f"Keypair(secret_key={len(self._secret_key)} bytes, public_key={len(self._public_key)} bytes)"
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[bytes]:
         yield self._public_key
         yield self._secret_key
 
@@ -161,7 +161,7 @@ class MlKemEncapsulationResult:
             f"shared_secret={len(self.shared_secret)} bytes)"
         )
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[bytes]:
         yield self.ciphertext
         yield self.shared_secret
 
@@ -241,7 +241,7 @@ class MlKemKeypair:
             f"public_key={len(self._public_key)} bytes)"
         )
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[bytes]:
         yield self._public_key
         yield self._secret_key
 
