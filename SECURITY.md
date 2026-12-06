@@ -815,3 +815,49 @@ a seed.
 Not checked: the branches of key generation and encapsulation (counted
 only); the aarch64 branches of `decaps` beyond their number; timing on
 another CPU; a TLS handshake, or an exchange with BoringSSL, Go or rustls.
+
+# 3.3 checks
+
+## 23. Keccak rewrite, the Python boundary and SampleNTT (no findings)
+
+Keccak (#125). `keccakf1600_statepermute` is now written from the FIPS 202
+step mappings instead of the unrolled rounds of the reference C. The output
+is unchanged (hashlib comparison, ACVP, CCTV, Wycheproof, legacy golden
+vectors). Both versions were built in release mode with rustc 1.100.1 for
+x86_64 on 2026-12-06 and counted the same way:
+
+| | Before (`298fd8a`) | After (`1968fca`) |
+|---|---|---|
+| Instructions | 744 | 379 |
+| Conditional jumps | 26: 25 bounds checks and the round loop | 1: the round loop |
+| Stack frame | 248 bytes | 424 bytes, 192 of them a copy of the 24 public round constants |
+| Register stores to the stack | 71 | 54 |
+
+So the temporaries that item 15 is about are still there, somewhat fewer
+than before. The item 15 figures were made with rustc 1.95.0 and do not
+match either column, which that item already says about its own numbers.
+Its status does not change.
+
+The Python boundary (#132). Every PR now runs
+`python/tests/test_wrong_lengths.py`, which calls each of the 48 functions of
+the compiled module with every combination of 56 argument lengths around the
+declared sizes (70 293 calls) and fails on anything that is not an
+`Exception`, which is how a Rust panic would arrive. clippy denies `unwrap`,
+`expect`, `panic!` and `unreachable!` in library code, and the crate forbids
+`unsafe`. That is a regression guard, not fuzzing: the inputs are lengths,
+not contents.
+
+SampleNTT (#126, #133). The rejection loop of FIPS 203 Algorithm 7 has no
+iteration limit, as Appendix B recommends ("Implementations should not
+bound this loop, if at all possible"). `rho` comes from the encapsulation
+key, so the peer chooses it, but it cannot steer the SHAKE128 output: more
+than 280 iterations has probability 2^-261 (Table 4). Not a finding;
+recorded so the unbounded loop is not reported as one.
+
+Threads (#111). The ML-KEM, hybrid and TLS calls release the GIL. The
+arguments are immutable `bytes` borrowed for the call, and the secret
+buffers and their wipes are unchanged. The timing runs of items 17, 19 and
+22 were made with the GIL held and were not repeated.
+
+Not checked: aarch64 and the other wheel targets for the Keccak counts; the
+timing of anything in this release.
