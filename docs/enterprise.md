@@ -20,6 +20,7 @@ Python 3.11 or newer (one abi3 wheel per platform; on Android one wheel per Pyth
 ## Supply chain
 
 - Release wheels are built in GitHub Actions and carry a build-provenance attestation (`actions/attest-build-provenance`). The workflow names every action it uses by commit, not by a tag that can move. Verify a downloaded file with `gh attestation verify <wheel> --repo Zikithezikit/pykyber`.
+- From 3.3.1, releases reach PyPI through Trusted Publishing, from a job that only `v*` tags can run, and every file on PyPI has a PEP 740 attestation that names this repository and workflow. PyPI shows it on the file's page and serves it from its integrity API.
 - Pin the version and, if you can, the hash: `pip install --require-hashes -r requirements.txt` with `pykyber==<version> --hash=sha256:...`.
 - Building from the sdist needs a stable Rust toolchain (1.87 or newer) and `maturin`.
 

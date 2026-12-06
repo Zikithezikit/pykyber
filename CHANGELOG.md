@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Packaging (#103): releases are published to PyPI through Trusted Publishing instead of a stored API token, from a job in a `pypi` environment that only `v*` tags can use. Every file on PyPI now carries a PEP 740 attestation (provenance), which PyPI shows and verifies. The GitHub build-provenance attestations are made as before. The package itself is unchanged.
+
 ## v3.3.0
 
 Released 2026-12-06. The ML-KEM, hybrid and TLS classes release the GIL, so calls in different threads run in parallel; free-threaded Python 3.14 gets its own wheels; and `pykyber.__version__` and the key pair and result types are public. The output of every class is unchanged, and no existing API changes. See "Upgrading to 3.3" in `docs/migration.md`.
