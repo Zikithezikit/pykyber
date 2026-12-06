@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pykyber"
-version = "3.2.0"
+version = "3.3.0"
 description = "ML-KEM (FIPS 203, the standardized Kyber) and hybrid post-quantum key encapsulation in Rust, with legacy round-3 Kyber"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -40,7 +40,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/Zikithezikit/pykyber"
-Documentation = "https://github.com/Zikithezikit/pykyber/tree/v3.2.0/docs"
+Documentation = "https://github.com/Zikithezikit/pykyber/tree/v3.3.0/docs"
 Repository = "https://github.com/Zikithezikit/pykyber"
 Issues = "https://github.com/Zikithezikit/pykyber/issues"
 
