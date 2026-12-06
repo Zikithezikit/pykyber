@@ -1,5 +1,15 @@
 # Migration
 
+## Upgrading to 3.3
+
+Nothing breaks. Code that runs on 3.2 runs on 3.3 unchanged, and every class gives the same output as before.
+
+- The ML-KEM, hybrid and TLS classes release the GIL while they work, so calls from several threads now run in parallel. A key pair can be shared between threads; the tests do that from eight threads. The deprecated Kyber classes still hold the GIL.
+- `Kyber512`, `Kyber768` and `Kyber1024` raise `KyberError` for an argument that has no length (`None`, a number), and `from_keys` does for text of the right length. It was a bare `TypeError`. The new error is still a `TypeError`, so `except TypeError` keeps working.
+- For type checkers: `MlKemKeypair`, `MlKemEncapsulationResult`, `HybridKeypair`, `HybridEncapsulationResult`, `TlsKeypair` and `TlsEncapsulationResult` can be imported from `pykyber`, and unpacking a key pair or reading a size constant gives `bytes` and `int` instead of `Any`. A type checker may report code it let through before. Nothing changes at run time.
+- New: `pykyber.__version__`, and wheels for free-threaded Python 3.14 (`python3.14t`) on Linux, macOS and Windows. pip used to build pykyber from the sdist there, which needed Rust.
+- The operating system generator is now reached through `getrandom` 0.4 (with `rand` 0.10) instead of 0.2. It is the same kernel source, with no fallback to a weaker one; on Linux the call now goes through the C library's `getrandom()`. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.2
 
 Nothing breaks. Code that runs on 3.1 runs on 3.2 unchanged, and every existing class gives the same output as before.
