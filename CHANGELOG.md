@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.3.1
+
+Released 2026-12-06. The code is that of 3.3.0. What changes is how the files reach PyPI: through Trusted Publishing, with a PEP 740 attestation for every file, so PyPI shows where each one was built.
+
 - Packaging (#103): releases are published to PyPI through Trusted Publishing instead of a stored API token, from a job in a `pypi` environment that only `v*` tags can use. Every file on PyPI now carries a PEP 740 attestation (provenance), which PyPI shows and verifies. The GitHub build-provenance attestations are made as before. The package itself is unchanged.
 
 ## v3.3.0
