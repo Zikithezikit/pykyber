@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added (#139): `ML_KEM_512`, `ML_KEM_768` and `ML_KEM_1024` read and write keys in the formats of RFC 9935, which OpenSSL 3.5 and the `cryptography` package use. `to_pkcs8` and `from_pkcs8` handle private keys in PKCS#8, and `to_spki` and `from_spki` public keys in a SubjectPublicKeyInfo, as DER or PEM. Private keys are written in the seed form when the key pair has its seed, and in the expandedKey form otherwise; all three forms are read. A key in the both form whose expanded key is not the one its seed gives is refused, and an expanded key goes through the checks of `from_keys`. Tested with the example keys of the RFC and against the `cryptography` package. The hybrids and the TLS groups have no standard key format yet. No new dependency.
+
 - Changed (#139): a key pair from `ML_KEM_512()`, `ML_KEM_768()` or `ML_KEM_1024()` without a seed now keeps the seed it was made from in `keypair.seed`, which was `None`. The seed is drawn from the operating system as before; RFC 9935 section 7 recommends keeping it, because the expanded key cannot be turned back into it. `seed` is now `None` only for a key pair from `from_keys`. Treat it like the secret key. No output changes.
 
 ## v3.3.1

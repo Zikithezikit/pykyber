@@ -10,9 +10,11 @@ wiped. Rust zeroizes its own copies, but the ``bytes`` you get back (secret
 key, shared secret, seed) stay in memory until the interpreter frees them.
 """
 
+import hmac
 from typing import Optional, Union
 
-from . import _pykyber
+from . import _pykyber, _rfc9935
+from ._error import KeyPairMismatchError
 from ._types import MlKemEncapsulationResult, MlKemKeypair
 from ._validation import _validate_ml_kem_bytes, _validate_ml_kem_seed
 
@@ -106,10 +108,85 @@ class _MlKem:
         return cls._keypair_type(cls, public_key, secret_key)
 
 
-class ML_KEM_512(_MlKem):
+class _StandardMlKem(_MlKem):
+    """The three ML-KEM parameter sets: ``_MlKem`` plus the key formats of
+    RFC 9935, which the hybrids built on ``_MlKem`` do not have."""
+
+    _OID_ARC: int  # the OID is 2.16.840.1.101.3.4.4 and this arc (RFC 9935 section 3)
+
+    @classmethod
+    def to_pkcs8(cls, secret_key: _Key, *, pem: bool = False) -> bytes:
+        """The private key as PKCS#8 (RFC 9935 section 6): DER, or PEM with ``pem=True``.
+
+        A key pair that has its seed is written in the seed form, which the
+        RFC recommends; every key pair this class generates has one. A key
+        pair from ``from_keys``, or raw secret key bytes, is written in the
+        expandedKey form. The result is as secret as the key.
+        """
+        method = cls.ALGORITHM + ".to_pkcs8"
+        expanded = _validate_ml_kem_bytes(secret_key, "secret_key", cls.ALGORITHM, cls.SECRET_KEY_SIZE, method)
+        if isinstance(secret_key, MlKemKeypair) and secret_key.seed is not None:
+            der = _rfc9935.private_key_der(cls._OID_ARC, secret_key.seed, None)
+        else:
+            der = _rfc9935.private_key_der(cls._OID_ARC, None, expanded)
+        return _rfc9935.pem(_rfc9935.PRIVATE_KEY, der) if pem else der
+
+    @classmethod
+    def from_pkcs8(cls, data: _rfc9935.Data) -> MlKemKeypair:
+        """A key pair from a PKCS#8 private key (RFC 9935 section 6): DER bytes, or PEM as str or bytes.
+
+        All three forms are read. The seed form gives the keys of the seed.
+        In the both form the expanded key must be the one the seed gives (the
+        check of RFC 9935 section 8), or ``KeyPairMismatchError`` is raised.
+        The expandedKey form goes through the checks of ``from_keys``, among
+        them the FIPS 203 section 7.3 hash check that section 8 requires; its
+        public key is the copy inside the expanded key, and there is no seed.
+
+        Raises ``InvalidInputError`` for anything that is not such a key with
+        the OID of this parameter set.
+        """
+        method = cls.ALGORITHM + ".from_pkcs8"
+        der = _rfc9935.to_der(data, _rfc9935.PRIVATE_KEY, method)
+        seed, expanded = _rfc9935.parse_private_key(der, cls._OID_ARC, cls.SEED_SIZE, cls.SECRET_KEY_SIZE, method)
+        if seed is None:
+            assert expanded is not None  # parse_private_key returns one of the two at least
+            # dk = dk_PKE || ek || H(ek) || z (FIPS 203 Algorithm 16)
+            start = cls.SECRET_KEY_SIZE - cls.PUBLIC_KEY_SIZE - 2 * _SEED_HALF_BYTES
+            return cls.from_keys(expanded[start:start + cls.PUBLIC_KEY_SIZE], expanded)
+        keypair = cls(seed)
+        if expanded is not None and not hmac.compare_digest(keypair.secret_key, expanded):
+            raise KeyPairMismatchError(
+                f"Invalid private key for {method}: the expanded key is not the one its seed gives "
+                f"(RFC 9935 section 8)."
+            )
+        return keypair
+
+    @classmethod
+    def to_spki(cls, public_key: _Key, *, pem: bool = False) -> bytes:
+        """The public key as a SubjectPublicKeyInfo (RFC 9935 section 4): DER, or PEM with ``pem=True``."""
+        method = cls.ALGORITHM + ".to_spki"
+        public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
+        der = _rfc9935.public_key_der(cls._OID_ARC, public_key)
+        return _rfc9935.pem(_rfc9935.PUBLIC_KEY, der) if pem else der
+
+    @classmethod
+    def from_spki(cls, data: _rfc9935.Data) -> bytes:
+        """The raw public key of a SubjectPublicKeyInfo (RFC 9935 section 4): DER bytes, or PEM as str or bytes.
+
+        Like any public key, it is checked (FIPS 203 section 7.2) when
+        ``encapsulate`` uses it. Raises ``InvalidInputError`` for anything that
+        is not such a key with the OID of this parameter set.
+        """
+        method = cls.ALGORITHM + ".from_spki"
+        der = _rfc9935.to_der(data, _rfc9935.PUBLIC_KEY, method)
+        return _rfc9935.parse_public_key(der, cls._OID_ARC, cls.PUBLIC_KEY_SIZE, method)
+
+
+class ML_KEM_512(_StandardMlKem):
     """ML-KEM-512 (FIPS 203, security category 1)."""
 
     ALGORITHM = "ML-KEM-512"
+    _OID_ARC = 1
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=2, du=10, dv=4)
     _keygen = staticmethod(_pykyber._mlkem_512_keygen)
     _encaps = staticmethod(_pykyber._mlkem_512_encaps)
@@ -117,10 +194,11 @@ class ML_KEM_512(_MlKem):
     _check_keypair = staticmethod(_pykyber._mlkem_512_check_keypair)
 
 
-class ML_KEM_768(_MlKem):
+class ML_KEM_768(_StandardMlKem):
     """ML-KEM-768 (FIPS 203, security category 3; NIST's recommended default)."""
 
     ALGORITHM = "ML-KEM-768"
+    _OID_ARC = 2
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=3, du=10, dv=4)
     _keygen = staticmethod(_pykyber._mlkem_768_keygen)
     _encaps = staticmethod(_pykyber._mlkem_768_encaps)
@@ -128,10 +206,11 @@ class ML_KEM_768(_MlKem):
     _check_keypair = staticmethod(_pykyber._mlkem_768_check_keypair)
 
 
-class ML_KEM_1024(_MlKem):
+class ML_KEM_1024(_StandardMlKem):
     """ML-KEM-1024 (FIPS 203, security category 5)."""
 
     ALGORITHM = "ML-KEM-1024"
+    _OID_ARC = 3
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=4, du=11, dv=5)
     _keygen = staticmethod(_pykyber._mlkem_1024_keygen)
     _encaps = staticmethod(_pykyber._mlkem_1024_encaps)

@@ -63,5 +63,11 @@
     "files": {
       "test-vectors.json": "409efe197550b22985b4a0419418a0c5f2c2b193426c55bd998399ec8d3e614d"
     }
+  },
+  "rfc9935": {
+    "url": "https://www.rfc-editor.org/rfc/{path}",
+    "files": {
+      "rfc9935.txt": "9a369bca93a613d0b89b8f4ed119ba9ded91c00acd97ae5b9a2f9b3f02e49b4f"
+    }
   }
 }

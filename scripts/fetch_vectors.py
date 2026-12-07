@@ -2,8 +2,9 @@
 """Download the external test vectors named in tests/vectors/manifest.json.
 
 External vectors are never committed. Each file is fetched from the pinned
-commit of its upstream repository into tests/vectors/external/<source>/ (which
-is gitignored) and checked against the SHA-256 in the manifest. A file that is
+commit of its upstream repository (a published document such as an RFC: from
+the URL template in its "url" field) into tests/vectors/external/<source>/
+(which is gitignored) and checked against the SHA-256 in the manifest. A file that is
 already present and matches is left alone; a file that does not match is
 never written and the script fails, so a changed upstream file or a changed
 pin is never used silently. Standard library only.
@@ -31,7 +32,7 @@ def fetch(name, source):
         target = EXTERNAL / name / path
         if target.exists() and sha256(target.read_bytes()) == expected:
             continue
-        url = RAW_URL.format(path=path, **source)
+        url = source.get("url", RAW_URL).format(path=path, **source)
         print("fetching " + url)
         with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
             data = response.read()
