@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [
-    {name = "Yoav Haimov", email = "haimovyoav@gmail.com"}
+    {name = "Yoav Haimov", email = "haimovyoav.work@gmail.com"}
 ]
 keywords = [
     "kyber",
