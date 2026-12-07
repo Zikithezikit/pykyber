@@ -1,5 +1,12 @@
 # Migration
 
+## Upgrading to 3.4
+
+Code that runs on 3.3 runs on 3.4, and every class gives the same output as before. One value changes:
+
+- A key pair from `ML_KEM_512()`, `ML_KEM_768()` or `ML_KEM_1024()` without a seed now has its seed in `keypair.seed`; it was `None`. The seed still comes from the operating system. Code that used `seed is None` to tell a random key pair from a seeded one can't do that any more; `seed` is `None` only for a key pair from `from_keys`. The seed is as sensitive as the secret key, so treat it the same way if you store it.
+- New: `to_pkcs8` and `from_pkcs8` for private keys and `to_spki` and `from_spki` for public keys, on the three ML-KEM classes. They read and write the formats of RFC 9935, DER or PEM, as OpenSSL 3.5 and the `cryptography` package do, so keys made by `openssl genpkey -algorithm ML-KEM-768` can be used directly. Export uses the seed form when the key pair has its seed. See the [API reference](api.md).
+
 ## Upgrading to 3.3
 
 Nothing breaks. Code that runs on 3.2 runs on 3.3 unchanged, and every class gives the same output as before.
