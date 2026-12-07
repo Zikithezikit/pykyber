@@ -38,6 +38,10 @@ const G_OUTPUT_BYTES: usize = KYBER_SSBYTES + SEED_BYTES;
 const G_INPUT_BYTES: usize = MSG_BYTES + HASH_BYTES;
 
 type Seed = [u8; SEED_BYTES];
+/// The key pair's seed `d || z` (FIPS 203 section 3.3; the private key of RFC 9935).
+const KEY_SEED_BYTES: usize = 2 * SEED_BYTES;
+/// `d || z`, wiped on drop.
+pub(crate) type KeySeed = Zeroizing<[u8; KEY_SEED_BYTES]>;
 /// A 32-byte shared secret, wiped on drop.
 pub(crate) type SharedSecret = Zeroizing<[u8; KYBER_SSBYTES]>;
 /// `(ek, dk)`; `dk` is wiped on drop.
@@ -138,12 +142,19 @@ pub(crate) fn random_seed<R: TryCryptoRng>(rng: &mut R) -> Result<Zeroizing<Seed
 }
 
 /// Algorithm 19 with the generator as a parameter, so tests can make it fail.
-fn keygen_with<const K: usize, R: TryCryptoRng>(rng: &mut R) -> Result<Keypair, KyberError> {
+/// It returns the seed `d || z` too, like the "Algorithm 19b" of RFC 9935
+/// section 7, so that the seed can be kept in place of `dk` (section 3.3).
+fn keygen_with<const K: usize, R: TryCryptoRng>(
+    rng: &mut R,
+) -> Result<(Keypair, KeySeed), KyberError> {
     // Steps 1-2: d and z, 32 random bytes each.
     let d = random_seed(rng)?;
     let z = random_seed(rng)?;
+    let mut seed = Zeroizing::new([0u8; KEY_SEED_BYTES]);
+    seed[..SEED_BYTES].copy_from_slice(&d[..]);
+    seed[SEED_BYTES..].copy_from_slice(&z[..]);
     // Step 6.
-    Ok(keygen_internal::<K>(&d, &z))
+    Ok((keygen_internal::<K>(&d, &z), seed))
 }
 
 /// Algorithm 20 with the generator as a parameter. The key is checked before
@@ -159,8 +170,9 @@ pub(crate) fn encaps_with<const K: usize, R: TryCryptoRng>(
     encaps_internal::<K>(ek, &m)
 }
 
-/// ML-KEM.KeyGen (Algorithm 19), with `d` and `z` from the OS generator.
-pub(crate) fn keygen<const K: usize>() -> Result<Keypair, KyberError> {
+/// ML-KEM.KeyGen (Algorithm 19), with `d` and `z` from the OS generator:
+/// the key pair and its seed `d || z`.
+pub(crate) fn keygen<const K: usize>() -> Result<(Keypair, KeySeed), KyberError> {
     keygen_with::<K, _>(&mut SysRng)
 }
 
@@ -318,7 +330,7 @@ mod tests {
 
     fn round_trip<const K: usize>() {
         for round in 0..ROUNDS {
-            let (ek, dk) = keygen::<K>().unwrap();
+            let ((ek, dk), _) = keygen::<K>().unwrap();
             assert_eq!(ek.len(), ParamSet::<K>::EK_BYTES);
             assert_eq!(dk.len(), ParamSet::<K>::DK_BYTES);
             let (k_enc, c) = encaps::<K>(&ek).unwrap();
@@ -372,9 +384,21 @@ mod tests {
     }
     all_sets!(encaps_derivation, encaps_derivation_for_all_sets);
 
+    /// The returned seed is `d || z` in that order: it gives the same key pair again.
+    fn keygen_returns_its_seed<const K: usize>() {
+        let (keypair, seed) = keygen::<K>().unwrap();
+        let (d, z) = seed.split_at(SEED_BYTES);
+        let again = keygen_from_seed::<K>(d.try_into().unwrap(), z.try_into().unwrap());
+        assert_eq!(keypair, again);
+    }
+    all_sets!(
+        keygen_returns_its_seed,
+        keygen_returns_its_seed_for_all_sets
+    );
+
     fn keypair_check<const K: usize>() {
-        let (ek, dk) = keygen::<K>().unwrap();
-        let (other_ek, other_dk) = keygen::<K>().unwrap();
+        let ((ek, dk), _) = keygen::<K>().unwrap();
+        let ((other_ek, other_dk), _) = keygen::<K>().unwrap();
         let check = |ek: &[u8], dk: &[u8]| check_keypair_with::<K, _>(ek, dk, &mut SysRng);
         let mismatch = Err(KyberError::KeyPairMismatch);
         assert_eq!(check(&ek, &dk), Ok(()));

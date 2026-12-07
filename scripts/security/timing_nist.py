@@ -95,7 +95,7 @@ def load_functions(family, level):
         keygen = getattr(ext, "_mlkem_%s_keygen" % level)
         encaps = getattr(ext, "_mlkem_%s_encaps" % level)
         decaps = getattr(ext, "_mlkem_%s_decaps" % level)
-        # ML-KEM: keygen -> (ek, dk), encaps -> (c, K), decaps(c, dk)
+        # ML-KEM: keygen -> (ek, dk, seed), encaps -> (c, K), decaps(c, dk)
         return keygen, encaps, decaps
     keygen = getattr(ext, "_keypair_%s" % level)
     encaps = getattr(ext, "_encapsulate_%s" % level)
@@ -153,7 +153,7 @@ def run_one(family, level, count, seed, threshold, inject_ns):
     keygen, encaps, decaps = load_functions(family, level)
     rng = random.Random("%s-%s-%d" % (family, level, seed))
     key_seed = bytes(rng.getrandbits(8) for _ in range(XWING_SEED_BYTES))
-    pub, sec = keygen(key_seed)
+    pub, sec = keygen(key_seed)[:2]  # ML-KEM also returns the seed
     pub, sec = bytes(pub), bytes(sec)
     XWING_CT_M_BYTES = KEMS[family][1]
 

@@ -20,7 +20,7 @@ ML-KEM as specified in FIPS 203. Each parameter set has the same interface with 
 
 #### `__new__(seed: Optional[bytes] = None) -> MlKemKeypair`
 
-Generate a new keypair. Random keys come from the operating system's random generator. If `seed` is provided, it must be exactly 64 bytes, `d || z` in the notation of FIPS 203 (Algorithm 16), and the same seed always gives the same keys. The seed is as sensitive as the secret key.
+Generate a new keypair. If `seed` is provided, it must be exactly 64 bytes, `d || z` in the notation of FIPS 203 (Algorithm 16), and the same seed always gives the same keys. Without one, the seed comes from the operating system's random generator. Either way the keypair keeps the seed in `keypair.seed`, as RFC 9935 recommends. The seed is as sensitive as the secret key.
 
 ```python
 keypair = pykyber.ML_KEM_768()
@@ -64,7 +64,7 @@ Returned by `ML_KEM_*()` instantiation and `from_keys()`. For annotations it can
 - `algorithm`: name of the parameter set, for example `"ML-KEM-768"`
 - `public_key`: raw public key bytes
 - `secret_key`: raw secret key bytes
-- `seed`: the 64-byte seed `d || z`, or `None` unless the keypair was generated from a seed (secret)
+- `seed`: the 64-byte seed `d || z` the keys were generated from, or `None` for a keypair from `from_keys` (secret)
 - `public_key_hex`: hex string
 - `secret_key_hex`: hex string
 - `public_key_b64`: base64 string

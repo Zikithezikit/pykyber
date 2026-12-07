@@ -14,6 +14,7 @@ from typing import Optional, Union, cast
 from . import _pykyber
 from ._mlkem import ML_KEM_768, ML_KEM_1024, _Key, _MlKem
 from ._types import HybridEncapsulationResult, HybridKeypair, MlKemEncapsulationResult
+from ._validation import _validate_ml_kem_seed
 
 _X25519_BYTES = 32  # scalars and u-coordinates (RFC 7748 section 5)
 _SEED_BYTES = 32  # the decapsulation key of every hybrid here
@@ -38,7 +39,9 @@ class _Hybrid(_MlKem):
         ``seed`` is the secret key itself: passing ``seed=kp.secret_key`` to
         the class of ``kp`` gives the same pair again.
         """
-        return cast(HybridKeypair, super().__new__(cls, seed))
+        seed = _validate_ml_kem_seed(seed, cls.SEED_SIZE, cls.ALGORITHM)
+        public_key, secret_key = cls._keygen(seed)
+        return cls._keypair_type(cls, public_key, secret_key)
 
     @classmethod
     def from_keys(cls, public_key: _Key, secret_key: _Key) -> HybridKeypair:

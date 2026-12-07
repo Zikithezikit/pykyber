@@ -58,17 +58,34 @@ fn split_seed(seed: &[u8]) -> Result<(&[u8; KYBER_SYMBYTES], &[u8; KYBER_SYMBYTE
 }
 
 pub(crate) type BytesPair<'py> = (Bound<'py, PyBytes>, Bound<'py, PyBytes>);
+type BytesTriple<'py> = (
+    Bound<'py, PyBytes>,
+    Bound<'py, PyBytes>,
+    Bound<'py, PyBytes>,
+);
 
-/// `(ek, dk)`, from the seed when there is one and from the OS generator otherwise.
-fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesPair<'py>> {
-    let (ek, dk) = match seed {
+/// `(ek, dk, seed)`, from the seed when there is one and from a seed drawn
+/// from the OS generator otherwise. The seed is returned so that the caller
+/// can keep it, as RFC 9935 section 7 recommends.
+fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesTriple<'py>> {
+    let triple = |ek: &[u8], dk: &[u8], seed: &[u8]| {
+        (
+            PyBytes::new(py, ek),
+            PyBytes::new(py, dk),
+            PyBytes::new(py, seed),
+        )
+    };
+    match seed {
         Some(seed) => {
             let (d, z) = split_seed(seed).map_err(|e| to_py_err(py, e))?;
-            py.detach(|| kem::keygen_from_seed::<K>(d, z))
+            let (ek, dk) = py.detach(|| kem::keygen_from_seed::<K>(d, z));
+            Ok(triple(&ek, &dk, seed))
         }
-        None => py.detach(kem::keygen::<K>).map_err(|e| to_py_err(py, e))?,
-    };
-    Ok((PyBytes::new(py, &ek), PyBytes::new(py, &dk)))
+        None => {
+            let ((ek, dk), seed) = py.detach(kem::keygen::<K>).map_err(|e| to_py_err(py, e))?;
+            Ok(triple(&ek, &dk, &seed[..]))
+        }
+    }
 }
 
 /// `(c, K)`: ciphertext first, like the legacy functions.
@@ -104,7 +121,7 @@ macro_rules! parameter_set {
     ($keygen:ident, $encaps:ident, $decaps:ident, $check:ident, $params:ty) => {
         #[pyfunction]
         #[pyo3(signature = (seed=None))]
-        pub fn $keygen<'py>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesPair<'py>> {
+        pub fn $keygen<'py>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult<BytesTriple<'py>> {
             keygen::<{ <$params>::K }>(py, seed)
         }
 

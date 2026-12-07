@@ -170,7 +170,7 @@ class MlKemKeypair:
     """An ML-KEM keypair: ``public_key, secret_key = keypair``.
 
     ``seed`` is the 64-byte ``d || z`` the keys were generated from, or None
-    when they came from the random generator or from ``from_keys``.
+    when they came from ``from_keys``.
     """
 
     __slots__ = ("algorithm", "_cls", "_public_key", "_secret_key", "_seed")
@@ -206,7 +206,7 @@ class MlKemKeypair:
     def seed(self) -> Optional[bytes]:
         """The 64-byte seed ``d || z`` (secret, as sensitive as the secret key).
 
-        None unless the keypair was generated from a seed.
+        None when the keypair was made with ``from_keys``, which has no seed.
         """
         return self._seed
 
