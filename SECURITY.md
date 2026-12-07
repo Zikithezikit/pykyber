@@ -861,3 +861,47 @@ buffers and their wipes are unchanged. The timing runs of items 17, 19 and
 
 Not checked: aarch64 and the other wheel targets for the Keccak counts; the
 timing of anything in this release.
+
+# 3.4 checks
+
+## 24. RFC 9935 key files and the kept seed (no findings)
+
+Key files (#139). `python/pykyber/_rfc9935.py` reads and writes the PKCS#8
+and SubjectPublicKeyInfo formats of RFC 9935 without a DER parser. Every
+field has a fixed size per parameter set, so the reader takes the key bytes
+from their places, encodes them again and compares the result with the whole
+input using `hmac.compare_digest`. A file that differs anywhere (OID, tag,
+length form, version, extra fields, trailing bytes) is refused before any key
+is generated or checked. The tests flip every byte in front of the key in
+the seed and expandedKey files and the SubjectPublicKeyInfo of each
+parameter set, and run the 16 keys of the RFC's Appendix C, among them the
+four bad keys of C.4. Each bad key is refused by the check
+the RFC names for it:
+
+| C.4 key | What is wrong | Refused by |
+|---|---|---|
+| 1 | both form, seed and expanded key from different keys | the seed consistency check (section 8) |
+| 2 | expandedKey form, `s_0` changed, `H(ek)` still right | the pairwise check of `from_keys` |
+| 3 | expandedKey form, `H(ek)` changed | the hash check of FIPS 203 section 7.3 |
+| 4 | both form, only `z` differs | the seed consistency check |
+
+An expandedKey file goes through `from_keys`. `z` cannot be checked without
+the seed, so an expanded key with another `z` is accepted, as it is by
+`from_keys`; it only changes the implicit-rejection secret. The reader is
+Python and branches only on the public structure; it was not timed.
+
+The kept seed (#139). A random ML-KEM key pair now keeps its seed `d || z`,
+as RFC 9935 section 7 recommends. `kem::keygen` still draws `d` and `z`
+separately from the OS generator and copies them into a `Zeroizing` array;
+from there the seed reaches Python as `bytes` that cannot be wiped, like the
+expanded secret key next to it (items 12, 18 and 20). The seed form also has
+the stronger binding that RFC 9935 section 9 describes (MAL-BIND-K-CT).
+
+FIPS 203 (checked 2026-12-07): the page carries a planning note of
+2025-11-17, and its potential-updates sheet lists two editorial fixes, to
+the text of Appendix A and to a comment in Algorithm 15. Neither touches key
+generation or the section 7 checks.
+
+Not checked: key files from producers other than OpenSSL 3.5.5 and the
+`cryptography` package (BouncyCastle, Go, BoringSSL); fuzzing of the reader
+beyond the byte flips; the timing of anything in this release.
