@@ -133,8 +133,12 @@ def test_seed_is_deterministic_and_exposed(cls):
     assert cls(swapped).public_key != first.public_key
 
 
-def test_random_keypair_has_no_seed(cls):
-    assert cls().seed is None
+def test_random_keypair_keeps_its_seed(cls):
+    fresh = cls()
+    assert fresh.seed is not None and len(fresh.seed) == SEED_BYTES
+    rebuilt = cls(fresh.seed)
+    assert (rebuilt.public_key, rebuilt.secret_key) == (fresh.public_key, fresh.secret_key)
+    assert cls().seed != fresh.seed
     assert cls().public_key != cls().public_key
     assert "seed" not in cls(SEED).to_dict()
 

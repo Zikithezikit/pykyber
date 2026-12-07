@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed (#139): a key pair from `ML_KEM_512()`, `ML_KEM_768()` or `ML_KEM_1024()` without a seed now keeps the seed it was made from in `keypair.seed`, which was `None`. The seed is drawn from the operating system as before; RFC 9935 section 7 recommends keeping it, because the expanded key cannot be turned back into it. `seed` is now `None` only for a key pair from `from_keys`. Treat it like the secret key. No output changes.
+
 ## v3.3.1
 
 Released 2026-12-06. The code is that of 3.3.0. What changes is how the files reach PyPI: through Trusted Publishing, with a PEP 740 attestation for every file, so PyPI shows where each one was built.
