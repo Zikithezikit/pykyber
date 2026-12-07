@@ -27,6 +27,8 @@ assert secret == bob.shared_secret
 
 `ML_KEM_512`, `ML_KEM_768` (NIST's default) and `ML_KEM_1024` work the same way.
 
+Keys can be saved and loaded in the formats of RFC 9935, the ones OpenSSL 3.5 uses: `ML_KEM_768.to_pkcs8(alice, pem=True)` and `ML_KEM_768.from_pkcs8(data)` for the private key, `to_spki` and `from_spki` for the public key.
+
 ## Hybrid: ML-KEM-768 with X25519
 
 `ML_KEM_768_X25519` is X-Wing: ML-KEM-768 combined with X25519, so the shared secret holds as long as one of the two does. The interface is the same:
@@ -117,10 +119,11 @@ CI runs the official test vectors on every pull request and on every push to `ma
 | Wycheproof ML-KEM | 1725 | The four files for each parameter set: `test`, `encaps_test`, `keygen_seed_test` and `semi_expanded_decaps_test`. 534 cases are marked invalid and must be refused. |
 | C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
 | Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
+| RFC 9935 Appendix C | 16 keys | The example private keys in the seed, expandedKey and both forms and the example public keys for each parameter set, and four bad private keys that must be refused. |
 
 RFC 10024 has no vectors for the TLS 1.3 groups, so the tests exchange keys with OpenSSL instead. The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
 
-The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
+The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits (for the RFC, the URL) pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
 
 ```bash
 python scripts/fetch_vectors.py
