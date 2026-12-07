@@ -13,7 +13,7 @@ def run(level, count, seed, threshold, inject_ns):
     from pykyber import _pykyber as ext
     keygen, encaps, decaps = (getattr(ext, "_mlkem_%s_%s" % (level, f)) for f in ("keygen", "encaps", "decaps"))
     rng = random.Random("mlkem-%s-%d" % (level, seed))
-    ek, dk = keygen(bytes(rng.getrandbits(8) for _ in range(SEED_BYTES)))
+    ek, dk, _ = keygen(bytes(rng.getrandbits(8) for _ in range(SEED_BYTES)))
     valid = [encaps(ek)[0] for _ in range(POOL)]
     n = len(valid[0])
     flip = []

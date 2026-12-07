@@ -27,29 +27,31 @@ def _fns(level):
 def test_round_trip_and_sizes(level):
     keygen, encaps, decaps = _fns(level)
     ek_size, dk_size, ct_size = SETS[level]
-    ek, dk = keygen()
-    assert (len(ek), len(dk)) == (ek_size, dk_size)
+    ek, dk, seed = keygen()
+    assert (len(ek), len(dk), len(seed)) == (ek_size, dk_size, SEED_BYTES)
+    assert keygen(seed) == (ek, dk, seed)  # the seed the keys came from
     ct, ss = encaps(ek)
     assert len(ct) == ct_size and len(ss) == SHARED_SECRET_BYTES
     assert decaps(ct, dk) == ss
-    assert all(type(x) is bytes for x in (ek, dk, ct, ss))
+    assert all(type(x) is bytes for x in (ek, dk, seed, ct, ss))
 
 
 @pytest.mark.parametrize("level", SETS)
 def test_seed_is_d_then_z(level):
     keygen = _fns(level)[0]
     d, z = bytes(range(SEED_HALF_BYTES)), bytes(range(SEED_HALF_BYTES, SEED_BYTES))
-    ek, dk = keygen(d + z)
-    assert (ek, dk) == keygen(d + z)
+    ek, dk, seed = keygen(d + z)
+    assert seed == d + z
+    assert (ek, dk, seed) == keygen(d + z)
     assert dk.endswith(z)
-    assert keygen(z + d) != (ek, dk)
+    assert keygen(z + d)[:2] != (ek, dk)
 
 
 @pytest.mark.parametrize("level", SETS)
 def test_errors_are_kyber_error_subclasses(level):
     keygen, encaps, decaps = _fns(level)
     ek_size, dk_size, ct_size = SETS[level]
-    ek, dk = keygen()
+    ek, dk, _ = keygen()
     ct, _ = encaps(ek)
 
     with pytest.raises(_error.InvalidInputError) as info:
