@@ -1,5 +1,13 @@
 # Migration
 
+## Upgrading to 3.5.1
+
+Nothing breaks. Code that runs on 3.5 runs on 3.5.1 unchanged, and every class gives the same output as before.
+
+- New: the module `pykyber.hpke`, HPKE (RFC 9180) in base mode over `ML_KEM_512`, `ML_KEM_768`, `ML_KEM_1024`, `ML_KEM_768_P256`, `ML_KEM_1024_P384` and `ML_KEM_768_X25519`, under the KEM identifiers of `draft-ietf-hpke-pq-05`, with HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 and AES-128-GCM, AES-256-GCM, ChaCha20Poly1305 or export-only. Two errors come with it, `OpenError` and `MessageLimitReachedError`, both subclasses of `KyberError`. The identifiers follow the draft, so messages may not open in implementations of the final RFC. See the [API reference](api.md#hpke-pykyberhpke).
+- New dependencies, compiled into the wheel: the RustCrypto crates `hmac` 0.13.0, `sha2` 0.11.0, `aes-gcm` 0.11.1 and `chacha20poly1305` 0.11.0, pinned exactly, and the 10 crates they pull in. [enterprise.md](enterprise.md) lists them. There is still no Python dependency.
+- The floors are unchanged: Python 3.11, and Rust 1.87 to build from source. For that, `Cargo.lock` holds the `aes` crate at 0.9.2, because its later releases need Rust 1.89.
+
 ## Upgrading to 3.5
 
 Nothing breaks. Code that runs on 3.4 runs on 3.5 unchanged, and every class gives the same output as before.
