@@ -8,7 +8,7 @@ import itertools
 import warnings
 
 import pykyber
-from pykyber import _pykyber
+from pykyber import _pykyber, hpke
 
 # The sizes the public classes declare, read from the classes so new ones are covered.
 SIZE_ATTRIBUTES = (
@@ -35,6 +35,13 @@ def _lengths():
 
 
 LENGTHS = _lengths()
+# The HPKE setup functions take identifiers, not byte strings: every one the
+# module knows, and 0, which names no KEM, KDF or AEAD.
+IDENTIFIERS = {
+    "kem": [0, *(kem_id for _, kem_id in hpke._KEM_IDS)],
+    "kdf": [0, *hpke.KDF],
+    "aead": [0, *hpke.AEAD],
+}
 
 
 def _argument(length):
@@ -50,6 +57,10 @@ def _functions():
 
 
 def _candidates(parameter):
+    if parameter in IDENTIFIERS:
+        return IDENTIFIERS[parameter]
+    if parameter == "info":
+        return [b""]  # HPKE's info has no length to get wrong
     candidates = [_argument(length) for length in LENGTHS]
     if parameter == "seed":
         candidates.append(None)

@@ -12,13 +12,28 @@ STUB = pathlib.Path(pykyber.__file__).with_name("_pykyber.pyi")
 BARE_CONTAINERS = {"tuple", "list", "dict", "set", "Tuple", "List", "Dict", "Set"}
 
 
+def _parameters(arguments):
+    return [arg.arg for arg in arguments.args if arg.arg != "self"]
+
+
 def _stub_signatures():
-    tree = ast.parse(STUB.read_text())
-    return {
-        node.name: [arg.arg for arg in node.args.args]
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef)
-    }
+    """Function name -> parameters; a method is "Class.method"."""
+    out = {}
+    for node in ast.parse(STUB.read_text()).body:
+        if isinstance(node, ast.FunctionDef):
+            out[node.name] = _parameters(node.args)
+        elif isinstance(node, ast.ClassDef):
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef):
+                    out[node.name + "." + item.name] = _parameters(item.args)
+    return out
+
+
+def _text_parameters(function):
+    # "(seed=None)" -> ["seed"], "()" -> [], "($self, aad)" -> ["aad"]
+    text = function.__text_signature__.strip("()")
+    parts = (part.split("=")[0].strip() for part in text.split(","))
+    return [part for part in parts if part and not part.startswith("$")]
 
 
 def _module_signatures():
@@ -26,9 +41,13 @@ def _module_signatures():
     for name in dir(_pykyber):
         if name.startswith("__"):
             continue
-        # "(seed=None)" -> ["seed"], "()" -> []
-        text = getattr(_pykyber, name).__text_signature__.strip("()")
-        out[name] = [part.split("=")[0].strip() for part in text.split(",") if part.strip()]
+        value = getattr(_pykyber, name)
+        if isinstance(value, type):
+            for method in dir(value):
+                if not method.startswith("_"):
+                    out[name + "." + method] = _text_parameters(getattr(value, method))
+        else:
+            out[name] = _text_parameters(value)
     return out
 
 
@@ -42,10 +61,10 @@ def test_stub_matches_the_compiled_module():
 
 
 def test_every_stub_function_is_fully_annotated():
-    for node in ast.parse(STUB.read_text()).body:
+    for node in ast.walk(ast.parse(STUB.read_text())):
         if isinstance(node, ast.FunctionDef):
             assert node.returns is not None, node.name
-            assert all(arg.annotation is not None for arg in node.args.args), node.name
+            assert all(arg.annotation is not None for arg in node.args.args if arg.arg != "self"), node.name
 
 
 def test_every_function_of_the_package_says_what_it_returns():

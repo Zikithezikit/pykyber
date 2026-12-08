@@ -262,6 +262,53 @@ Key exchanges with OpenSSL 3.5.5's implementation of the three groups agree in b
 
 ---
 
+## HPKE: `pykyber.hpke`
+
+From 3.5.1. HPKE (RFC 9180) encrypts messages to a public key: the KEM gives a fresh shared secret, and HPKE turns it into keys for an AEAD, so there is no key derivation or nonce handling to write yourself.
+
+```python
+import pykyber
+from pykyber.hpke import AEAD, KDF, Suite
+
+suite = Suite(pykyber.ML_KEM_768, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+recipient_keys = pykyber.ML_KEM_768()
+
+# One message: enc and ciphertext both go to the recipient.
+enc, ciphertext = suite.seal(recipient_keys.public_key, b"message", info=b"my app v1")
+assert suite.open(enc, recipient_keys, ciphertext, info=b"my app v1") == b"message"
+
+# Several messages, in order, under one enc.
+enc, sender = suite.sender(recipient_keys.public_key, info=b"my app v1")
+first, second = sender.seal(b"first"), sender.seal(b"second", aad=b"header")
+recipient = suite.recipient(enc, recipient_keys, info=b"my app v1")
+assert recipient.open(first) == b"first"
+assert recipient.open(second, aad=b"header") == b"second"
+assert sender.export(b"label", 32) == recipient.export(b"label", 32)
+```
+
+- `Suite(kem, kdf, aead)` takes one of the six KEM classes below, a `KDF` and an `AEAD` (the enum members or their integer identifiers). Anything else raises `InvalidInputError`, including the Kyber classes and the TLS groups, which have no HPKE identifier.
+- `KDF`: `HKDF_SHA256`, `HKDF_SHA384`, `HKDF_SHA512` (RFC 9180 table 3). `AEAD`: `AES_128_GCM`, `AES_256_GCM`, `CHACHA20_POLY1305`, and `EXPORT_ONLY`, whose contexts only export (table 5).
+- `suite.seal(public_key, plaintext, *, info=b"", aad=b"")` returns `(enc, ciphertext)`. `suite.open(enc, secret_key, ciphertext, *, info=b"", aad=b"")` returns the plaintext. These are the single-shot functions of section 6.1.
+- `suite.sender(public_key, *, info=b"")` returns `(enc, SenderContext)`, and `suite.recipient(enc, secret_key, *, info=b"")` the matching `RecipientContext` (section 5.1.1). `SenderContext.seal(plaintext, *, aad=b"")` and `RecipientContext.open(ciphertext, *, aad=b"")` handle the messages in order. A sender cannot open and a recipient cannot seal. Both have `export(exporter_context, length)`, which gives both sides the same secret of up to 255 times the hash size of the KDF (section 5.3).
+- Keys are bytes or key pairs of the suite's KEM class. For ML-KEM the secret key is the class's `secret_key` (the expanded decapsulation key); the draft writes it as the 64-byte seed, which expands to the same key. A key pair of another class raises `AlgorithmMismatchError`.
+- `info` binds the context to your application and should name it; `aad` is authenticated with one message and not encrypted.
+- `open` raises `OpenError` when the ciphertext does not authenticate: another key, `info` or `aad`, a changed message, or a message out of order. The context then still expects the same message. A context that has sealed or opened 2^64 - 1 messages raises `MessageLimitReachedError`. The KEM's own errors come through as they are, for example `InvalidEncapsulationKeyError` for a public key that fails the check of FIPS 203 section 7.2.
+
+| KEM class | HPKE KEM | Identifier |
+|-----------|----------|------------|
+| `ML_KEM_512` | ML-KEM-512 | `0x0040` |
+| `ML_KEM_768` | ML-KEM-768 | `0x0041` |
+| `ML_KEM_1024` | ML-KEM-1024 | `0x0042` |
+| `ML_KEM_768_P256` | MLKEM768-P256 | `0x0050` |
+| `ML_KEM_1024_P384` | MLKEM1024-P384 | `0x0051` |
+| `ML_KEM_768_X25519` | MLKEM768-X25519 (X-Wing) | `0x647a` |
+
+The identifiers come from draft-ietf-hpke-pq-05, an Internet-Draft. If the RFC changes them, messages sealed under the draft's identifiers will not open under the RFC's. Only the base mode is here: there is no pre-shared key mode, the authenticated modes are not defined for these KEMs, and there is no `DeriveKeyPair` (key pairs come from the KEM classes). The SHAKE KDFs of the draft are not implemented. Tested with the draft's Appendix A vectors for the six HKDF suites, the RFC 9180 vectors for the key schedule, the contexts and export, and messages in both directions with the HPKE of the `cryptography` package (OpenSSL) for ML-KEM-768, ML-KEM-1024, MLKEM768-X25519 and MLKEM1024-P384.
+
+The keys, nonces and exporter secret of a context stay in the compiled module and are wiped when the context is freed. Plaintexts and exported secrets come back as `bytes`, which cannot be wiped. HMAC, SHA-2 and the AEADs come from the RustCrypto `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates; HKDF and HPKE itself are written in this repository.
+
+---
+
 ## Version
 
 `pykyber.__version__` is the version of the installed package as a string, for example `"3.2.0"`. It is compiled into the extension.
@@ -285,6 +332,8 @@ Subclasses, raised by the `ML_KEM_*` classes and the hybrids:
 | `RandomnessError` | the operating system random generator fails |
 | `DecapsulationError` | the P-256 or P-384 point of a hybrid ciphertext or TLS server share is not on the curve, or the X25519 part of a TLS server share gives an all-zero secret |
 | `AlgorithmMismatchError` | an object of another algorithm or parameter set is passed (also a `TypeError`) |
+| `OpenError` | an HPKE ciphertext does not authenticate (`pykyber.hpke`) |
+| `MessageLimitReachedError` | an HPKE context has used all of its sequence numbers |
 
 ```python
 try:
@@ -302,6 +351,8 @@ Subclass of `DeprecationWarning`, emitted once per process on the first use of a
 ## Threads
 
 The ML-KEM, hybrid and TLS classes can be used from several threads at once. Their methods release the GIL while the key generation, encapsulation or decapsulation runs, so calls in different threads run in parallel on separate cores. No method changes the object it is called on, so one key pair can be shared by any number of threads. The deprecated Kyber classes are safe to use from threads too, but hold the GIL for the whole call.
+
+An HPKE context does change: each `seal` or `open` moves its sequence number. Threads can share one context; a lock inside it gives each call its own sequence number. The recipient must still open the messages in the order they were sealed, which across threads is the order the calls got the lock.
 
 ---
 
