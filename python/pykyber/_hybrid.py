@@ -11,10 +11,10 @@ cannot be wiped (secret key and shared secret).
 
 from typing import Optional, Union, cast
 
-from . import _pykyber
+from . import _pykyber, _rfc9935
 from ._mlkem import ML_KEM_768, ML_KEM_1024, _Key, _MlKem
 from ._types import HybridEncapsulationResult, HybridKeypair, MlKemEncapsulationResult
-from ._validation import _validate_ml_kem_seed
+from ._validation import _validate_ml_kem_bytes, _validate_ml_kem_seed
 
 _X25519_BYTES = 32  # scalars and u-coordinates (RFC 7748 section 5)
 _SEED_BYTES = 32  # the decapsulation key of every hybrid here
@@ -67,6 +67,9 @@ class ML_KEM_768_X25519(_Hybrid):
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
     is returned; the ML-KEM and X25519 parts are not available separately.
+
+    Keys can be stored in the PKCS#8 and SubjectPublicKeyInfo files of
+    ``SPEC`` section 5.8, which change with the draft like everything else.
     """
 
     ALGORITHM = "X-Wing"
@@ -74,10 +77,53 @@ class ML_KEM_768_X25519(_Hybrid):
     PUBLIC_KEY_SIZE = ML_KEM_768.PUBLIC_KEY_SIZE + _X25519_BYTES  # pk_M || pk_X
     CIPHERTEXT_SIZE = ML_KEM_768.CIPHERTEXT_SIZE + _X25519_BYTES  # ct_M || ct_X
 
+    _OID = "1.3.6.1.4.1.62253.25722"  # id-XWing (SPEC section 5.8)
     _keygen = staticmethod(_pykyber._ml_kem_768_x25519_keygen)
     _encaps = staticmethod(_pykyber._ml_kem_768_x25519_encaps)
     _decaps = staticmethod(_pykyber._ml_kem_768_x25519_decaps)
     _check_keypair = staticmethod(_pykyber._ml_kem_768_x25519_check_keypair)
+
+    @classmethod
+    def to_pkcs8(cls, secret_key: _Key, *, pem: bool = False) -> bytes:
+        """The secret key as PKCS#8 (``SPEC`` section 5.8.2): DER, or PEM with ``pem=True``.
+
+        The file holds the 32-byte secret key as it is. The result is as
+        secret as the key.
+        """
+        method = cls.ALGORITHM + ".to_pkcs8"
+        secret_key = _validate_ml_kem_bytes(secret_key, "secret_key", cls.ALGORITHM, cls.SECRET_KEY_SIZE, method)
+        der = _rfc9935.one_asymmetric_key(cls._OID, secret_key)
+        return _rfc9935.pem(_rfc9935.PRIVATE_KEY, der) if pem else der
+
+    @classmethod
+    def from_pkcs8(cls, data: _rfc9935.Data) -> HybridKeypair:
+        """A key pair from a PKCS#8 private key (``SPEC`` section 5.8.2): DER bytes, or PEM as str or bytes.
+
+        Raises ``InvalidInputError`` for anything that is not such a key with
+        the OID of X-Wing.
+        """
+        method = cls.ALGORITHM + ".from_pkcs8"
+        der = _rfc9935.to_der(data, _rfc9935.PRIVATE_KEY, method)
+        return cls(_rfc9935.parse_raw_private_key(der, cls._OID, cls.SECRET_KEY_SIZE, method))
+
+    @classmethod
+    def to_spki(cls, public_key: _Key, *, pem: bool = False) -> bytes:
+        """The public key as a SubjectPublicKeyInfo (``SPEC`` section 5.8.1): DER, or PEM with ``pem=True``."""
+        method = cls.ALGORITHM + ".to_spki"
+        public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
+        der = _rfc9935.public_key_der(cls._OID, public_key)
+        return _rfc9935.pem(_rfc9935.PUBLIC_KEY, der) if pem else der
+
+    @classmethod
+    def from_spki(cls, data: _rfc9935.Data) -> bytes:
+        """The raw public key of a SubjectPublicKeyInfo (``SPEC`` section 5.8.1): DER bytes, or PEM as str or bytes.
+
+        Raises ``InvalidInputError`` for anything that is not such a key with
+        the OID of X-Wing.
+        """
+        method = cls.ALGORITHM + ".from_spki"
+        der = _rfc9935.to_der(data, _rfc9935.PUBLIC_KEY, method)
+        return _rfc9935.parse_public_key(der, cls._OID, cls.PUBLIC_KEY_SIZE, method)
 
 
 class _NistCurveHybrid(_Hybrid):
