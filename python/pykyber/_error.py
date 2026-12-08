@@ -48,6 +48,17 @@ class DecapsulationError(KyberError):
     secret."""
 
 
+class OpenError(KyberError):
+    """HPKE could not open a ciphertext (RFC 9180 section 5.2): it was not
+    sealed by the matching context, with this aad, as the next message, or it
+    was changed on the way. The context still expects the same message."""
+
+
+class MessageLimitReachedError(KyberError):
+    """An HPKE context has used all of its sequence numbers (RFC 9180
+    section 5.2). Set up a new context."""
+
+
 class AlgorithmMismatchError(KyberError, TypeError):
     """An object of another algorithm or parameter set was passed.
 

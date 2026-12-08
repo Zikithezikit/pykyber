@@ -19,6 +19,7 @@ mod hybrid;
 pub mod kyber;
 pub(crate) mod mlkem;
 mod nistec;
+mod pyhpke;
 mod pyhybrid;
 mod pymlkem;
 mod pytls;
@@ -234,6 +235,9 @@ mod _pykyber {
         _mlkem_512_check_keypair, _mlkem_512_decaps, _mlkem_512_encaps, _mlkem_512_keygen,
         _mlkem_768_check_keypair, _mlkem_768_decaps, _mlkem_768_encaps, _mlkem_768_keygen,
     };
+
+    #[pymodule_export]
+    use super::pyhpke::{_hpke_setup_recipient, _hpke_setup_sender, HpkeRecipient, HpkeSender};
 
     #[pymodule_export]
     use super::pyhybrid::{

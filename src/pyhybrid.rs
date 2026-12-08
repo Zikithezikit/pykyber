@@ -11,7 +11,7 @@ use pyo3::types::PyBytes;
 
 /// The Python exception for `error`. The curve cases reuse the classes of
 /// the matching ML-KEM failures, with their own message.
-fn to_py(py: Python<'_>, error: HybridError) -> PyErr {
+pub(crate) fn to_py(py: Python<'_>, error: HybridError) -> PyErr {
     let (class, message) = match error {
         HybridError::Kem(error) => return to_py_err(py, error),
         HybridError::EncapsulationKeyPoint => (

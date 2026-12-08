@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added (#150): HPKE (RFC 9180) in `pykyber.hpke`, for encrypting messages to an ML-KEM or hybrid public key: `Suite(kem, kdf, aead)` with single-shot `seal` and `open`, sender and recipient contexts for several messages, and `export`. The six KEM classes go under the HPKE identifiers of draft-ietf-hpke-pq-05, with HKDF-SHA256, HKDF-SHA384 or HKDF-SHA512 and AES-128-GCM, AES-256-GCM, ChaCha20Poly1305 or export-only. Base mode only. Tested with the vectors of RFC 9180 and of the draft, and against the HPKE of the `cryptography` package. New exceptions `OpenError` and `MessageLimitReachedError`.
 - Dependency (issue #150): `hmac` 0.13.0, `sha2` 0.11.0, `aes-gcm` 0.11.1 and `chacha20poly1305` 0.11.0, pinned to those exact versions, are now compiled into the wheel for HPKE. HKDF is written in this repository over their HMAC; the AEADs are theirs. Only `src/symmetric.rs` uses them. They pull in 10 more crates, among them `aes`, which `Cargo.lock` holds at 0.9.2 because later releases need Rust 1.89 (the minimum stays 1.87).
 
 ## v3.5.0
