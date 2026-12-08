@@ -14,9 +14,6 @@
 //! expands its 64-byte seed to (section 3), and the 32-byte seed for the
 //! hybrids, which is the draft's skR (section 4).
 
-// Nothing calls this before the Python bindings (issue #150, next PR) are in.
-#![allow(dead_code)]
-
 use crate::hybrid::{HybridError, MlKem1024P384, MlKem768P256};
 use crate::kyber::error::KyberError;
 use crate::mlkem::kem::{self, SharedSecret};

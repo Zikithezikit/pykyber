@@ -12,6 +12,8 @@ from ._error import (
     InvalidInputError,
     KeyPairMismatchError,
     KyberError,
+    MessageLimitReachedError,
+    OpenError,
     RandomnessError,
 )
 from ._deprecation import KyberDeprecationWarning
@@ -56,10 +58,13 @@ __all__ = [
     "InvalidEncapsulationKeyError",
     "InvalidInputError",
     "KeyPairMismatchError",
+    "MessageLimitReachedError",
+    "OpenError",
     "RandomnessError",
+    "hpke",
 ]
 
-from . import _pykyber
+from . import _pykyber, hpke
 
 # Compiled into the extension, so it is the version of the code that runs.
 __version__: str = _pykyber.__version__
