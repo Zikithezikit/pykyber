@@ -1,5 +1,13 @@
 # Migration
 
+## Upgrading to 3.5
+
+Nothing breaks. Code that runs on 3.4 runs on 3.5 unchanged, and every class gives the same output as before.
+
+- New: `to_pkcs8` and `from_pkcs8` for the private key and `to_spki` and `from_spki` for the public key, on `ML_KEM_768_X25519`. They read and write the X-Wing key files of section 5.8 of `draft-connolly-cfrg-xwing-kem-11`, DER or PEM, under the OID 1.3.6.1.4.1.62253.25722; the private key file holds the 32-byte secret key. The format follows the draft, like the class, so files may not load in implementations of the final RFC. See the [API reference](api.md#hybrid-ml_kem_768_x25519-x-wing).
+- `ML_KEM_768_P256`, `ML_KEM_1024_P384` and the TLS groups still have no key files: their documents define no format.
+- No new dependency. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.4
 
 Code that runs on 3.3 runs on 3.4, and every class gives the same output as before. One value changes:
