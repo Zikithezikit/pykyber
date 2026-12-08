@@ -928,7 +928,14 @@ The OID is under a private enterprise arc (62253); the draft asks IANA only
 for an identifier of its ASN.1 module. If the final RFC assigns another OID
 or changes the format, files written by 3.5 will need converting.
 
-Not checked: interoperability. OpenSSL 3.5.5 and `cryptography` 51.0.1 have
-no X-Wing; an exchange with BouncyCastle 1.87, which has it, was written but
-not run. Also not checked: fuzzing of the reader beyond the byte flips, and
-the timing of anything in this release.
+Interoperability, checked by hand on 2026-12-08 and not in the suite, with
+BouncyCastle 1.87 (`bcprov-jdk18on` from Maven Central, SHA-1 as published)
+on Java 25, through its `X-WING` KeyFactory and KEM. It reads the PKCS#8 and
+SubjectPublicKeyInfo files of pykyber 3.5.0, writes them back byte for byte
+and decapsulates pykyber's ciphertext to the same secret. pykyber reads
+BouncyCastle's own key files, writes them back byte for byte and decapsulates
+its ciphertexts, for its own key pair and for pykyber's. OpenSSL 3.5.5 and
+`cryptography` 51.0.1 have no X-Wing.
+
+Not checked: other X-Wing implementations; fuzzing of the reader beyond the
+byte flips; the timing of anything in this release.
