@@ -905,3 +905,30 @@ generation or the section 7 checks.
 Not checked: key files from producers other than OpenSSL 3.5.5 and the
 `cryptography` package (BouncyCastle, Go, BoringSSL); fuzzing of the reader
 beyond the byte flips; the timing of anything in this release.
+
+# 3.5 checks
+
+## 25. X-Wing key files (no findings)
+
+Key files (#145). `ML_KEM_768_X25519` reads and writes the PKCS#8 and
+SubjectPublicKeyInfo files of section 5.8 of
+`draft-connolly-cfrg-xwing-kem-11`, through the encoder of item 24, which
+now takes the dotted OID (1.3.6.1.4.1.62253.25722 for X-Wing). The private
+key file holds the 32-byte seed as it is, so there is one form and nothing to
+check for consistency: the key pair is rebuilt from the seed, as
+`ML_KEM_768_X25519(seed)` does. The reader encodes the key bytes it found
+again and compares the result with the whole input (`hmac.compare_digest`)
+before the seed is used. The tests run the example pair of the draft's
+Appendix D both ways and flip every byte in front of the key. ML-KEM and
+X-Wing files carry different OIDs and sizes and are refused by each other's
+methods, and `to_pkcs8` and `to_spki` refuse objects of other classes with
+`AlgorithmMismatchError`, as before.
+
+The OID is under a private enterprise arc (62253); the draft asks IANA only
+for an identifier of its ASN.1 module. If the final RFC assigns another OID
+or changes the format, files written by 3.5 will need converting.
+
+Not checked: interoperability. OpenSSL 3.5.5 and `cryptography` 51.0.1 have
+no X-Wing; an exchange with BouncyCastle 1.87, which has it, was written but
+not run. Also not checked: fuzzing of the reader beyond the byte flips, and
+the timing of anything in this release.
