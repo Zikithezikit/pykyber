@@ -55,7 +55,7 @@ keypair = pykyber.ML_KEM_768.from_keys(pk, sk)
 
 #### Key files (RFC 9935)
 
-The four methods below read and write keys in the formats of RFC 9935, the ones OpenSSL 3.5 and the `cryptography` package use: private keys in PKCS#8, public keys in a SubjectPublicKeyInfo, each as DER or PEM. Only the three ML-KEM classes have them. The hybrids and the TLS groups have no standard key format yet.
+The four methods below read and write keys in the formats of RFC 9935, the ones OpenSSL 3.5 and the `cryptography` package use: private keys in PKCS#8, public keys in a SubjectPublicKeyInfo, each as DER or PEM. The three ML-KEM classes have them, and `ML_KEM_768_X25519` has the same four methods for the X-Wing format (see its section). The other two hybrids and the TLS groups have no standard key format yet.
 
 #### `to_pkcs8(secret_key, *, pem: bool = False) -> bytes` *(classmethod)*
 
@@ -176,6 +176,12 @@ assert same.public_key == keypair.public_key
 - `encapsulate(public_key)` checks the ML-KEM part of the key (FIPS 203 section 7.2) and raises `InvalidEncapsulationKeyError` if it fails. The draft asks for no check of the X25519 part, and there is none.
 - `decapsulate(ciphertext, secret_key)` never fails for inputs of the right size. A ciphertext that was not made for the key gives a different secret.
 - `from_keys(public_key, secret_key)` raises `KeyPairMismatchError` if the secret key does not give that public key.
+- `to_pkcs8`, `from_pkcs8`, `to_spki` and `from_spki` read and write the key files of section 5.8 of the draft, under the OID 1.3.6.1.4.1.62253.25722, and are called as for the ML-KEM classes. The private key file holds the 32-byte secret key as it is, so there is only one form; the public key file holds the 1216-byte public key. The reading is as strict as for ML-KEM, and an ML-KEM key file is refused (another OID). The files follow the draft like the rest of the class: if the final RFC changes the format or the OID, files written now will not load in implementations of the RFC. OpenSSL 3.5 and the `cryptography` package have no X-Wing.
+
+```python
+pem = pykyber.ML_KEM_768_X25519.to_pkcs8(keypair, pem=True)
+assert pykyber.ML_KEM_768_X25519.from_pkcs8(pem).public_key == keypair.public_key
+```
 
 The objects are `HybridKeypair` and `HybridEncapsulationResult`, with the properties and methods of `MlKemKeypair` and `MlKemEncapsulationResult` below. Passing an `ML_KEM_*` or `Kyber*` object to this class, or a hybrid object to those, raises `AlgorithmMismatchError`.
 
@@ -186,6 +192,7 @@ ML-KEM-768 with ECDH on P-256, and ML-KEM-1024 with ECDH on P-384. They work lik
 - They implement `draft-irtf-cfrg-concrete-hybrid-kems-04` (`SPEC`), an Internet-Draft that is still being revised. If a later version changes the derivation, keys and ciphertexts made by these classes will not work with it.
 - They are not the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` (RFC 10024), which are the classes `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` below, and they do not work with them.
 - A public key and a ciphertext end in an uncompressed curve point. If it is not a point on the curve, `encapsulate` raises `InvalidEncapsulationKeyError` and `decapsulate` raises `DecapsulationError`. Any other ciphertext of the right size that was not made for the key gives a different secret.
+- They have no key file methods: the draft defines no key format.
 
 | Constant | ML_KEM_768_P256 | ML_KEM_1024_P384 |
 |----------|-----------------|------------------|
