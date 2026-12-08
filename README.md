@@ -39,7 +39,7 @@ bob = pykyber.ML_KEM_768_X25519.encapsulate(alice.public_key)
 assert alice.decapsulate(bob.ciphertext) == bob.shared_secret
 ```
 
-It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. It is not the TLS group `X25519MLKEM768`, although the sizes are the same: that one is `TLS_X25519_ML_KEM_768`, below.
+It follows `draft-connolly-cfrg-xwing-kem-11`, which is not an RFC yet, so keys and ciphertexts may not work with the final standard. Its keys can be saved and loaded in the key files of that draft, with the same `to_pkcs8`, `from_pkcs8`, `to_spki` and `from_spki` as the ML-KEM classes. It is not the TLS group `X25519MLKEM768`, although the sizes are the same: that one is `TLS_X25519_ML_KEM_768`, below.
 
 `ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with the NIST curves, for when the classical part has to be P-256 or P-384. They follow `draft-irtf-cfrg-concrete-hybrid-kems-04`, a draft that is still being revised, and they are not the TLS groups `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, which are `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024`, below.
 
@@ -120,10 +120,11 @@ CI runs the official test vectors on every pull request and on every push to `ma
 | C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
 | Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
 | RFC 9935 Appendix C | 16 keys | The example private keys in the seed, expandedKey and both forms and the example public keys for each parameter set, and four bad private keys that must be refused. |
+| X-Wing draft Appendix D | 2 keys | The example private and public key files of `draft-connolly-cfrg-xwing-kem-11`, for the secret key 00 01 .. 1f. |
 
 RFC 10024 has no vectors for the TLS 1.3 groups, so the tests exchange keys with OpenSSL instead. The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
 
-The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits (for the RFC, the URL) pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
+The vector files are not in the repository. `scripts/fetch_vectors.py` downloads them from the commits (for the RFC and the X-Wing draft text, the URLs) pinned in `tests/vectors/manifest.json` and refuses a file whose SHA-256 differs. To run them yourself:
 
 ```bash
 python scripts/fetch_vectors.py

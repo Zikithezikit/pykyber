@@ -3,7 +3,7 @@
 - [API Reference](api.md): full class and function documentation (ML-KEM, the hybrids `ML_KEM_768_X25519`, `ML_KEM_768_P256` and `ML_KEM_1024_P384`, the TLS 1.3 groups `TLS_X25519_ML_KEM_768` (`X25519MLKEM768`), `TLS_P256_ML_KEM_768` (`SecP256r1MLKEM768`) and `TLS_P384_ML_KEM_1024` (`SecP384r1MLKEM1024`), and the deprecated Kyber classes)
 - [Using PyKyber in a company](enterprise.md): licensing, dependencies, supply chain, security status, support and versioning
 - [Security status](security.md): what is written to be constant-time, what was checked and what was not
-- [Migration](migration.md): upgrading to 3.0, 3.1, 3.2, 3.3 and 3.4, and what changes when you switch from Kyber to ML-KEM
+- [Migration](migration.md): upgrading to 3.0, 3.1, 3.2, 3.3, 3.4 and 3.5, and what changes when you switch from Kyber to ML-KEM
 
 ## Quick links
 
