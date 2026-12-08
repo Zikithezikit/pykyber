@@ -265,8 +265,9 @@ jobs:
                     p.TLS_X25519_ML_KEM_768, p.TLS_P256_ML_KEM_768, p.TLS_P384_ML_KEM_1024):
               a = k(); r = k.encapsulate(a.public_key)
               assert k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret, k.ALGORITHM
-          k = p.ML_KEM_768; a = k()
-          assert k.from_pkcs8(k.to_pkcs8(a, pem=True)).secret_key == a.secret_key, 'RFC 9935 key file'
+          for k in (p.ML_KEM_768, p.ML_KEM_768_X25519):
+              a = k()
+              assert k.from_pkcs8(k.to_pkcs8(a, pem=True)).secret_key == a.secret_key, k.ALGORITHM + ' key file'
           "
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -459,8 +460,8 @@ jobs:
             assert all(k.from_keys(a.public_key, a.secret_key).decapsulate(r.ciphertext) == r.shared_secret
             for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384,
             p.TLS_X25519_ML_KEM_768, p.TLS_P256_ML_KEM_768, p.TLS_P384_ML_KEM_1024) for a in [k()] for r in [k.encapsulate(a.public_key)]);
-            assert all(p.ML_KEM_768.from_pkcs8(p.ML_KEM_768.to_pkcs8(a, pem=True)).secret_key == a.secret_key for a in [p.ML_KEM_768()]);
-            print("pykyber ran ML-KEM-768, the three hybrids, the three TLS groups and an RFC 9935 key file on", sysconfig.get_platform(), sys.version)
+            assert all(k.from_pkcs8(k.to_pkcs8(a, pem=True)).secret_key == a.secret_key for k in (p.ML_KEM_768, p.ML_KEM_768_X25519) for a in [k()]);
+            print("pykyber ran ML-KEM-768, the three hybrids, the three TLS groups and the ML-KEM-768 and X-Wing key files on", sysconfig.get_platform(), sys.version)
 
   sdist:
     runs-on: ubuntu-latest
