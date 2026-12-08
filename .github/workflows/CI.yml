@@ -268,6 +268,11 @@ jobs:
           for k in (p.ML_KEM_768, p.ML_KEM_768_X25519):
               a = k()
               assert k.from_pkcs8(k.to_pkcs8(a, pem=True)).secret_key == a.secret_key, k.ALGORITHM + ' key file'
+          from pykyber.hpke import AEAD, KDF, Suite
+          for aead in (AEAD.AES_128_GCM, AEAD.CHACHA20_POLY1305):
+              s = Suite(p.ML_KEM_768_X25519, KDF.HKDF_SHA256, aead); a = s.kem()
+              enc, ct = s.seal(a.public_key, b'message')
+              assert s.open(enc, a, ct) == b'message', 'HPKE ' + aead.name
           "
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -461,7 +466,10 @@ jobs:
             for k in (p.ML_KEM_768, p.ML_KEM_768_X25519, p.ML_KEM_768_P256, p.ML_KEM_1024_P384,
             p.TLS_X25519_ML_KEM_768, p.TLS_P256_ML_KEM_768, p.TLS_P384_ML_KEM_1024) for a in [k()] for r in [k.encapsulate(a.public_key)]);
             assert all(k.from_pkcs8(k.to_pkcs8(a, pem=True)).secret_key == a.secret_key for k in (p.ML_KEM_768, p.ML_KEM_768_X25519) for a in [k()]);
-            print("pykyber ran ML-KEM-768, the three hybrids, the three TLS groups and the ML-KEM-768 and X-Wing key files on", sysconfig.get_platform(), sys.version)
+            from pykyber.hpke import AEAD, KDF, Suite;
+            assert all(s.open(enc, a, ct) == b"message" for aead in (AEAD.AES_128_GCM, AEAD.CHACHA20_POLY1305)
+            for s in [Suite(p.ML_KEM_768_X25519, KDF.HKDF_SHA256, aead)] for a in [s.kem()] for enc, ct in [s.seal(a.public_key, b"message")]);
+            print("pykyber ran ML-KEM-768, the three hybrids, the three TLS groups, the ML-KEM-768 and X-Wing key files and HPKE on", sysconfig.get_platform(), sys.version)
 
   sdist:
     runs-on: ubuntu-latest
