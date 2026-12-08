@@ -4,7 +4,7 @@
 
 # PyKyber
 
-Post-quantum key encapsulation for Python: ML-KEM (FIPS 203, the standard that came out of CRYSTALS-Kyber), hybrids of ML-KEM with X25519, P-256 or P-384, and the older round-3 Kyber, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates. Licensed MIT OR Apache-2.0.
+Post-quantum key encapsulation for Python: ML-KEM (FIPS 203, the standard that came out of CRYSTALS-Kyber), hybrids of ML-KEM with X25519, P-256 or P-384, and the older round-3 Kyber, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates, and the HMAC and AEADs under HPKE, from the pinned `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates. Licensed MIT OR Apache-2.0.
 
 ## Install
 

@@ -75,5 +75,13 @@
     "files": {
       "draft-connolly-cfrg-xwing-kem-11.txt": "1353f61f0d706199d86b6802eab83cabbb5195b2d99fb35bca20f5e4f83db786"
     }
+  },
+  "hpke": {
+    "repository": "cfrg/draft-irtf-cfrg-hpke",
+    "commit": "5f503c564da00b0687b3de75f1dfbdfc4079ad31",
+    "directory": ".",
+    "files": {
+      "test-vectors.json": "61fc662f01996cd06d713dacf5e133167bd309a1f329442d53f1e21a47b3ede6"
+    }
   }
 }
