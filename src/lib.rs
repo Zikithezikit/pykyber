@@ -22,6 +22,7 @@ mod pyhybrid;
 mod pymlkem;
 mod pytls;
 mod pyxwing;
+mod symmetric;
 mod tls;
 mod x25519;
 mod xwing;
