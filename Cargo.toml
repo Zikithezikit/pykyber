@@ -14,14 +14,23 @@ crate-type = ["lib", "cdylib"]
 [dependencies]
 pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py311"] }
 zeroize = { version = "1.7", features = ["derive"] }
-# The curves of the hybrid KEMs are the only third-party cryptography at
-# runtime (issues #58 and #63). Pinned exactly: the curve code changes only
-# when we review it. X25519 uses only the Montgomery ladder, see
-# `src/x25519.rs`. P-256 and P-384 use only the group arithmetic (no ECDSA, no
+# The third-party cryptography at runtime is the curves of the hybrid KEMs
+# (issues #58 and #63) and the symmetric primitives of HPKE (#150), each
+# pinned exactly: that code changes only when we review it. X25519 uses only
+# the Montgomery ladder, see `src/x25519.rs`. P-256 and P-384 use only the group arithmetic (no ECDSA, no
 # key formats, no precomputed tables), see `src/nistec.rs`.
 curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
 p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
 p384 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
+# The symmetric primitives of HPKE (issue #150): HKDF is built on `hmac` and
+# `sha2`, and the AEADs are `aes-gcm` and `chacha20poly1305`. Pinned exactly
+# and used only through `src/symmetric.rs`, like the curves above. `sha2`
+# stays at 0.11.0, the last release that builds with Rust 1.87, and for the
+# same reason Cargo.lock holds `aes` (from `aes-gcm`) at 0.9.2.
+aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "zeroize"] }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
+hmac = { version = "=0.13.0", features = ["zeroize"] }
+sha2 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
 # Only the operating system generator (`SysRng`, from `getrandom`) and the
 # `TryCryptoRng` trait are used; no userspace generator is compiled in.
 rand = { version = "0.10", default-features = false, features = ["sys_rng"] }

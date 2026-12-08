@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dependency (issue #150): `hmac` 0.13.0, `sha2` 0.11.0, `aes-gcm` 0.11.1 and `chacha20poly1305` 0.11.0, pinned to those exact versions, are now compiled into the wheel for HPKE. HKDF is written in this repository over their HMAC; the AEADs are theirs. Only `src/symmetric.rs` uses them. They pull in 10 more crates, among them `aes`, which `Cargo.lock` holds at 0.9.2 because later releases need Rust 1.89 (the minimum stays 1.87).
+
 ## v3.5.0
 
 Released 2026-12-08. `ML_KEM_768_X25519` reads and writes X-Wing keys in the key files of its draft, as the ML-KEM classes do for RFC 9935 since 3.4. The output of every class is unchanged. See "Upgrading to 3.5" in `docs/migration.md`.

@@ -4,7 +4,7 @@ PyKyber is a post-quantum KEM library: ML-KEM (FIPS 203), hybrids of ML-KEM
 with X25519, P-256 and P-384, the TLS 1.3 hybrid groups and the legacy round-3
 Kyber classes, implemented from scratch in Rust and exposed to Python through
 PyO3. The only third-party crypto at runtime is the curve arithmetic of the
-hybrids, from three pinned crates. This file covers how to work on the repo;
+hybrids and the HMAC and AEADs under HPKE, from seven pinned crates. This file covers how to work on the repo;
 `AGENTS.md` is the binding rulebook for humans *and* AI agents.
 
 ## Development setup
