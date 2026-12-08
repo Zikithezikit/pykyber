@@ -28,10 +28,13 @@ _SEED = 0x80  # seed [0] IMPLICIT OCTET STRING, primitive
 # A length of 128 or more is this bit plus the number of length bytes that follow (X.690 8.1.3.5).
 _LONG_LENGTH = 0x80
 _BITS_PER_BYTE = 8
-
-# id-alg-ml-kem-512/768/1024 is this arc plus 1, 2 or 3 (RFC 9935 section 3).
-_KEMS_OID = "2.16.840.1.101.3.4.4"
-_KEMS_OID_DER = bytes.fromhex("6086480165030404")  # the contents octets of _KEMS_OID
+# An OID's first two arcs X.Y share one subidentifier, X * 40 + Y (X.690 8.19.4).
+_ARCS_PER_ROOT = 40
+# Each subidentifier is written in groups of 7 bits, most significant first; every
+# byte but the last has its top bit set (X.690 8.19.2).
+_GROUP_BITS = _BITS_PER_BYTE - 1
+_GROUP_MASK = (1 << _GROUP_BITS) - 1
+_MORE_GROUPS = 1 << _GROUP_BITS
 _VERSION = 0  # OneAsymmetricKey v1 (RFC 5958): no attributes, no publicKey
 _UNUSED_BITS = 0  # first byte of a BIT STRING that holds whole bytes (X.690 8.6.2.2)
 
@@ -40,11 +43,6 @@ PUBLIC_KEY = "PUBLIC KEY"
 _PEM_LINE = 64  # base64 characters per line (RFC 7468 section 2)
 
 Data = Union[bytes, str]
-
-
-def oid(arc: int) -> str:
-    """The dotted OID of a parameter set, for messages."""
-    return f"{_KEMS_OID}.{arc}"
 
 
 def _der(tag: int, content: bytes) -> bytes:
@@ -56,12 +54,26 @@ def _der(tag: int, content: bytes) -> bytes:
     return bytes([tag, _LONG_LENGTH | count]) + size.to_bytes(count, "big") + content
 
 
-def _algorithm(arc: int) -> bytes:
-    """AlgorithmIdentifier of a parameter set; the parameters are absent (RFC 9935 section 3)."""
-    return _der(_SEQUENCE, _der(_OBJECT_IDENTIFIER, _KEMS_OID_DER + bytes([arc])))
+def _oid_der(oid: str) -> bytes:
+    """The contents octets of a dotted OID (X.690 8.19)."""
+    first, second, *rest = (int(arc) for arc in oid.split("."))
+    contents = bytearray()
+    for value in (first * _ARCS_PER_ROOT + second, *rest):
+        groups = [value & _GROUP_MASK]
+        value >>= _GROUP_BITS
+        while value:
+            groups.append(value & _GROUP_MASK | _MORE_GROUPS)
+            value >>= _GROUP_BITS
+        contents += bytes(reversed(groups))
+    return bytes(contents)
 
 
-def private_key_der(arc: int, seed: Optional[bytes], expanded: Optional[bytes]) -> bytes:
+def _algorithm(oid: str) -> bytes:
+    """AlgorithmIdentifier with the parameters absent (RFC 9935 section 3)."""
+    return _der(_SEQUENCE, _der(_OBJECT_IDENTIFIER, _oid_der(oid)))
+
+
+def private_key_der(oid: str, seed: Optional[bytes], expanded: Optional[bytes]) -> bytes:
     """OneAsymmetricKey with the seed, expandedKey or both CHOICE (RFC 9935 section 6)."""
     if seed is not None and expanded is not None:
         choice = _der(_SEQUENCE, _der(_OCTET_STRING, seed) + _der(_OCTET_STRING, expanded))
@@ -71,16 +83,16 @@ def private_key_der(arc: int, seed: Optional[bytes], expanded: Optional[bytes]) 
         assert expanded is not None, "a private key needs the seed, the expanded key or both"
         choice = _der(_OCTET_STRING, expanded)
     version = _der(_INTEGER, bytes([_VERSION]))
-    return _der(_SEQUENCE, version + _algorithm(arc) + _der(_OCTET_STRING, choice))
+    return _der(_SEQUENCE, version + _algorithm(oid) + _der(_OCTET_STRING, choice))
 
 
-def public_key_der(arc: int, public_key: bytes) -> bytes:
+def public_key_der(oid: str, public_key: bytes) -> bytes:
     """SubjectPublicKeyInfo; the key is the raw encapsulation key (RFC 9935 section 4)."""
-    return _der(_SEQUENCE, _algorithm(arc) + _der(_BIT_STRING, bytes([_UNUSED_BITS]) + public_key))
+    return _der(_SEQUENCE, _algorithm(oid) + _der(_BIT_STRING, bytes([_UNUSED_BITS]) + public_key))
 
 
 def parse_private_key(
-    der: bytes, arc: int, seed_size: int, expanded_size: int, method: str
+    der: bytes, oid: str, seed_size: int, expanded_size: int, method: str
 ) -> tuple[Optional[bytes], Optional[bytes]]:
     """``(seed, expandedKey)`` of a private key in one of the three forms; the one that is absent is None.
 
@@ -96,20 +108,20 @@ def parse_private_key(
         (der[max(seed_end - seed_size, 0):max(seed_end, 0)], der[-expanded_size:]),
     )
     for seed, expanded in candidates:
-        if hmac.compare_digest(private_key_der(arc, seed, expanded), der):
+        if hmac.compare_digest(private_key_der(oid, seed, expanded), der):
             return seed, expanded
     raise InvalidInputError(
-        f"Invalid private key for {method}: expected PKCS#8 as in RFC 9935, with the OID {oid(arc)} "
+        f"Invalid private key for {method}: expected PKCS#8 as in RFC 9935, with the OID {oid} "
         f"and the seed, expandedKey or both form."
     )
 
 
-def parse_public_key(der: bytes, arc: int, size: int, method: str) -> bytes:
+def parse_public_key(der: bytes, oid: str, size: int, method: str) -> bytes:
     """The key of a SubjectPublicKeyInfo of this parameter set."""
     public_key = der[-size:]
-    if public_key_der(arc, public_key) != der:
+    if public_key_der(oid, public_key) != der:
         raise InvalidInputError(
-            f"Invalid public key for {method}: expected a SubjectPublicKeyInfo as in RFC 9935, with the OID {oid(arc)}."
+            f"Invalid public key for {method}: expected a SubjectPublicKeyInfo as in RFC 9935, with the OID {oid}."
         )
     return public_key
 

@@ -112,7 +112,7 @@ class _StandardMlKem(_MlKem):
     """The three ML-KEM parameter sets: ``_MlKem`` plus the key formats of
     RFC 9935, which the hybrids built on ``_MlKem`` do not have."""
 
-    _OID_ARC: int  # the OID is 2.16.840.1.101.3.4.4 and this arc (RFC 9935 section 3)
+    _OID: str  # id-alg-ml-kem-512, -768 or -1024 (RFC 9935 section 3)
 
     @classmethod
     def to_pkcs8(cls, secret_key: _Key, *, pem: bool = False) -> bytes:
@@ -126,9 +126,9 @@ class _StandardMlKem(_MlKem):
         method = cls.ALGORITHM + ".to_pkcs8"
         expanded = _validate_ml_kem_bytes(secret_key, "secret_key", cls.ALGORITHM, cls.SECRET_KEY_SIZE, method)
         if isinstance(secret_key, MlKemKeypair) and secret_key.seed is not None:
-            der = _rfc9935.private_key_der(cls._OID_ARC, secret_key.seed, None)
+            der = _rfc9935.private_key_der(cls._OID, secret_key.seed, None)
         else:
-            der = _rfc9935.private_key_der(cls._OID_ARC, None, expanded)
+            der = _rfc9935.private_key_der(cls._OID, None, expanded)
         return _rfc9935.pem(_rfc9935.PRIVATE_KEY, der) if pem else der
 
     @classmethod
@@ -147,7 +147,7 @@ class _StandardMlKem(_MlKem):
         """
         method = cls.ALGORITHM + ".from_pkcs8"
         der = _rfc9935.to_der(data, _rfc9935.PRIVATE_KEY, method)
-        seed, expanded = _rfc9935.parse_private_key(der, cls._OID_ARC, cls.SEED_SIZE, cls.SECRET_KEY_SIZE, method)
+        seed, expanded = _rfc9935.parse_private_key(der, cls._OID, cls.SEED_SIZE, cls.SECRET_KEY_SIZE, method)
         if seed is None:
             assert expanded is not None  # parse_private_key returns one of the two at least
             # dk = dk_PKE || ek || H(ek) || z (FIPS 203 Algorithm 16)
@@ -166,7 +166,7 @@ class _StandardMlKem(_MlKem):
         """The public key as a SubjectPublicKeyInfo (RFC 9935 section 4): DER, or PEM with ``pem=True``."""
         method = cls.ALGORITHM + ".to_spki"
         public_key = _validate_ml_kem_bytes(public_key, "public_key", cls.ALGORITHM, cls.PUBLIC_KEY_SIZE, method)
-        der = _rfc9935.public_key_der(cls._OID_ARC, public_key)
+        der = _rfc9935.public_key_der(cls._OID, public_key)
         return _rfc9935.pem(_rfc9935.PUBLIC_KEY, der) if pem else der
 
     @classmethod
@@ -179,14 +179,14 @@ class _StandardMlKem(_MlKem):
         """
         method = cls.ALGORITHM + ".from_spki"
         der = _rfc9935.to_der(data, _rfc9935.PUBLIC_KEY, method)
-        return _rfc9935.parse_public_key(der, cls._OID_ARC, cls.PUBLIC_KEY_SIZE, method)
+        return _rfc9935.parse_public_key(der, cls._OID, cls.PUBLIC_KEY_SIZE, method)
 
 
 class ML_KEM_512(_StandardMlKem):
     """ML-KEM-512 (FIPS 203, security category 1)."""
 
     ALGORITHM = "ML-KEM-512"
-    _OID_ARC = 1
+    _OID = "2.16.840.1.101.3.4.4.1"
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=2, du=10, dv=4)
     _keygen = staticmethod(_pykyber._mlkem_512_keygen)
     _encaps = staticmethod(_pykyber._mlkem_512_encaps)
@@ -198,7 +198,7 @@ class ML_KEM_768(_StandardMlKem):
     """ML-KEM-768 (FIPS 203, security category 3; NIST's recommended default)."""
 
     ALGORITHM = "ML-KEM-768"
-    _OID_ARC = 2
+    _OID = "2.16.840.1.101.3.4.4.2"
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=3, du=10, dv=4)
     _keygen = staticmethod(_pykyber._mlkem_768_keygen)
     _encaps = staticmethod(_pykyber._mlkem_768_encaps)
@@ -210,7 +210,7 @@ class ML_KEM_1024(_StandardMlKem):
     """ML-KEM-1024 (FIPS 203, security category 5)."""
 
     ALGORITHM = "ML-KEM-1024"
-    _OID_ARC = 3
+    _OID = "2.16.840.1.101.3.4.4.3"
     PUBLIC_KEY_SIZE, SECRET_KEY_SIZE, CIPHERTEXT_SIZE = _sizes(k=4, du=11, dv=5)
     _keygen = staticmethod(_pykyber._mlkem_1024_keygen)
     _encaps = staticmethod(_pykyber._mlkem_1024_encaps)
