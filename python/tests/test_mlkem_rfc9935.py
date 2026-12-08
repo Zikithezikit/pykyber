@@ -116,8 +116,8 @@ def test_other_parameter_sets_and_algorithms_are_refused(cls):
     for foreign in (pykyber.Kyber768(), pykyber.ML_KEM_768_X25519()):
         with pytest.raises(AlgorithmMismatchError):
             cls.to_pkcs8(foreign)
-    # The hybrids and the TLS groups have no standard key format.
-    for hybrid in (pykyber.ML_KEM_768_X25519, pykyber.ML_KEM_768_P256, pykyber.TLS_X25519_ML_KEM_768):
+    # The NIST-curve hybrids and the TLS groups have no key format (X-Wing's is in test_ml_kem_768_x25519_keys.py).
+    for hybrid in (pykyber.ML_KEM_768_P256, pykyber.ML_KEM_1024_P384, pykyber.TLS_X25519_ML_KEM_768):
         assert not hasattr(hybrid, "to_pkcs8") and not hasattr(hybrid, "from_spki")
 
 

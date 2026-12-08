@@ -110,7 +110,8 @@ class _MlKem:
 
 class _StandardMlKem(_MlKem):
     """The three ML-KEM parameter sets: ``_MlKem`` plus the key formats of
-    RFC 9935, which the hybrids built on ``_MlKem`` do not have."""
+    RFC 9935. The hybrids built on ``_MlKem`` don't inherit them; X-Wing has
+    its own (``_hybrid.py``)."""
 
     _OID: str  # id-alg-ml-kem-512, -768 or -1024 (RFC 9935 section 3)
 

@@ -1,6 +1,8 @@
 """The ML-KEM key formats of RFC 9935: private keys in PKCS#8
 (OneAsymmetricKey, RFC 5958) and public keys in a SubjectPublicKeyInfo
-(RFC 5280), as DER or as PEM (RFC 7468).
+(RFC 5280), as DER or as PEM (RFC 7468). X-Wing (draft-connolly-cfrg-xwing-kem
+section 5.8) uses the same two structures, with its private key stored as it
+is in the privateKey field.
 
 Every field of these structures has a fixed size for a given parameter set,
 so the encoding of a key is fixed by the key bytes alone. A file is read by
@@ -73,6 +75,12 @@ def _algorithm(oid: str) -> bytes:
     return _der(_SEQUENCE, _der(_OBJECT_IDENTIFIER, _oid_der(oid)))
 
 
+def one_asymmetric_key(oid: str, private_key: bytes) -> bytes:
+    """OneAsymmetricKey version 0 (RFC 5958) whose privateKey OCTET STRING holds ``private_key``."""
+    version = _der(_INTEGER, bytes([_VERSION]))
+    return _der(_SEQUENCE, version + _algorithm(oid) + _der(_OCTET_STRING, private_key))
+
+
 def private_key_der(oid: str, seed: Optional[bytes], expanded: Optional[bytes]) -> bytes:
     """OneAsymmetricKey with the seed, expandedKey or both CHOICE (RFC 9935 section 6)."""
     if seed is not None and expanded is not None:
@@ -82,12 +90,11 @@ def private_key_der(oid: str, seed: Optional[bytes], expanded: Optional[bytes]) 
     else:
         assert expanded is not None, "a private key needs the seed, the expanded key or both"
         choice = _der(_OCTET_STRING, expanded)
-    version = _der(_INTEGER, bytes([_VERSION]))
-    return _der(_SEQUENCE, version + _algorithm(oid) + _der(_OCTET_STRING, choice))
+    return one_asymmetric_key(oid, choice)
 
 
 def public_key_der(oid: str, public_key: bytes) -> bytes:
-    """SubjectPublicKeyInfo; the key is the raw encapsulation key (RFC 9935 section 4)."""
+    """SubjectPublicKeyInfo holding the raw public key (RFC 9935 section 4; X-Wing draft section 5.8.1)."""
     return _der(_SEQUENCE, _algorithm(oid) + _der(_BIT_STRING, bytes([_UNUSED_BITS]) + public_key))
 
 
@@ -116,12 +123,23 @@ def parse_private_key(
     )
 
 
+def parse_raw_private_key(der: bytes, oid: str, size: int, method: str) -> bytes:
+    """The ``size`` key bytes of a ``one_asymmetric_key`` with this OID."""
+    private_key = der[-size:]
+    if not hmac.compare_digest(one_asymmetric_key(oid, private_key), der):
+        raise InvalidInputError(
+            f"Invalid private key for {method}: expected PKCS#8 with the OID {oid} and a {size}-byte key."
+        )
+    return private_key
+
+
 def parse_public_key(der: bytes, oid: str, size: int, method: str) -> bytes:
-    """The key of a SubjectPublicKeyInfo of this parameter set."""
+    """The ``size`` key bytes of a SubjectPublicKeyInfo with this OID."""
     public_key = der[-size:]
     if public_key_der(oid, public_key) != der:
         raise InvalidInputError(
-            f"Invalid public key for {method}: expected a SubjectPublicKeyInfo as in RFC 9935, with the OID {oid}."
+            f"Invalid public key for {method}: expected a SubjectPublicKeyInfo with the OID {oid} "
+            f"and a {size}-byte key."
         )
     return public_key
 

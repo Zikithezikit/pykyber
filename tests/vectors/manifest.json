@@ -69,5 +69,11 @@
     "files": {
       "rfc9935.txt": "9a369bca93a613d0b89b8f4ed119ba9ded91c00acd97ae5b9a2f9b3f02e49b4f"
     }
+  },
+  "xwing_draft": {
+    "url": "https://www.ietf.org/archive/id/{path}",
+    "files": {
+      "draft-connolly-cfrg-xwing-kem-11.txt": "1353f61f0d706199d86b6802eab83cabbb5195b2d99fb35bca20f5e4f83db786"
+    }
   }
 }
