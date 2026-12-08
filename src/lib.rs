@@ -14,6 +14,7 @@
     unused_results
 )]
 
+mod hpke;
 mod hybrid;
 pub mod kyber;
 pub(crate) mod mlkem;

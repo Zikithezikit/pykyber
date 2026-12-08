@@ -213,8 +213,9 @@ where
     /// here, the ML-KEM part by its FIPS 203 section 7.2 check. The generator
     /// yields the ML-KEM `m` first and the seed of the ephemeral scalar
     /// second, which is the `randomness` layout of EncapsDerand (framework
-    /// appendix A). The draft's vectors therefore run through this function.
-    fn encaps_with<R: TryCryptoRng>(
+    /// appendix A). The draft's vectors therefore run through this function,
+    /// and so do HPKE's (`src/hpke.rs`).
+    pub(crate) fn encaps_with<R: TryCryptoRng>(
         pk: &[u8],
         rng: &mut R,
     ) -> Result<(SharedSecret, Vec<u8>), HybridError> {
