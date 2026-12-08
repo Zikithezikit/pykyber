@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "pykyber"
-version = "3.5.0"
+version = "3.5.1"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
