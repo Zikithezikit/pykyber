@@ -939,3 +939,58 @@ its ciphertexts, for its own key pair and for pykyber's. OpenSSL 3.5.5 and
 
 Not checked: other X-Wing implementations; fuzzing of the reader beyond the
 byte flips; the timing of anything in this release.
+
+# 3.5.1 checks
+
+## 26. HPKE (no findings)
+
+HPKE (#150). `src/hpke.rs` is the base mode of RFC 9180 over the six KEMs,
+under the KEM identifiers of draft-ietf-hpke-pq-05, and `src/symmetric.rs`
+holds HKDF, written from RFC 5869 over the `hmac` crate, and the AEADs. The
+key schedule and the contexts copy, join and XOR secret bytes at public
+lengths and branch only on lengths, the suite and the sequence number. The
+shared secret, the outputs of the key schedule and the keys of a context are
+`Zeroizing`. A failed Open drops its buffer, so no unauthenticated plaintext
+leaves the module, whatever the AEAD crate leaves in it (the class of
+RUSTSEC-2023-0096 in aes-gcm 0.10.0 to 0.10.2). The sequence number is a
+`u64` checked before the AEAD runs, so no nonce is used twice and running
+out of it is MessageLimitReachedError; a failed Open does not move it. A
+sender cannot open and a recipient cannot seal (section 5.2).
+
+Dependencies: `hmac` 0.13.0, `sha2` 0.11.0, `aes-gcm` 0.11.1 and
+`chacha20poly1305` 0.11.0, pinned exactly, with 10 crates under them.
+`Cargo.lock` holds `aes` at 0.9.2: 0.9.3 and later need Rust 1.89, and what
+they add is speed (VAES) and smaller round keys, not security fixes. Read in
+their sources: aes-gcm compares the tag with the `CtEq` of `ctutils`, and
+chacha20poly1305 with the constant-time `verify` of `universal-hash`. `aes`
+falls back to a constant-time fixsliced implementation without the AES
+instructions. The portable GHASH (`polyval`) and Poly1305 code is
+constant-time only where multiplication is, as their READMEs say. The RustSec
+database of 2026-12-08 (`cargo audit`) has three old advisories for these
+crates, RUSTSEC-2023-0096 (aes-gcm), RUSTSEC-2021-0100 (sha2) and
+RUSTSEC-2019-0029 (chacha20), all fixed long before the versions pinned, and
+none for the versions in use.
+
+Python: `pykyber.hpke` keeps each context in Rust, so Python holds no key or
+nonce, and a lock per context keeps the sequence number in step between
+threads. Plaintexts and exports come back as `bytes`, which cannot be wiped
+(items 12, 18 and 20). `test_wrong_lengths.py` calls both setup functions
+with every KEM, KDF and AEAD identifier, an unknown one, and keys and
+encapsulations of every length the classes declare, plus and minus one:
+about 450 000 calls, each an ordinary exception or a context.
+
+CodeQL flags the two empty salts of the key schedule (LabeledExtract for
+psk_id_hash and info_hash) as hard-coded cryptographic values. RFC 9180
+section 5.1 specifies them, and psk_id and info are public, so these are
+false positives; they are left for the maintainer to dismiss.
+
+Tests: the RFC 9180 vectors (the key schedule, contexts and exports of 32
+base-mode suites, and the AEADs over the encryptions of 96 vectors), the six
+HKDF suites of the draft in both directions, with its ikmE replayed as the
+encapsulation randomness, and messages both ways with `cryptography` 51.0.1
+for ML-KEM-768, ML-KEM-1024, X-Wing and MLKEM1024-P384.
+
+Not checked: the timing and assembly of the HPKE code and of the new crates
+in our build; interoperability for ML-KEM-512 and MLKEM768-P256, which
+`cryptography` does not have; the PSK mode, DeriveKeyPair and the SHAKE KDFs
+of the draft, which are not implemented.
