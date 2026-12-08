@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.5.0
+
+Released 2026-12-08. `ML_KEM_768_X25519` reads and writes X-Wing keys in the key files of its draft, as the ML-KEM classes do for RFC 9935 since 3.4. The output of every class is unchanged. See "Upgrading to 3.5" in `docs/migration.md`.
+
 - Added (#145): `ML_KEM_768_X25519` reads and writes X-Wing keys in the key files of draft-connolly-cfrg-xwing-kem-11 section 5.8: `to_pkcs8` and `from_pkcs8` for the private key, a PKCS#8 file that holds the 32-byte secret key, and `to_spki` and `from_spki` for the public key, as DER or PEM, under the OID 1.3.6.1.4.1.62253.25722. Tested with the example keys of the draft's Appendix D. Like the class, the format follows the draft and changes if the final RFC changes it. The other two hybrids and the TLS groups still have no key format. No new dependency.
 
 ## v3.4.0
