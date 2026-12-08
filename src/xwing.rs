@@ -159,8 +159,9 @@ pub(crate) fn public_key(sk: &[u8]) -> Result<Vec<u8>, KyberError> {
 /// half goes first: its section 7.2 check then runs before any randomness is
 /// drawn, and `m` is the first half and `ek_X` the second half of what the
 /// generator yields, which is the `eseed` layout of EncapsulateDerand
-/// (section 5.4.1). The draft's vectors therefore run through this function.
-fn encaps_with<R: TryCryptoRng>(
+/// (section 5.4.1). The draft's vectors therefore run through this function,
+/// and so do HPKE's (`src/hpke.rs`).
+pub(crate) fn encaps_with<R: TryCryptoRng>(
     pk: &[u8],
     rng: &mut R,
 ) -> Result<(SharedSecret, Vec<u8>), KyberError> {

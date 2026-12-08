@@ -8,7 +8,7 @@
 //! in `Zeroizing` buffers, and the crates wipe their key states when dropped
 //! (their `zeroize` features).
 
-// Nothing calls the module yet: HPKE comes in the next commit.
+// Nothing calls this before the Python bindings of HPKE (issue #150) are in.
 #![allow(dead_code)]
 
 use aes_gcm::aead::{AeadInOut, KeyInit, Nonce, Tag};
