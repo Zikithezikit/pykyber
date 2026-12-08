@@ -4,7 +4,7 @@
 
 # PyKyber
 
-Post-quantum key encapsulation for Python: ML-KEM (FIPS 203, the standard that came out of CRYSTALS-Kyber), hybrids of ML-KEM with X25519, P-256 or P-384, and the older round-3 Kyber, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates, and the HMAC and AEADs under HPKE, from the pinned `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates. Licensed MIT OR Apache-2.0.
+Post-quantum key encapsulation for Python: ML-KEM (FIPS 203, the standard that came out of CRYSTALS-Kyber), hybrids of ML-KEM with X25519, P-256 or P-384, HPKE over both, and the older round-3 Kyber, written in Rust with no Python dependencies. ML-KEM, Kyber and Keccak are implemented in this repository; the only third-party cryptography is the elliptic-curve arithmetic, from the pinned `curve25519-dalek`, `p256` and `p384` crates, and the HMAC and AEADs under HPKE, from the pinned `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates. Licensed MIT OR Apache-2.0.
 
 ## Install
 
@@ -56,6 +56,21 @@ assert client.decapsulate(server.ciphertext) == server.shared_secret
 The shared secret is the two component secrets side by side, 64 or 80 bytes, as the RFC defines it. It is the input of the TLS 1.3 key schedule and not a key for anything else: outside TLS, use the hybrid classes above. These classes and the ones above do not work with each other.
 
 Key exchanges with OpenSSL 3.5.5's own implementation of the three groups agree in both directions (checked on 2026-12-04; the test is `python/tests/test_tls_hybrid_groups.py`). RFC 10024 has no test vectors.
+
+## HPKE
+
+`pykyber.hpke` encrypts messages to an ML-KEM or hybrid public key with HPKE (RFC 9180): the KEM gives a fresh secret, and HPKE derives the AEAD key and nonces from it.
+
+```python
+from pykyber.hpke import AEAD, KDF, Suite
+
+suite = Suite(pykyber.ML_KEM_768, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+alice = pykyber.ML_KEM_768()
+enc, ciphertext = suite.seal(alice.public_key, b"hello", info=b"my app")
+assert suite.open(enc, alice, ciphertext, info=b"my app") == b"hello"
+```
+
+It works with the three ML-KEM classes and the three hybrids, in base mode, under the KEM identifiers of `draft-ietf-hpke-pq-05`, which is not an RFC yet. Messages pass in both directions with the HPKE of the `cryptography` package for the four of these KEMs it has. See the [API reference](docs/api.md#hpke-pykyberhpke).
 
 ## Sizes
 
@@ -120,6 +135,8 @@ CI runs the official test vectors on every pull request and on every push to `ma
 | C2SP CCTV ML-KEM | 2595 keys and more | 2595 encapsulation keys that fail the modulus check, the unlucky-sampling and `strcmp` vectors, and the accumulated hash of 10 000 runs per parameter set. |
 | Wycheproof X25519 and ECDH for P-256 and P-384 | 1663 | The curve code behind the hybrids, with points that must be refused. |
 | RFC 9935 Appendix C | 16 keys | The example private keys in the seed, expandedKey and both forms and the example public keys for each parameter set, and four bad private keys that must be refused. |
+| RFC 9180 test vectors | 32 suites | The key schedule, the 257 encryptions and the exports of every base-mode suite with the KDFs and AEADs above, started from the vector's shared secret, since its KEMs are classical. |
+| HPKE PQ draft Appendix A | 6 suites | One HKDF suite per KEM of `draft-ietf-hpke-pq-05`, through the whole stack, the KEM included. |
 | X-Wing draft Appendix D | 2 keys | The example private and public key files of `draft-connolly-cfrg-xwing-kem-11`, for the secret key 00 01 .. 1f. |
 
 RFC 10024 has no vectors for the TLS 1.3 groups, so the tests exchange keys with OpenSSL instead. The X-Wing and hybrid-KEM drafts' own vectors run too, as do a comparison with the RustCrypto `ml-kem` crate and 9 vectors that pin the output of the deprecated Kyber classes to version 1.0.5.
