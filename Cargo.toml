@@ -30,7 +30,7 @@ p384 = { version = "=0.14.0", default-features = false, features = ["arithmetic"
 aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "zeroize"] }
 chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
 hmac = { version = "=0.13.0", features = ["zeroize"] }
-sha2 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2 = { version = "=0.11.3", default-features = false, features = ["zeroize"] }
 # Only the operating system generator (`SysRng`, from `getrandom`) and the
 # `TryCryptoRng` trait are used; no userspace generator is compiled in.
 rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
