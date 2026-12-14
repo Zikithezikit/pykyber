@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: `from_pkcs8` and `from_spki` raised a `UnicodeEncodeError` for text with a lone surrogate (`"\ud800"`). They raise `InvalidInputError` now, like every other refusal.
+
 ## v3.5.1
 
 Released 2026-12-08. The new module `pykyber.hpke` encrypts messages to an ML-KEM or hybrid public key with HPKE (RFC 9180). The output of every class is unchanged, and no existing API changes. See "Upgrading to 3.5.1" in `docs/migration.md`.
