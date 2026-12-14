@@ -1,5 +1,14 @@
 # Migration
 
+## Upgrading to 3.5.2
+
+A fix release, after a review of 3.5.1. Every class gives the same output as before, and messages sealed by 3.5.1 open on 3.5.2. Two calls in `pykyber.hpke` that went wrong quietly now raise an error:
+
+- `Suite(kem, kdf, aead)` with a `KDF` member where the `AEAD` goes, or an `AEAD` member where the `KDF` goes, raises `InvalidInputError`. 3.5.1 read each as the member of the other enum with the same number, so `Suite(kem, AEAD.AES_256_GCM, KDF.HKDF_SHA256)` was a suite with HKDF-SHA384 and AES-128-GCM. If your code has the two swapped, put them in order and check which algorithms you meant; to open messages that 3.5.1 sealed that way, name the suite it really used, here `Suite(kem, KDF.HKDF_SHA384, AEAD.AES_128_GCM)`.
+- `SenderContext.seal` raises a `KyberError` in a process other than the one that set the context up. After `os.fork()` both processes had the same key and sequence number, and sealing in both used one nonce twice. Set up a context in each process. `open`, `export` and the single-shot `suite.seal` are unchanged.
+- `from_pkcs8` and `from_spki` raise `InvalidInputError` for text with a lone surrogate, where 3.5.1 let a `UnicodeEncodeError` through.
+- No new dependency. `Cargo.toml` now names `poly1305` 0.9.1, which was in the wheel already, to turn on the feature that wipes its state. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.5.1
 
 Nothing breaks. Code that runs on 3.5 runs on 3.5.1 unchanged, and every class gives the same output as before.
