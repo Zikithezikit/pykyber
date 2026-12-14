@@ -22,11 +22,12 @@ as ``bytes``, which cannot be wiped.
 """
 
 import enum
+import os
 import threading
 from dataclasses import dataclass
 
 from . import _pykyber
-from ._error import InvalidInputError, MessageLimitReachedError, OpenError
+from ._error import InvalidInputError, KyberError, MessageLimitReachedError, OpenError
 from ._hybrid import ML_KEM_768_P256, ML_KEM_768_X25519, ML_KEM_1024_P384
 from ._mlkem import ML_KEM_512, ML_KEM_768, ML_KEM_1024, _Key, _MlKem
 from ._validation import _validate_ml_kem_bytes
@@ -162,12 +163,13 @@ class _Context:
     """What both sides share: export, and a lock that keeps the sequence
     number in step when threads share a context."""
 
-    __slots__ = ("suite", "_context", "_lock")
+    __slots__ = ("suite", "_context", "_lock", "_pid")
 
     def __init__(self, suite: Suite, context: "_pykyber._HpkeSender | _pykyber._HpkeRecipient") -> None:
         self.suite = suite
         self._context = context
         self._lock = threading.Lock()
+        self._pid = os.getpid()
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.suite!r})"
@@ -200,10 +202,17 @@ class SenderContext(_Context):
         """Encrypt ``plaintext`` and authenticate it with ``aad``.
 
         Raises ``MessageLimitReachedError`` once the sequence number is used
-        up, and ``InvalidInputError`` for the export-only AEAD.
+        up, ``InvalidInputError`` for the export-only AEAD, and ``KyberError``
+        in a process other than the one that set the context up.
         """
         method = "SenderContext.seal"
         plaintext, aad = _bytes(plaintext, "plaintext", method), _bytes(aad, "aad", method)
+        # fork() copies the key and the sequence number: sealing in both processes repeats a nonce.
+        if os.getpid() != self._pid:
+            raise KyberError(
+                f"{method}: this context was set up in another process. A context copied by fork() has the "
+                "same key and sequence number, so each process needs a context of its own."
+            )
         with self._lock:
             return self._context.seal(aad, plaintext)
 
