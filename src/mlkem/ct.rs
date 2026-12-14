@@ -47,13 +47,15 @@ pub(crate) fn reject_on_mismatch(
 
     // bit = 1 if diff != 0 else 0. For diff in 1..=255, `-diff` as a u16 has
     // its top bit set; for 0 both terms are 0.
-    let mut wide = u16::from(black_box(diff));
+    // The barriers take references, so what they force into memory is the
+    // variable itself, which is wiped below, and not a copy that stays behind.
+    let mut wide = u16::from(*black_box(&diff));
     let mut bit = ((wide | wide.wrapping_neg()) >> FLAG_SHIFT) as u8;
     // 0x00 (keep K') or 0xff (take K-bar).
-    let mut mask = black_box(black_box(bit).wrapping_neg());
+    let mut mask = black_box(&bit).wrapping_neg();
 
     for (ki, kb) in k.iter_mut().zip(k_bar.iter()) {
-        *ki ^= mask & (*ki ^ *kb);
+        *ki ^= *black_box(&mask) & (*ki ^ *kb);
     }
 
     // The reject flag shall be destroyed (FIPS 203 section 6.3).
