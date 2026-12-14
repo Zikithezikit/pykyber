@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: `SenderContext.seal` raises a `KyberError` in a process other than the one that set the context up. After `os.fork()` both processes held the same key and sequence number, and sealing in both encrypted two messages under one nonce, which breaks AES-GCM and ChaCha20Poly1305. Nothing changes for a context that is used in the process that made it. `open` and `export` are unchanged.
 - Fixed: `pykyber.hpke.Suite` took a `KDF` and an `AEAD` in each other's place and read each as the other kind with the same number, so `Suite(kem, AEAD.AES_256_GCM, KDF.HKDF_SHA256)` was a suite with HKDF-SHA384 and AES-128-GCM. It raises `InvalidInputError` now. Suites written in the right order, or with plain integers, are unchanged.
 - Fixed: `from_pkcs8` and `from_spki` raised a `UnicodeEncodeError` for text with a lone surrogate (`"\ud800"`). They raise `InvalidInputError` now, like every other refusal.
 
