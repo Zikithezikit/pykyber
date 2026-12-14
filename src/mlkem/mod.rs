@@ -1,4 +1,4 @@
-//! ML-KEM (FIPS 203) core, work in progress.
+//! ML-KEM (FIPS 203) core.
 //!
 //! Round-3 Kyber and ML-KEM differ in `G(d || k)`, the missing `H(m)` and the
 //! missing `H(c)` in the KDF, so the KEM layer is separate code. The

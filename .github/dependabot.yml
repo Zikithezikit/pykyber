@@ -1,9 +1,10 @@
 # Weekly version updates, opened against `dev` like every other PR.
 version: 2
 updates:
-  # Cargo.toml and Cargo.lock. A PR that moves one of the exactly pinned curve
-  # crates (curve25519-dalek, p256, p384) only starts the review AGENTS.md
-  # asks for; it is not merged on green CI alone.
+  # Cargo.toml and Cargo.lock. A PR that moves one of the exactly pinned
+  # crypto crates (curve25519-dalek, p256, p384, hmac, sha2, aes-gcm,
+  # chacha20poly1305) only starts the review AGENTS.md asks for; it is not
+  # merged on green CI alone.
   - package-ecosystem: cargo
     directory: /
     target-branch: dev

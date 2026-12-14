@@ -245,7 +245,7 @@ fn keccak_squeeze(
         }
         let mut i = pos;
         while i < r && outlen > 0 {
-            // `is_multiple_of` needs Rust 1.89; no MSRV is declared, so keep `%`.
+            // `is_multiple_of` needs Rust 1.89 and the MSRV is 1.87, so keep `%`.
             #[allow(clippy::manual_is_multiple_of)]
             let aligned = i % 8 == 0;
             if outlen >= 8 && aligned && i + 8 <= r {
