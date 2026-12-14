@@ -12,7 +12,9 @@ MLKEM1024-P384.
 
 import hashlib
 import json
+import os
 import threading
+import warnings
 from pathlib import Path
 
 import pytest
@@ -131,6 +133,24 @@ def test_threads_sharing_a_context_use_each_sequence_number_once():
             break
         else:
             pytest.fail("no ciphertext has the next sequence number")
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork on this platform")
+def test_a_forked_copy_of_a_sender_does_not_seal():
+    keypair = pykyber.ML_KEM_768()
+    enc, sender = SUITE.sender(keypair)
+    with warnings.catch_warnings():
+        # Python warns about fork() when other threads are alive; the child only seals and exits.
+        warnings.simplefilter("ignore", DeprecationWarning)
+        child = os.fork()
+    if child == 0:
+        try:
+            sender.seal(b"same key, same sequence number")
+        except KyberError:
+            os._exit(0)
+        os._exit(1)
+    assert os.waitpid(child, 0)[1] == 0
+    assert SUITE.recipient(enc, keypair).open(sender.seal(b"message")) == b"message"
 
 
 def test_suites_without_an_identifier_are_refused():
