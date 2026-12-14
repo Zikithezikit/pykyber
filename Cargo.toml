@@ -34,7 +34,7 @@ chacha20poly1305 = { version = "=0.11.0", default-features = false, features = [
 # holds the one-time key of a message, is then wiped when it is dropped.
 poly1305 = { version = "=0.9.1", features = ["zeroize"] }
 hmac = { version = "=0.13.0", features = ["zeroize"] }
-sha2 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
+sha2 = { version = "=0.11.3", default-features = false, features = ["zeroize"] }
 # Only the operating system generator (`SysRng`, from `getrandom`) and the
 # `TryCryptoRng` trait are used; no userspace generator is compiled in.
 rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
