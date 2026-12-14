@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `pykyber.hpke.Suite` took a `KDF` and an `AEAD` in each other's place and read each as the other kind with the same number, so `Suite(kem, AEAD.AES_256_GCM, KDF.HKDF_SHA256)` was a suite with HKDF-SHA384 and AES-128-GCM. It raises `InvalidInputError` now. Suites written in the right order, or with plain integers, are unchanged.
 - Fixed: `from_pkcs8` and `from_spki` raised a `UnicodeEncodeError` for text with a lone surrogate (`"\ud800"`). They raise `InvalidInputError` now, like every other refusal.
 
 ## v3.5.1
