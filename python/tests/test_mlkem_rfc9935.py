@@ -151,11 +151,15 @@ def test_pem_is_checked():
         pem.replace("M", "*", 1),
         "explanatory text\n" + pem,
         pem + pem,
+        "\ud800",
+        pem + "\ud800",
     ):
         with pytest.raises(InvalidInputError):
             cls.from_pkcs8(wrong)
     with pytest.raises(InvalidInputError):
         cls.from_spki(cls.to_spki(keypair, pem=True).decode().replace("PUBLIC", "PRIVATE"))
+    with pytest.raises(InvalidInputError):
+        cls.from_spki("\ud800")
     for not_bytes in (None, 1, bytearray(cls.to_pkcs8(keypair))):
         with pytest.raises(InvalidInputError):
             cls.from_pkcs8(not_bytes)
