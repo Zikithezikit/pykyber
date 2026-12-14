@@ -157,7 +157,8 @@ def to_der(data: Data, label: str, method: str) -> bytes:
     if isinstance(data, bytes) and data[:1] == bytes([_SEQUENCE]):
         return data
     if isinstance(data, str):
-        data = data.encode("utf-8")
+        # "replace": a lone surrogate becomes "?", which no PEM block contains.
+        data = data.encode("utf-8", "replace")
     if not isinstance(data, bytes):
         raise InvalidInputError(f"Invalid input for {method}: expected bytes or str, got {type(data).__name__}.")
     boundary = re.escape(label.encode("ascii"))
