@@ -354,7 +354,7 @@ The ML-KEM, hybrid and TLS classes can be used from several threads at once. The
 
 An HPKE context does change: each `seal` or `open` moves its sequence number. Threads can share one context; a lock inside it gives each call its own sequence number. The recipient must still open the messages in the order they were sealed, which across threads is the order the calls got the lock.
 
-Processes cannot share a context. A process made by `os.fork()` gets a copy with the same key and the same sequence number, so two processes sealing would use one nonce twice. `SenderContext.seal` raises a `KyberError` in any process but the one that set the context up; set up a context in each process instead. `open` and `export` work in a copy.
+Processes cannot share a context. A process made by `os.fork()` gets a copy with the same key and the same sequence number, so two processes sealing would use one nonce twice. From 3.5.2 `SenderContext.seal` raises a `KyberError` in any process but the one that set the context up; set up a context in each process instead. `open` and `export` work in a copy.
 
 ---
 
