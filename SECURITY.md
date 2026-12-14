@@ -994,3 +994,85 @@ Not checked: the timing and assembly of the HPKE code and of the new crates
 in our build; interoperability for ML-KEM-512 and MLKEM768-P256, which
 `cryptography` does not have; the PSK mode, DeriveKeyPair and the SHAKE KDFs
 of the draft, which are not implemented.
+
+## 27. Review of 3.5.1 (SEC-019 to SEC-026)
+
+A review of the whole repository at `83826de` (3.5.1) on 2026-12-14, with
+rustc 1.100.1 on x86_64. Nothing above Low. The fixes are in the commits
+after 3.5.1.
+
+SEC-019 (Low, supply-chain, fixed). `serde`, `serde_core` and `serde_derive`
+1.0.229 in `Cargo.lock` were yanked, so `cargo audit --deny yanked` failed.
+They are dev-dependencies and not in the wheels. Moved to 1.0.230.
+
+SEC-020 (Low, api-misuse, fixed, behavior change). `hpke.Suite` took a `KDF`
+and an `AEAD` in each other's place. Both are IntEnums, so each was read as
+the member of the other with the same number: `Suite(kem, AEAD.AES_256_GCM,
+KDF.HKDF_SHA256)` was HKDF-SHA384 with AES-128-GCM. It raises
+InvalidInputError now.
+
+SEC-021 (Low, api-misuse, fixed, behavior change). After `os.fork()` the
+parent and the child held the same HPKE context, and a `seal` in each used
+one key and one nonce for two messages. Shown with AES-128-GCM: the XOR of
+the two ciphertexts was the XOR of the two plaintexts. `SenderContext.seal`
+now raises a KyberError in a process other than the one that set the context
+up. `open` and `export` still work in a copy, where no nonce is made.
+
+SEC-022 (Info, input-validation, fixed). `from_pkcs8` and `from_spki` raised
+UnicodeEncodeError for text with a lone surrogate. InvalidInputError now.
+
+SEC-023 (Info, memory-hygiene, fixed). In `mlkem::ct::reject_on_mismatch` the
+barrier took the compare result and the reject bit by value. The copies it
+forced into memory were at -0x6 and -0x5(%rsp), and the four zeroizing stores
+went to -0x4, -0x2, -0x3 and -0x7(%rsp), so only the mask was wiped and the
+other two bytes stayed below the stack pointer after the return. The barriers
+now take references. In the new build the three bytes are at -0xb, -0xa and
+-0x9(%rsp) and each gets a zero store before `ret`. The function has 9
+conditional jumps, all on lengths and loop counters, and the select is `xor`,
+`and`, `xor` on one byte at a time. On aarch64, where it is inlined in
+`decaps_internal`, the three bytes are wiped the same way and the select is
+`bic`, `and`, `orr`. The decapsulation timing run of
+`scripts/security/timing_mlkem.py` (100 000 calls per class, core pinned) had
+a largest |t| of 1.44 and could have shown about 7 to 22 ns in the tightest
+crop; the control with 120 ns added was flagged, with |t| up to 90.3.
+
+SEC-024 (Info, supply-chain, fixed). The note at the end of item 21: nothing
+in CI kept the table features of the curve crates off.
+`scripts/check_features.sh` now fails if a dependency of the wheel turns on
+`precomputed-tables` or `basepoint-table` for any target, and it runs in
+`scripts/check.sh` and in the test job. It was tried with the feature turned
+on in `Cargo.toml`. The wheel jobs now pass `--locked` to maturin; before,
+only the test job held a build to `Cargo.lock`.
+
+SEC-025 (Info, record). The tables above say the library has no division
+instruction in our code. Since HPKE there is one: `symmetric::Kdf::expand`
+rounds the output length up to the hash size with `next_multiple_of`, which
+compiles to a `div`. Both operands are public. The other 13 `div` and `idiv`
+of the x86_64 build are in the backtrace code of the standard library.
+
+SEC-026 (Info, memory-hygiene, fixed). `poly1305` was built without its
+`zeroize` feature, which `chacha20poly1305` 0.11.0 does not turn on. That
+crate wipes its key and the bytes of the one-time key, but the Poly1305 state
+made from them (the clamped r, s and the accumulator) stayed on the stack
+after a ChaCha20Poly1305 message. `Cargo.toml` now names `poly1305` 0.9.1,
+the version already in `Cargo.lock`, with the feature; no crate is added. In
+the release build the zero stores in `encrypt_inout_detached` went from 81 to
+161. The GHASH key of AES-GCM was wiped already (`ghash` and `polyval` get
+the feature from `aes-gcm`).
+
+Checked, no findings. The other functions read in the same build: `ct::equal`
+(`cmpb`, `sete`), `poly_from_msg` inlined in `kpke::encrypt` for ML-KEM-768
+(`bt`, `sbb`, `and`), the legacy `poly_frommsg` and `verify::cmov`. None has
+a jump on a secret. All 50 private functions of the extension were called
+253 235 times in a debug build with random lengths and changed valid keys
+and ciphertexts: no panic. The source of `src/` and `python/pykyber/` was read
+in full, without the tests.
+
+Not changed. The `Keypair` of the deprecated Kyber classes compares with the
+`==` of a dataclass, secret key included. Those classes are frozen, nothing
+in the Python layer is constant-time, and `docs/security.md` says to compare
+secrets with `hmac.compare_digest`.
+
+Not checked: timing of anything but ML-KEM decapsulation; the assembly on
+targets other than x86_64, and on aarch64 only the rejection select; the
+RFCs and drafts were not fetched again for this review.
