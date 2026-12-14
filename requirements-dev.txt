@@ -4,4 +4,4 @@ pytest>=9.2.0,<10
 # Checks the annotations of python/pykyber (scripts/check.sh).
 mypy>=2.4,<3
 # OpenSSL's P-256 and P-384, to compare the hybrid KEMs with (tests only).
-cryptography>=50.0.2
+cryptography>=51.0.1
