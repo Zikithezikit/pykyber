@@ -137,7 +137,8 @@ def test_suites_without_an_identifier_are_refused():
     for kem in (pykyber.Kyber768, pykyber.TLS_X25519_ML_KEM_768, object, "ML-KEM-768"):
         with pytest.raises(InvalidInputError):
             Suite(kem, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
-    for kdf, aead in ((0x0010, AEAD.AES_128_GCM), (KDF.HKDF_SHA256, 0x0004), (True, 1), ("1", 1), (1, 1.0)):
+    swapped = (AEAD.AES_256_GCM, KDF.HKDF_SHA512)
+    for kdf, aead in ((0x0010, AEAD.AES_128_GCM), (KDF.HKDF_SHA256, 0x0004), (True, 1), ("1", 1), (1, 1.0), swapped):
         with pytest.raises(InvalidInputError):
             Suite(pykyber.ML_KEM_768, kdf, aead)
     suite = Suite(pykyber.ML_KEM_768, 1, 3)

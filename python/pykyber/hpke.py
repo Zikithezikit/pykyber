@@ -86,7 +86,9 @@ def _bytes(value: object, what: str, method: str) -> bytes:
 
 
 def _identifier(kind: type[enum.IntEnum], value: object, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
+    # A member of the other enum is an int too: AEAD.AES_256_GCM would pass as KDF(2).
+    other_enum = isinstance(value, enum.Enum) and not isinstance(value, kind)
+    if isinstance(value, bool) or not isinstance(value, int) or other_enum:
         raise InvalidInputError(f"Invalid {what} for Suite: expected a {kind.__name__}, got {type(value).__name__}.")
     try:
         return kind(value)
