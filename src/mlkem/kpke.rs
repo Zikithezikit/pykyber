@@ -13,6 +13,7 @@
 //! message goes through `compress::poly_from_msg` and `poly_compress` with
 //! `d = 1`.
 
+use super::check::check_len;
 use super::compress::{compressed_bytes, poly_compress, poly_decompress, poly_from_msg, MSG_BYTES};
 use super::params::{prf_bytes, Eta, ParamSet};
 use super::polyvec::PolyVec;
@@ -74,14 +75,6 @@ fn matrix_row<const K: usize>(rho: &Seed, i: usize, transposed: bool) -> PolyVec
         *p = sample_ntt(&input);
     }
     row
-}
-
-fn check_len(param: &'static str, expected: usize, actual: usize) -> Result<(), KyberError> {
-    if expected == actual {
-        Ok(())
-    } else {
-        Err(KyberError::invalid_input(param, expected, actual))
-    }
 }
 
 /// K-PKE.KeyGen (Algorithm 13): returns `(ek_PKE, dk_PKE)`.
