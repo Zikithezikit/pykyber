@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.5.2
+
+Released 2026-12-14. A fix release after a review of 3.5.1: two ways of misusing `pykyber.hpke` now raise an error, and more secret bytes are wiped. The output of every class is unchanged. See "Upgrading to 3.5.2" in `docs/migration.md`.
+
 - Security: a review of 3.5.1 found nothing above Low. `SECURITY.md` item 27 has the findings, the checks and what was left as it is. Besides the entries below: the rejection select of ML-KEM decapsulation now wipes the two stack bytes that held its flag (the output is unchanged), CI fails if a table feature of the curve crates is turned on, and the wheels are built with `--locked`.
 - Security: the Poly1305 state of a ChaCha20Poly1305 message, which holds the one-time authentication key, is wiped when the message is done. `chacha20poly1305` 0.11.0 does not turn on the `zeroize` feature of `poly1305`, so `Cargo.toml` now names `poly1305` 0.9.1, pinned exactly, to turn it on. The crate was in the wheel already and no crate is added. No output changes.
 - Security: `SenderContext.seal` raises a `KyberError` in a process other than the one that set the context up. After `os.fork()` both processes held the same key and sequence number, and sealing in both encrypted two messages under one nonce, which breaks AES-GCM and ChaCha20Poly1305. Nothing changes for a context that is used in the process that made it. `open` and `export` are unchanged.
