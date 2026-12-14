@@ -11,6 +11,7 @@ if [ -f scripts/fetch_vectors.py ]; then python scripts/fetch_vectors.py; fi
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --locked --no-fail-fast
+scripts/check_features.sh
 python -m mypy
 maturin develop
 python -m pytest python/tests
