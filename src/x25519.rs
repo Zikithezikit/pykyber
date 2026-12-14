@@ -1,13 +1,13 @@
 //! X25519 (RFC 7748 section 5) for the hybrid KEMs.
 //!
 //! The curve arithmetic is not ours. It comes from `curve25519-dalek`, pinned
-//! to one exact version in `Cargo.toml` (issue #58), and it is the only
-//! third-party cryptography in the wheel. This module is the only place that
-//! names the crate, and it uses one code path: `MontgomeryPoint::mul_clamped`,
-//! which clamps the scalar (RFC 7748 section 5, `decodeScalar25519`) and runs
-//! the Montgomery ladder over the crate's serial field arithmetic. No Edwards
-//! point, no precomputed table and no vector (AVX2 / AVX-512) backend is
-//! reached from here; RUSTSEC-2026-0620 was in that backend.
+//! to one exact version in `Cargo.toml` (issue #58). This module is the only
+//! place that names the crate, and it uses one code path:
+//! `MontgomeryPoint::mul_clamped`, which clamps the scalar (RFC 7748 section 5,
+//! `decodeScalar25519`) and runs the Montgomery ladder over the crate's serial
+//! field arithmetic. No Edwards point, no precomputed table and no vector
+//! (AVX2 / AVX-512) backend is reached from here; RUSTSEC-2026-0620 was in
+//! that backend.
 //!
 //! There is no check for an all-zero output on purpose. RFC 7748 section 6.1
 //! makes it optional ("MAY"), and X-Wing has none: it hashes the public values
