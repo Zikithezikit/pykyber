@@ -4,6 +4,7 @@
 //! v1.0.5 by tests/vectors/generate.py). If these tests fail, the bug is in
 //! current code; the vectors are never regenerated or edited to pass.
 
+use pykyber::kyber::api::{decapsulate, derive};
 use pykyber::kyber::error::KyberError;
 use pykyber::kyber::kem::{
     crypto_kem_dec, crypto_kem_dec_1024, crypto_kem_dec_512, crypto_kem_enc, crypto_kem_enc_1024,
@@ -168,6 +169,15 @@ fn check_vector(v: &GoldenVector, index: usize) {
         hex_decode(&v.shared_secret_decaps_hex),
         "{at}: decapsulation differs from v1.0.5"
     );
+
+    // `kyber::api`, which has 768 only and is not what the Python package calls.
+    if v.parameter_set == "768" {
+        let keys = derive(&key_seed).expect("derive");
+        assert_eq!(keys.public[..], pk[..], "{at}: derived public key");
+        assert_eq!(keys.secret[..], sk[..], "{at}: derived secret key");
+        let ss = decapsulate(&ct, &keys.secret).expect("decapsulate");
+        assert_eq!(ss[..], ss_dec[..], "{at}: decapsulate");
+    }
 }
 
 #[test]
