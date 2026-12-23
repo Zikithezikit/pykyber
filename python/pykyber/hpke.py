@@ -159,17 +159,37 @@ class Suite:
         return self.recipient(enc, secret_key, info=info).open(ciphertext, aad=aad)
 
 
+_forks = 0  # os.fork() calls between the process that imported this module and this one
+
+
+def _count_fork() -> None:
+    global _forks
+    _forks += 1
+
+
+if hasattr(os, "register_at_fork"):  # missing where there is no fork(), such as on Windows
+    os.register_at_fork(after_in_child=_count_fork)
+
+
+def _process() -> tuple[int, int]:
+    """Identifies this process. A forked copy has a higher count than the process it was copied from.
+    The pid alone is not enough: once a process has exited, the system can give its pid to another one,
+    also to a copy of it. The pid part still catches a fork() made by C code, which does not run
+    Python's hooks."""
+    return os.getpid(), _forks
+
+
 class _Context:
     """What both sides share: export, and a lock that keeps the sequence
     number in step when threads share a context."""
 
-    __slots__ = ("suite", "_context", "_lock", "_pid")
+    __slots__ = ("suite", "_context", "_lock", "_owner")
 
     def __init__(self, suite: Suite, context: "_pykyber._HpkeSender | _pykyber._HpkeRecipient") -> None:
         self.suite = suite
         self._context = context
         self._lock = threading.Lock()
-        self._pid = os.getpid()
+        self._owner = _process()
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.suite!r})"
@@ -208,7 +228,7 @@ class SenderContext(_Context):
         method = "SenderContext.seal"
         plaintext, aad = _bytes(plaintext, "plaintext", method), _bytes(aad, "aad", method)
         # fork() copies the key and the sequence number: sealing in both processes repeats a nonce.
-        if os.getpid() != self._pid:
+        if _process() != self._owner:
             raise KyberError(
                 f"{method}: this context was set up in another process. A context copied by fork() has the "
                 "same key and sequence number, so each process needs a context of its own."

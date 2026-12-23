@@ -136,19 +136,29 @@ def test_threads_sharing_a_context_use_each_sequence_number_once():
 
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork on this platform")
-def test_a_forked_copy_of_a_sender_does_not_seal():
+@pytest.mark.parametrize("hidden_by", (None, "pid", "count"))
+def test_a_forked_copy_of_a_sender_does_not_seal(hidden_by):
     keypair = pykyber.ML_KEM_768()
     enc, sender = SUITE.sender(keypair)
+    setup_pid = os.getpid()
     with warnings.catch_warnings():
         # Python warns about fork() when other threads are alive; the child only seals and exits.
         warnings.simplefilter("ignore", DeprecationWarning)
         child = os.fork()
     if child == 0:
+        status = 1
         try:
+            if hidden_by == "pid":
+                # Once a process has exited, the system can give its pid to a copy of it.
+                os.getpid = lambda: setup_pid
+            elif hidden_by == "count":
+                # A fork() made by C code does not run the hook that counts.
+                pykyber.hpke._forks -= 1
             sender.seal(b"same key, same sequence number")
         except KyberError:
-            os._exit(0)
-        os._exit(1)
+            status = 0
+        finally:
+            os._exit(status)  # whatever happened, pytest must not go on in the child
     assert os.waitpid(child, 0)[1] == 0
     assert SUITE.recipient(enc, keypair).open(sender.seal(b"message")) == b"message"
 
