@@ -6,6 +6,7 @@
 - Security: ML-KEM and the hybrids left copies of secrets on the stack of the process: the seed of an ML-KEM key pair, the secret key of a hybrid and the shared secrets of both. The Rust code passed them around by value, which left copies that were never wiped. They are on the heap now, and wiped there. Only someone who could read the memory of the process could reach the copies. The curve crates still leave copies of their own, and with less of PyKyber's stack over them some can now be found after a call where 3.5.2 had overwritten them (`SECURITY.md` items 18, 20 and 28). No output changes.
 - Security: the deprecated `Kyber768` had the same problem. It left its whole secret key on the stack, and 31 of the 32 bytes of a shared secret. `Kyber512` and `Kyber1024` did not have it. The 2.x line has these copies and those of the ML-KEM shared secrets too, and this release does not change it. No output changes.
 - Security: `seal` and `open` of an HPKE context no longer leave copies of the AEAD key on the stack from PyKyber's own code. This does not hide the key from somebody who can read the memory of the process: the AEAD and HMAC crates leave values there from which it can be computed. `docs/security.md` names that as a known limit now. No output changes.
+- Security: the Android wheels of a release are built with an NDK that is downloaded from Google and checked against a pinned SHA-256. Until now it came out of the GitHub Actions cache, whose content nobody checks. No published wheel is known to be affected.
 
 ## v3.5.2
 
