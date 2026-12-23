@@ -36,6 +36,9 @@ Earlier checks of X-Wing, the P-256 and P-384 hybrids and the legacy Kyber code 
 - The key file methods (`from_pkcs8` and the others, on the ML-KEM classes from 3.4 and on `ML_KEM_768_X25519` from 3.5) are Python and were not timed. They branch only on the structure of the file, which is public, and compare secret bytes with `hmac.compare_digest`.
 - HPKE (3.5.1) was not timed and its assembly was not read. What the item above says about the RustCrypto crates comes from their documentation and source, not from a measurement.
 - No power, electromagnetic, cache or fault analysis has been done, and nothing is formally verified.
-- Two limits are known and open: the Keccak permutation leaves copies of its state on the stack (SECURITY.md item 15), and secrets are returned to Python as `bytes`, which cannot be wiped (items 12, 18 and 20).
+- Known limits:
+  - The Keccak permutation leaves copies of its state on the stack (SECURITY.md item 15).
+  - The curve, AEAD and HMAC crates do not wipe everything they put on the stack. After a call it can hold a private scalar or a raw curve secret (items 18 and 20). After an HPKE call it can hold AES round keys or HMAC states, and the keys of the context can be computed from those. They stay until other calls overwrite them.
+  - Secrets are returned to Python as `bytes`, which cannot be wiped (items 12, 18 and 20).
 
 If you find a problem, report it as described in [SECURITY.md](../SECURITY.md).

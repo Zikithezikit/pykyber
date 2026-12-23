@@ -305,7 +305,7 @@ assert sender.export(b"label", 32) == recipient.export(b"label", 32)
 
 The identifiers come from draft-ietf-hpke-pq-05, an Internet-Draft. If the RFC changes them, messages sealed under the draft's identifiers will not open under the RFC's. Only the base mode is here: there is no pre-shared key mode, the authenticated modes are not defined for these KEMs, and there is no `DeriveKeyPair` (key pairs come from the KEM classes). The SHAKE KDFs of the draft are not implemented. Tested with the draft's Appendix A vectors for the six HKDF suites, the RFC 9180 vectors for the key schedule, the contexts and export, and messages in both directions with the HPKE of the `cryptography` package (OpenSSL) for ML-KEM-768, ML-KEM-1024, MLKEM768-X25519 and MLKEM1024-P384.
 
-The keys, nonces and exporter secret of a context stay in the compiled module and are wiped when the context is freed. Plaintexts and exported secrets come back as `bytes`, which cannot be wiped. HMAC, SHA-2 and the AEADs come from the RustCrypto `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates; HKDF and HPKE itself are written in this repository.
+The keys, nonces and exporter secret of a context stay in the compiled module and are wiped when the context is freed. The AEAD and HMAC crates do not wipe everything they put on the stack, so somebody who can read the memory of the process may still find key material there after a call ([security.md](security.md)). Plaintexts and exported secrets come back as `bytes`, which cannot be wiped. HMAC, SHA-2 and the AEADs come from the RustCrypto `hmac`, `sha2`, `aes-gcm` and `chacha20poly1305` crates; HKDF and HPKE itself are written in this repository.
 
 ---
 

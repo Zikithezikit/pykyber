@@ -1,8 +1,9 @@
 //! PyO3 glue for HPKE (`crate::hpke`): the two setup functions and the two
 //! context classes, with the suite named by the identifiers of RFC 9180 and
 //! draft-ietf-hpke-pq-05. The keys, nonces and exporter secret of a context
-//! stay in Rust and are wiped when Python drops it; plaintexts and exported
-//! secrets reach Python as `bytes`, which cannot be wiped.
+//! stay in Rust and are wiped when Python drops it (for what a call can leave
+//! on the stack see `crate::symmetric`); plaintexts and exported secrets reach
+//! Python as `bytes`, which cannot be wiped.
 
 use crate::hpke::{HpkeError, Kem, RecipientContext, SenderContext, Suite};
 use crate::pyhybrid::to_py as kem_error;

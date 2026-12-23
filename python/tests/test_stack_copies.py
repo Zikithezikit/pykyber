@@ -5,13 +5,17 @@ An array that a Rust function returns is copied every time it moves, and
 the stack of this process right after it and looks for the secret. Python keeps
 `bytes` on the heap, so a hit is a copy that Rust left behind.
 
-The curve crates leave copies of their own (SECURITY.md items 18 and 20), so
-private scalars and the curve half of a TLS secret are not looked for."""
+The curve, AEAD and HMAC crates leave copies of their own (docs/security.md), so
+private scalars, the curve half of a TLS secret, the round keys of AES and the
+HMAC states of HPKE are not looked for."""
 
+import hmac
 import os
+import struct
 import threading
 
 import pytest
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from pykyber import _pykyber
 
@@ -146,3 +150,36 @@ def test_kyber_leaves_no_copy(level):
     assert _pieces(stack, shared_secret) == 0
     shared_secret, stack = _call(decapsulate, ciphertext, sk)
     assert _pieces(stack, shared_secret) == 0
+
+
+def _key_and_nonce(suite_ids, shared_secret):
+    """The AES-128-GCM key and the base nonce of a context with an empty info
+    (RFC 9180 sections 4 and 5.1, mode_base with HKDF-SHA256)."""
+    suite = b"HPKE-v1HPKE" + struct.pack(">3H", *suite_ids)
+
+    def extract(salt, label):
+        return hmac.digest(salt, suite + label, "sha256")
+
+    def expand(label, size):
+        info = struct.pack(">H", size) + suite + label + context + b"\x01"
+        return hmac.digest(secret, info, "sha256")[:size]
+
+    secret = extract(shared_secret, b"secret")
+    context = b"\x00" + extract(b"", b"psk_id_hash") + extract(b"", b"info_hash")
+    return expand(b"key", 16), expand(b"base_nonce", 12)  # Nk and Nn, RFC 9180 table 5
+
+
+def test_hpke_leaves_no_copy_of_the_aead_key():
+    keygen, _, decaps = _functions("_mlkem_768")
+    ek, dk, _ = keygen()
+    suite_ids = (0x0041, 0x0001, 0x0001)  # ML-KEM-768, HKDF-SHA256, AES-128-GCM
+    enc, sender = _pykyber._hpke_setup_sender(*suite_ids, ek, b"")
+    recipient = _pykyber._hpke_setup_recipient(*suite_ids, enc, dk, b"")
+    sealed = []
+    _, after_seal = _call(lambda: sealed.append(sender.seal(b"", b"message")))
+    unopened = iter(sealed)
+    _, after_open = _call(lambda: recipient.open(b"", next(unopened)))
+    # Computed only now, so that this code leaves nothing for the reads above.
+    key, nonce = _key_and_nonce(suite_ids, decaps(enc, dk))
+    assert AESGCM(key).decrypt(nonce, sealed[0], b"") == b"message"
+    assert (after_seal.count(key), after_open.count(key)) == (0, 0)
