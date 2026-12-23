@@ -27,6 +27,17 @@ pub(crate) fn check_len(
     }
 }
 
+/// `bytes` as an array, or an error for a wrong length. It borrows, so that
+/// checking a secret does not copy it.
+pub(crate) fn check_array<'a, const N: usize>(
+    param: &'static str,
+    bytes: &'a [u8],
+) -> Result<&'a [u8; N], KyberError> {
+    bytes
+        .try_into()
+        .map_err(|_| KyberError::invalid_input(param, N, bytes.len()))
+}
+
 /// The four fields of `dk = dk_PKE || ek || H(ek) || z` (Algorithm 16 step 3,
 /// Algorithm 18 steps 1-4). `dk_PKE` and `z` are secret.
 pub(crate) struct DkParts<'a> {

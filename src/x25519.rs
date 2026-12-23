@@ -17,6 +17,7 @@
 //! neither that copy nor its ladder state, so both stay on the stack after the
 //! call. Only the output is wiped here.
 
+use crate::mlkem::Secret;
 use curve25519_dalek::montgomery::MontgomeryPoint;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -38,12 +39,10 @@ pub(crate) const X25519_BASE: [u8; X25519_BYTES] = {
 /// `X25519(k, u)` of RFC 7748 section 5: the u-coordinate of `k` times the
 /// point with u-coordinate `u`. `k` is clamped inside; the top bit of `u` is
 /// ignored and a non-canonical `u` is reduced, as the RFC requires.
-pub(crate) fn x25519(
-    k: &[u8; X25519_BYTES],
-    u: &[u8; X25519_BYTES],
-) -> Zeroizing<[u8; X25519_BYTES]> {
+pub(crate) fn x25519(k: &[u8; X25519_BYTES], u: &[u8; X25519_BYTES]) -> Secret<X25519_BYTES> {
     let mut product = MontgomeryPoint(*u).mul_clamped(*k);
-    let output = Zeroizing::new(product.to_bytes());
+    let mut output = Box::new(Zeroizing::new([0u8; X25519_BYTES]));
+    output.copy_from_slice(product.as_bytes());
     product.zeroize();
     output
 }
@@ -92,7 +91,7 @@ mod tests {
             ),
         ];
         for (scalar, u, output) in cases {
-            assert_eq!(*x25519(&unhex(scalar), &unhex(u)), unhex(output));
+            assert_eq!(**x25519(&unhex(scalar), &unhex(u)), unhex(output));
         }
     }
 
@@ -103,7 +102,7 @@ mod tests {
         let after = |iterations: usize| {
             let (mut k, mut u) = (X25519_BASE, X25519_BASE);
             for _ in 0..iterations {
-                let next = *x25519(&k, &u);
+                let next = **x25519(&k, &u);
                 u = k;
                 k = next;
             }
@@ -134,16 +133,16 @@ mod tests {
         let alice_public = x25519(&alice, &X25519_BASE);
         let bob_public = x25519(&bob, &X25519_BASE);
         assert_eq!(
-            *alice_public,
+            **alice_public,
             unhex("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
         );
         assert_eq!(
-            *bob_public,
+            **bob_public,
             unhex("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")
         );
         let shared = unhex("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
-        assert_eq!(*x25519(&alice, &bob_public), shared);
-        assert_eq!(*x25519(&bob, &alice_public), shared);
+        assert_eq!(**x25519(&alice, &bob_public), shared);
+        assert_eq!(**x25519(&bob, &alice_public), shared);
     }
 
     /// Wycheproof `x25519_test.json` (schema `xdh_comp_schema_v1.json`): every
@@ -169,7 +168,7 @@ mod tests {
                     "tcId {tc_id}: unexpected result {result}"
                 );
                 assert_eq!(
-                    *x25519(&field("private"), &field("public")),
+                    **x25519(&field("private"), &field("public")),
                     field("shared"),
                     "tcId {tc_id}"
                 );

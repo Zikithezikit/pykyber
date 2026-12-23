@@ -152,7 +152,7 @@ fn k_pke_encrypt_matches_acvp_encapsulation() {
 /// Algorithm 17 end to end: `encaps_internal(ek, m)` gives `(k, c)`.
 fn encaps_internal_case<const K: usize>(t: &Value) -> usize {
     let (k, c) = acvp::encaps_internal::<K>(&hex(t, "ek"), &seed(t, "m")).unwrap();
-    assert_eq!(*k, hex(t, "k")[..], "tcId {}", t["tcId"]);
+    assert_eq!(**k, hex(t, "k")[..], "tcId {}", t["tcId"]);
     assert_eq!(c, hex(t, "c"), "tcId {}", t["tcId"]);
     1
 }
@@ -183,7 +183,7 @@ fn keygen_internal_matches_acvp() {
 /// `J(z || c)` for a modified one, so one equality covers both.
 fn decaps_internal_case<const K: usize>(t: &Value) -> usize {
     let k = acvp::decaps_internal::<K>(&hex(t, "dk"), &hex(t, "c")).unwrap();
-    assert_eq!(*k, hex(t, "k")[..], "tcId {}", t["tcId"]);
+    assert_eq!(**k, hex(t, "k")[..], "tcId {}", t["tcId"]);
     1
 }
 
@@ -265,7 +265,7 @@ fn decaps_seed_case<const K: usize>(t: &Value) -> usize {
     assert_eq!(ek, hex(t, "ek"), "tcId {}", t["tcId"]);
     assert_eq!(dk.to_vec(), hex(t, "dk"), "tcId {}", t["tcId"]);
     let k = acvp::decaps_internal::<K>(&dk, &hex(t, "c")).unwrap();
-    assert_eq!(*k, hex(t, "k")[..], "tcId {}", t["tcId"]);
+    assert_eq!(**k, hex(t, "k")[..], "tcId {}", t["tcId"]);
     1
 }
 
