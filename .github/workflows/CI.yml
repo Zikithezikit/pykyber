@@ -504,7 +504,9 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
-    if: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    # Release tags only: the wheels of a run started by hand on a branch would be
+    # attested like a release.
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     needs: [test, linux, linux-pypy, musllinux, windows, macos, android, android-import, sdist]
     permissions:
       # Use to sign the release artifacts
