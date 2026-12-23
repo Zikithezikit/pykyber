@@ -17,8 +17,9 @@ change if it changes. Only the base mode of RFC 9180 is here, without a
 pre-shared key or sender authentication.
 
 The keys and nonces of a context stay inside the compiled module and are
-wiped when the context is freed. Plaintexts and exported secrets come back
-as ``bytes``, which cannot be wiped.
+wiped when the context is freed. A call can still leave key material on the
+stack of the process (docs/security.md). Plaintexts and exported secrets come
+back as ``bytes``, which cannot be wiped.
 """
 
 import enum

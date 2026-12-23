@@ -6,9 +6,15 @@
 //! `chacha20poly1305` crates, all pinned exactly in `Cargo.toml`. HKDF itself
 //! is written here from RFC 5869, over their HMAC. Secrets leave this module
 //! in `Zeroizing` buffers, and the crates wipe their key states when dropped
-//! (their `zeroize` features).
+//! (their `zeroize` features). A cipher is built from a borrowed key and not
+//! with `new_from_slice`: taking it out of a `Result` would move it, and the
+//! copy that a move leaves is not wiped.
+//!
+//! Known limit: the crates do not wipe everything they put on the stack. After
+//! a call it can still hold AES round keys and HMAC states, and the keys of a
+//! context can be computed from those.
 
-use aes_gcm::aead::{AeadInOut, KeyInit, Nonce, Tag};
+use aes_gcm::aead::{AeadInOut, Key, KeyInit, Nonce, Tag};
 use aes_gcm::{Aes128Gcm, Aes256Gcm};
 use chacha20poly1305::ChaCha20Poly1305;
 use hmac::{Hmac, Mac};
@@ -237,7 +243,8 @@ fn seal_with<A: AeadInOut + KeyInit>(
     plaintext: &[u8],
     tag_size: usize,
 ) -> Result<Vec<u8>, SymmetricError> {
-    let cipher = A::new_from_slice(key).map_err(|_| SymmetricError::KeySize)?;
+    let key = <&Key<A>>::try_from(key).map_err(|_| SymmetricError::KeySize)?;
+    let cipher = A::new(key);
     let nonce = Nonce::<A>::try_from(nonce).map_err(|_| SymmetricError::KeySize)?;
     // Holds the plaintext until it is encrypted in place, so it is wiped if
     // sealing fails; room for the tag, so it never moves.
@@ -257,7 +264,8 @@ fn open_with<A: AeadInOut + KeyInit>(
     ciphertext: &[u8],
     tag_size: usize,
 ) -> Result<Zeroizing<Vec<u8>>, SymmetricError> {
-    let cipher = A::new_from_slice(key).map_err(|_| SymmetricError::KeySize)?;
+    let key = <&Key<A>>::try_from(key).map_err(|_| SymmetricError::KeySize)?;
+    let cipher = A::new(key);
     let nonce = Nonce::<A>::try_from(nonce).map_err(|_| SymmetricError::KeySize)?;
     let body_size = ciphertext
         .len()
