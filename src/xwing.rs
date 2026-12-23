@@ -26,9 +26,10 @@ use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};
 use crate::kyber::symmetric::hash_sha3_256;
-use crate::mlkem::check::check_len;
+use crate::mlkem::check::{check_array, check_len};
 use crate::mlkem::kem::{self, SharedSecret};
 use crate::mlkem::params::MlKem768;
+use crate::mlkem::Secret;
 use crate::x25519::{x25519, X25519_BASE, X25519_BYTES};
 use rand::rngs::SysRng;
 use rand_core::TryCryptoRng;
@@ -54,12 +55,12 @@ const COMBINER_INPUT_BYTES: usize = KYBER_SSBYTES + 3 * X25519_BYTES + LABEL.len
 type Seed = [u8; SK_BYTES];
 type CurveBytes = [u8; X25519_BYTES];
 /// `(pk, sk)`; the seed `sk` is wiped on drop.
-pub(crate) type Keypair = (Vec<u8>, Zeroizing<Seed>);
+pub(crate) type Keypair = (Vec<u8>, Secret<SK_BYTES>);
 
 /// `(sk_M, sk_X, pk_M, pk_X)` of expandDecapsulationKey.
 struct ExpandedKey {
     sk_m: Zeroizing<Vec<u8>>,
-    sk_x: Zeroizing<CurveBytes>,
+    sk_x: Secret<X25519_BYTES>,
     pk_m: Vec<u8>,
     pk_x: CurveBytes,
 }
@@ -70,14 +71,6 @@ fn curve_bytes(bytes: &[u8]) -> CurveBytes {
     let mut out = [0u8; X25519_BYTES];
     out.copy_from_slice(bytes);
     out
-}
-
-/// The seed as an array, or an error for a wrong length.
-fn seed_from(sk: &[u8]) -> Result<Zeroizing<Seed>, KyberError> {
-    check_len("sk", SK_BYTES, sk.len())?;
-    let mut seed = Zeroizing::new([0u8; SK_BYTES]);
-    seed.copy_from_slice(sk);
-    Ok(seed)
 }
 
 /// expandDecapsulationKey (section 5.2).
@@ -94,9 +87,10 @@ fn expand(sk: &Seed) -> ExpandedKey {
     // (pk_M, sk_M) = ML-KEM-768.KeyGen_internal(expanded[0:32], expanded[32:64])
     let (pk_m, sk_m) = kem::keygen_from_seed::<K>(&d, &z);
     // sk_X = expanded[64:96]
-    let sk_x = Zeroizing::new(curve_bytes(sk_x_bytes));
+    let mut sk_x = Box::new(Zeroizing::new([0u8; X25519_BYTES]));
+    sk_x.copy_from_slice(sk_x_bytes);
     // pk_X = X25519(sk_X, X25519_BASE); a public value.
-    let pk_x = *x25519(&sk_x, &X25519_BASE);
+    let pk_x = **x25519(&sk_x, &X25519_BASE);
     ExpandedKey {
         sk_m,
         sk_x,
@@ -120,7 +114,7 @@ fn combiner(
         offset += part.len();
     }
     debug_assert_eq!(offset, COMBINER_INPUT_BYTES);
-    let mut ss = Zeroizing::new([0u8; KYBER_SSBYTES]);
+    let mut ss = Box::new(Zeroizing::new([0u8; KYBER_SSBYTES]));
     hash_sha3_256(&mut ss[..], &input[..], COMBINER_INPUT_BYTES);
     ss
 }
@@ -151,8 +145,7 @@ pub(crate) fn keygen() -> Result<Keypair, KyberError> {
 /// GenerateKeyPairDerand (section 5.2.1): the encapsulation key of the seed
 /// `sk`. This is how a stored key is loaded, not a test-only path.
 pub(crate) fn public_key(sk: &[u8]) -> Result<Vec<u8>, KyberError> {
-    let sk = seed_from(sk)?;
-    Ok(encode_pk(&expand(&sk)))
+    Ok(encode_pk(&expand(check_array("sk", sk)?)))
 }
 
 /// Encapsulate (section 5.4) with the generator as a parameter. The ML-KEM
@@ -195,9 +188,8 @@ pub(crate) fn encaps(pk: &[u8]) -> Result<(SharedSecret, Vec<u8>), KyberError> {
 /// touched.
 pub(crate) fn decaps(ct: &[u8], sk: &[u8]) -> Result<SharedSecret, KyberError> {
     check_len("ct", CT_BYTES, ct.len())?;
-    let sk = seed_from(sk)?;
     // (sk_M, sk_X, pk_M, pk_X) = expandDecapsulationKey(sk)
-    let expanded = expand(&sk);
+    let expanded = expand(check_array("sk", sk)?);
     // ct_M = ct[0:1088], ct_X = ct[1088:1120]
     let (ct_m, ct_x) = ct.split_at(MlKem768::CT_BYTES);
     let ct_x = curve_bytes(ct_x);

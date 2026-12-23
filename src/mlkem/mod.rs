@@ -104,3 +104,8 @@ pub mod polyvec;
 pub mod sample;
 #[cfg(test)]
 mod wycheproof_tests;
+
+/// `N` secret bytes that a function returns, wiped on drop. They are on the
+/// heap because an array is copied every time it moves and `Zeroizing` wipes
+/// only the last copy; moving this moves a pointer.
+pub(crate) type Secret<const N: usize> = Box<zeroize::Zeroizing<[u8; N]>>;

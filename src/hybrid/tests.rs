@@ -65,7 +65,7 @@ fn vectors(name: &str) -> Vec<Value> {
 }
 
 /// A key pair and an encapsulation to it, from a seeded generator.
-fn fixture<const K: usize, C: NistCurve>() -> (Vec<u8>, Zeroizing<Seed>, SharedSecret, Vec<u8>)
+fn fixture<const K: usize, C: NistCurve>() -> (Vec<u8>, Secret<SK_BYTES>, SharedSecret, Vec<u8>)
 where
     Hybrid<K, C>: Instance,
 {
@@ -243,7 +243,7 @@ where
 {
     let (_, sk, ss, ct) = fixture::<K, C>();
     for position in 0..SK_BYTES {
-        let mut changed = *sk;
+        let mut changed = **sk;
         changed[position] ^= 1;
         assert_ne!(
             Hybrid::<K, C>::decaps(&ct, &changed).unwrap(),

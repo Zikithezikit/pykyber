@@ -23,7 +23,7 @@
 //! (SECURITY.md item 15).
 
 use crate::kyber::error::KyberError;
-use crate::mlkem::check::check_len;
+use crate::mlkem::check::{check_array, check_len};
 use crate::mlkem::ct::equal;
 use crate::mlkem::kem;
 use crate::mlkem::params::{MlKem1024, MlKem768, ParamSet};
@@ -95,17 +95,6 @@ pub(crate) trait Ecdhe {
 /// X25519 (RFC 7748 section 5) as the ECDHE half.
 pub(crate) struct X25519;
 
-/// `bytes` as an X25519 scalar or u-coordinate.
-fn x25519_bytes(
-    param: &'static str,
-    bytes: &[u8],
-) -> Result<Zeroizing<[u8; X25519_BYTES]>, KyberError> {
-    check_len(param, X25519_BYTES, bytes.len())?;
-    let mut array = Zeroizing::new([0u8; X25519_BYTES]);
-    array.copy_from_slice(bytes);
-    Ok(array)
-}
-
 impl Ecdhe for X25519 {
     const PRIVATE_BYTES: usize = X25519_BYTES;
     const SHARE_BYTES: usize = X25519_BYTES;
@@ -119,22 +108,22 @@ impl Ecdhe for X25519 {
     /// RFC 9846 section 7.4.2: the scalar multiplication of the private key
     /// and the standard base point.
     fn share(private: &[u8]) -> Result<Vec<u8>, TlsError> {
-        let k = x25519_bytes("private key", private)?;
-        Ok(x25519(&k, &X25519_BASE).to_vec())
+        let k = check_array("private key", private)?;
+        Ok(x25519(k, &X25519_BASE).to_vec())
     }
 
     /// RFC 9846 section 4.3.8.2: 32 bytes. Nothing else can be checked
     /// without a private key; the all-zero check is in `agree`.
     fn peer(share: &[u8]) -> Result<Self::Peer, TlsError> {
-        Ok(*x25519_bytes("key share", share)?)
+        Ok(*check_array("key share", share)?)
     }
 
     /// RFC 9846 section 7.4.2: the scalar multiplication of the private key
     /// and the peer's share, "used raw", after the check that it is not all
     /// zero ("MUST check ... and abort if so").
     fn agree(private: &[u8], peer: &Self::Peer) -> Result<Zeroizing<Vec<u8>>, TlsError> {
-        let k = x25519_bytes("private key", private)?;
-        let secret = x25519(&k, peer);
+        let k = check_array("private key", private)?;
+        let secret = x25519(k, peer);
         // `equal` reads every byte and only its answer is branched on. The
         // answer is public: the scalar is clamped to a multiple of the
         // cofactor, so the output is zero exactly when the peer's share is a

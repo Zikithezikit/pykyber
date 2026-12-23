@@ -171,7 +171,7 @@ fn a_changed_seed_gives_another_secret() {
     let (pk, sk) = keygen().unwrap();
     let (ss, ct) = encaps(&pk).unwrap();
     for position in 0..SK_BYTES {
-        let mut changed = *sk;
+        let mut changed = **sk;
         changed[position] ^= 1;
         assert_ne!(decaps(&ct, &changed).unwrap(), ss, "byte {position}");
     }

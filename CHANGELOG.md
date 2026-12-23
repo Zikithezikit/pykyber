@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Security: `SenderContext.seal` also raises an error in a process made by `os.fork()` that got the process id of the process that set up the context. The system reuses an id once its process has exited, and 3.5.2 compared only the id, so such a process could seal with a key and nonce that were already used. Nothing changes for a context that is used in the process that made it.
+- Security: ML-KEM and the hybrids left copies of secrets on the stack of the process: the seed of an ML-KEM key pair, the secret key of a hybrid and the shared secrets of both. The Rust code passed them around by value, which left copies that were never wiped. They are on the heap now, and wiped there. Only someone who could read the memory of the process could reach the copies. The curve crates still leave copies of their own, and with less of PyKyber's stack over them some can now be found after a call where 3.5.2 had overwritten them (`SECURITY.md` items 18, 20 and 28). No output changes.
 
 ## v3.5.2
 
