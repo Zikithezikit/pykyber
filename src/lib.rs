@@ -30,16 +30,18 @@ mod x25519;
 mod xwing;
 
 use kyber::{
-    crypto_kem_dec_1024, crypto_kem_dec_512, crypto_kem_enc_1024, crypto_kem_enc_512,
-    crypto_kem_keypair_1024, crypto_kem_keypair_512, decapsulate, encapsulate, error::KyberError,
-    keypair, KYBER_1024_CIPHERTEXTBYTES, KYBER_1024_PUBLICKEYBYTES, KYBER_1024_SECRETKEYBYTES,
-    KYBER_512_CIPHERTEXTBYTES, KYBER_512_PUBLICKEYBYTES, KYBER_512_SECRETKEYBYTES,
+    crypto_kem_dec, crypto_kem_dec_1024, crypto_kem_dec_512, crypto_kem_enc, crypto_kem_enc_1024,
+    crypto_kem_enc_512, crypto_kem_keypair, crypto_kem_keypair_1024, crypto_kem_keypair_512,
+    error::KyberError, KYBER_1024_CIPHERTEXTBYTES, KYBER_1024_PUBLICKEYBYTES,
+    KYBER_1024_SECRETKEYBYTES, KYBER_512_CIPHERTEXTBYTES, KYBER_512_PUBLICKEYBYTES,
+    KYBER_512_SECRETKEYBYTES, KYBER_CIPHERTEXTBYTES, KYBER_PUBLICKEYBYTES, KYBER_SECRETKEYBYTES,
+    KYBER_SSBYTES, KYBER_SYMBYTES,
 };
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rand::rngs::SysRng;
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 fn make_kyber_error(msg: &str) -> PyErr {
     PyException::new_err(msg.to_string())
@@ -50,19 +52,6 @@ fn make_kyber_error(msg: &str) -> PyErr {
 /// when it is dropped right after, instead of being freed with the secret in it.
 /// The Python object itself cannot be wiped.
 struct SecretBytes(Zeroizing<Vec<u8>>);
-
-impl SecretBytes {
-    fn new(bytes: Vec<u8>) -> Self {
-        SecretBytes(Zeroizing::new(bytes))
-    }
-
-    /// Copies a fixed-size secret and wipes the original.
-    fn from_array<const N: usize>(mut bytes: [u8; N]) -> Self {
-        let copy = SecretBytes::new(bytes.to_vec());
-        bytes.zeroize();
-        copy
-    }
-}
 
 impl<'py> IntoPyObject<'py> for SecretBytes {
     type Target = PyBytes;
@@ -88,19 +77,15 @@ fn legacy_err(error: &KyberError) -> PyErr {
 
 #[pyfunction]
 fn generate_keypair(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
-    if let Some(s) = seed {
-        if s.len() != 64 {
-            return Err(make_kyber_error("Seed must be 64 bytes"));
-        }
-        kyber::derive(s)
-            .map(|keys| (keys.public.to_vec(), SecretBytes::new(keys.secret.to_vec())))
-            .map_err(|e| legacy_err(&e))
-    } else {
-        let mut rng = SysRng;
-        keypair(&mut rng)
-            .map(|keys| (keys.public.to_vec(), SecretBytes::new(keys.secret.to_vec())))
-            .map_err(|e| legacy_err(&e))
+    if seed.is_some_and(|s| s.len() != 2 * KYBER_SYMBYTES) {
+        return Err(make_kyber_error("Seed must be 64 bytes"));
     }
+    let mut pk = vec![0u8; KYBER_PUBLICKEYBYTES];
+    let mut sk = Zeroizing::new(vec![0u8; KYBER_SECRETKEYBYTES]);
+    let seed = seed.map(|s| s.split_at(KYBER_SYMBYTES));
+    crypto_kem_keypair(&mut pk, &mut sk, &mut SysRng, seed)
+        .map(|_| (pk, SecretBytes(sk)))
+        .map_err(|e| legacy_err(&e))
 }
 
 #[pyfunction]
@@ -141,16 +126,18 @@ fn generate_keypair_1024(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)
 
 #[pyfunction]
 fn encapsulate_key(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
-    let mut rng = SysRng;
-    encapsulate(pk, &mut rng)
-        .map(|(ct, ss)| (ct.to_vec(), SecretBytes::from_array(ss)))
+    let mut ct = vec![0u8; KYBER_CIPHERTEXTBYTES];
+    let mut ss = Zeroizing::new(vec![0u8; KYBER_SSBYTES]);
+    crypto_kem_enc(&mut ct, &mut ss, pk, &mut SysRng, None)
+        .map(|_| (ct, SecretBytes(ss)))
         .map_err(|e| legacy_err(&e))
 }
 
 #[pyfunction]
 fn decapsulate_key(ct: &[u8], sk: &[u8]) -> PyResult<SecretBytes> {
-    decapsulate(ct, sk)
-        .map(SecretBytes::from_array)
+    let mut ss = Zeroizing::new(vec![0u8; KYBER_SSBYTES]);
+    crypto_kem_dec(&mut ss, ct, sk)
+        .map(|_| SecretBytes(ss))
         .map_err(|e| make_kyber_error(&e.to_string()))
 }
 
