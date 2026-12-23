@@ -18,6 +18,7 @@ use super::compress::{compressed_bytes, poly_compress, poly_decompress, poly_fro
 use super::params::{prf_bytes, Eta, ParamSet};
 use super::polyvec::PolyVec;
 use super::sample::{sample_ntt, INPUT_BYTES};
+use super::Secret;
 use crate::kyber::cbd::{cbd2, cbd3};
 use crate::kyber::error::KyberError;
 use crate::kyber::params::KYBER_SYMBYTES;
@@ -190,7 +191,7 @@ pub(crate) fn encrypt<const K: usize>(
 pub(crate) fn decrypt<const K: usize>(
     dk: &[u8],
     c: &[u8],
-) -> Result<Zeroizing<[u8; MSG_BYTES]>, KyberError> {
+) -> Result<Secret<MSG_BYTES>, KyberError> {
     check_len("dk", ParamSet::<K>::DK_PKE_BYTES, dk.len())?;
     check_len("c", ParamSet::<K>::CT_BYTES, c.len())?;
 
@@ -216,7 +217,7 @@ pub(crate) fn decrypt<const K: usize>(
     poly_reduce(&mut w);
 
     // Step 7: m = ByteEncode_1(Compress_1(w)).
-    let mut m = Zeroizing::new([0u8; MSG_BYTES]);
+    let mut m = Box::new(Zeroizing::new([0u8; MSG_BYTES]));
     debug_assert_eq!(m.len(), compressed_bytes(D_MESSAGE));
     poly_compress(&mut m[..], &w, D_MESSAGE);
     Ok(m)
@@ -290,7 +291,11 @@ mod tests {
             assert_eq!(c.len(), ParamSet::<K>::CT_BYTES);
             assert_eq!(c, encrypt::<K>(&ek, &m, &r).unwrap(), "deterministic in r");
             assert_ne!(c, encrypt::<K>(&ek, &m, &rng.seed()).unwrap());
-            assert_eq!(*decrypt::<K>(&dk, &c).unwrap(), m, "K = {K}, round {round}");
+            assert_eq!(
+                **decrypt::<K>(&dk, &c).unwrap(),
+                m,
+                "K = {K}, round {round}"
+            );
         }
     }
 
@@ -308,7 +313,7 @@ mod tests {
         let (_, other_dk) = keygen::<{ MlKem768::K }>(&rng.seed());
         let m = rng.seed();
         let c = encrypt::<{ MlKem768::K }>(&ek, &m, &rng.seed()).unwrap();
-        assert_ne!(*decrypt::<{ MlKem768::K }>(&other_dk, &c).unwrap(), m);
+        assert_ne!(**decrypt::<{ MlKem768::K }>(&other_dk, &c).unwrap(), m);
     }
 
     #[test]

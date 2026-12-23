@@ -28,9 +28,10 @@ use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};
 use crate::kyber::symmetric::hash_sha3_256;
-use crate::mlkem::check::check_len;
+use crate::mlkem::check::{check_array, check_len};
 use crate::mlkem::kem::{self, SharedSecret};
 use crate::mlkem::params::{MlKem1024, MlKem768, ParamSet};
+use crate::mlkem::Secret;
 use crate::nistec::{
     base_mul, decode_point, diffie_hellman, random_scalar, NistCurve, SecretScalar,
 };
@@ -48,7 +49,7 @@ const PQ_SEED_BYTES: usize = 2 * KYBER_SYMBYTES;
 
 type Seed = [u8; SK_BYTES];
 /// `(pk, sk)`; the seed `sk` is wiped on drop.
-pub(crate) type Keypair = (Vec<u8>, Zeroizing<Seed>);
+pub(crate) type Keypair = (Vec<u8>, Secret<SK_BYTES>);
 
 /// Why an operation failed. The curve cases have no variant in `KyberError`,
 /// whose messages describe the checks of ML-KEM.
@@ -99,14 +100,6 @@ struct ExpandedKey<C: NistCurve> {
     dk_t: SecretScalar<C>,
     ek_pq: Vec<u8>,
     ek_t: Vec<u8>,
-}
-
-/// The seed as an array, or an error for a wrong length.
-fn seed_from(sk: &[u8]) -> Result<Zeroizing<Seed>, KyberError> {
-    check_len("sk", SK_BYTES, sk.len())?;
-    let mut seed = Zeroizing::new([0u8; SK_BYTES]);
-    seed.copy_from_slice(sk);
-    Ok(seed)
 }
 
 impl<const K: usize, C: NistCurve> Hybrid<K, C>
@@ -169,7 +162,7 @@ where
             input[offset..offset + part.len()].copy_from_slice(part);
             offset += part.len();
         }
-        let mut ss = Zeroizing::new([0u8; KYBER_SSBYTES]);
+        let mut ss = Box::new(Zeroizing::new([0u8; KYBER_SSBYTES]));
         hash_sha3_256(&mut ss[..], &input[..], total);
         ss
     }
@@ -204,8 +197,7 @@ where
     /// DecapsToEncaps (framework 5.2): the encapsulation key of the seed
     /// `sk`. This is how a stored key is loaded, not a test-only path.
     pub(crate) fn public_key(sk: &[u8]) -> Result<Vec<u8>, HybridError> {
-        let sk = seed_from(sk)?;
-        Ok(Self::encode_pk(&Self::expand(&sk)?))
+        Ok(Self::encode_pk(&Self::expand(check_array("sk", sk)?)?))
     }
 
     /// Encaps (framework 5.5) with the generator as a parameter. Both halves
@@ -253,14 +245,14 @@ where
     /// ciphertext are checked before the seed is touched.
     pub(crate) fn decaps(ct: &[u8], sk: &[u8]) -> Result<SharedSecret, HybridError> {
         check_len("ct", Self::CT_BYTES, ct.len())?;
-        let sk = seed_from(sk)?;
+        let sk = check_array("sk", sk)?;
         // (ct_PQ, ct_T) = split(KEM_PQ.Nct, Group_T.Nelem, ct)
         let (ct_pq, ct_t) = ct.split_at(ParamSet::<K>::CT_BYTES);
         // Group_T.Exp refuses an element that is not on the curve, and then
         // Decaps returns an error (framework 4.2). The ciphertext is public.
         let peer = decode_point::<C>(ct_t)?.ok_or(HybridError::CiphertextPoint)?;
         // (ek_PQ, ek_T, dk_PQ, dk_T) = expandDecapsKeyG(dk)
-        let expanded = Self::expand(&sk)?;
+        let expanded = Self::expand(sk)?;
         // ss_PQ = KEM_PQ.Decaps(dk_PQ, ct_PQ)
         let ss_pq = kem::decaps::<K>(&expanded.dk_pq, ct_pq)?;
         // ss_T = Group_T.ElementToSharedSecret(Group_T.Exp(ct_T, dk_T))
