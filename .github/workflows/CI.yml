@@ -304,11 +304,23 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
-      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1
+      # Downloaded on every run and checked, never cached: a release would take
+      # whatever a run on main had left in the cache.
+      - name: Fetch the Android NDK from Google
         id: setup-ndk
-        with:
-          ndk-version: r27d
-          local-cache: true
+        run: |
+          NAME="android-ndk-${NDK}-linux.zip"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO --retry 3 "https://dl.google.com/android/repository/${NAME}"
+          echo "${SHA256}  ${NAME}" | sha256sum --check
+          unzip -q "$NAME"
+          rm "$NAME"
+          echo "ndk-path=$RUNNER_TEMP/android-ndk-${NDK}" >> "$GITHUB_OUTPUT"
+        env:
+          NDK: r27d
+          # Of the file as downloaded on 2026-12-23. Its size and SHA-1 are those
+          # in Google's https://dl.google.com/android/repository/repository2-3.xml.
+          SHA256: 601246087a682d1944e1e16dd85bc6e49560fe8b6d61255be2829178c8ed15d9
       - name: Prepare PYO3_CROSS_LIB_DIR
         run: |
           NDK="$ANDROID_NDK_ROOT"
