@@ -1076,3 +1076,114 @@ secrets with `hmac.compare_digest`.
 Not checked: timing of anything but ML-KEM decapsulation; the assembly on
 targets other than x86_64, and on aarch64 only the rejection select; the
 RFCs and drafts were not fetched again for this review.
+
+# 3.5.2 checks
+
+## 28. Review of 3.5.2 (SEC-028 to SEC-030)
+
+A review of the repository and of the published wheels at `a35cd9c` (3.5.2)
+on 2026-12-22 and 2026-12-23, with rustc 1.100.1. Nothing above Low. This
+item has the findings that are fixed in 3.5.3. Findings of this review that
+have no fix yet are not described here.
+
+SEC-028 (Low, api-misuse, fixed, GHSA-mv8q-fr38-g6f8). The fork check of
+SEC-021 compared process ids only. The system gives an id out again once its
+process has exited, so a descendant of a forked copy could run under the id
+of the process that set the context up, pass the check and seal with a nonce
+that was already used. A context now records the id together with the number
+of `os.fork()` calls behind the process. A copy made by a `fork()` in C code,
+which does not run Python's hooks, still gets past the check if it also runs
+under the old id, and no check can see a process or a virtual machine that
+was restored from a snapshot. `docs/api.md` names both.
+
+SEC-029 (Low, memory-hygiene, fixed in our code, a limit stays,
+GHSA-59gp-8jhv-w3xr). PyKyber's own code left complete copies of secrets on
+the stack after a call, in three places. The ML-KEM seeds, the shared
+secrets and the secret keys of the hybrids went from function to function as
+`Zeroizing` arrays. Every move copies such an array, and only the last copy
+is wiped. The Kyber768 bindings went through functions that return arrays and
+did not wipe their own. HPKE moved each cipher after setting it up. In the
+3.5.2 wheel for x86_64, one call left up to two copies of the secret keys of
+Kyber768 and the hybrids, up to three of the ML-KEM-768 shared secret, and
+three of an AES-128 key; the Linux wheels for aarch64, armv7, ppc64le and
+s390x left copies too.
+
+These secrets are on the heap now and wiped there (`mlkem::Secret`), and the
+ciphers are built in place. The same measurement finds none of the copies on
+x86_64 and, under emulation, on aarch64. It was not repeated on armv7,
+ppc64le and s390x. `python/tests/test_stack_copies.py` looks for them after
+key generation, encapsulation, decapsulation, `seal` and `open`, and fails on
+3.5.2. The 2.x line leaves the copies of the Kyber768 secrets and of the
+ML-KEM shared secrets as well (its ML-KEM seeds were not measured), and 3.5.3
+does not change it.
+
+What stays. Keccak leaves pieces of its state (item 15). After a call of a
+hybrid or of Kyber, 16 of the 32 bytes of the shared secret can be found,
+which probably come from there. The curve crates leave private scalars and
+raw ECDH secrets (items 18 and 20), and with less of our own stack over them
+some can be found that 3.5.2 had overwritten. `curve25519-dalek` takes the
+X25519 private key by value; whether that copy can be found after a call
+depends on how a build lays out the stack, so the test does not look for it.
+`hmac`, `sha2` and `aes` leave HMAC states and parts of an expanded key, from
+which the keys of an HPKE context can be derived. A function that overwrites
+part of the stack after each of those calls was tried and not adopted, for
+the reasons of item 15: it helped on x86_64, but the results on aarch64 were
+not consistent. `docs/security.md` lists these limits.
+
+This revises "Method and limits" and items 15, 18 and 20, which list the
+copies made by moves as a limit. They cannot be wiped without `unsafe`, but a
+secret that is returned on the heap is not copied by a move, so they can be
+avoided. Register spills, the private scalars that `src/nistec.rs` returns by
+value and the copies made inside the crates are still limits.
+
+SEC-030 (Low, supply-chain, fixed, GHSA-xcmj-g9pp-9mqh). The Android jobs of
+a release took the NDK out of the GitHub Actions cache, whose content nobody
+verifies. A release was built with whatever a run on `main` had stored there,
+even if it did not come from Google. The archive is now downloaded from
+Google and checked against a pinned SHA-256. The `release` job attests the
+wheels of a `v*` tag only; it had also attested those of runs started by hand
+on a branch. The `wheel` tool that rewrites the Android wheels is pinned by
+hash. `python/tests/test_release_workflow.py` fails if a cache is on for a
+tag or if anything but a `v*` tag is attested. The workflow of the 2.x line
+does not have these changes.
+
+No published wheel is known to be affected. The 3.5.2 wheels for Python 3.13
+were rebuilt with the verified NDK for all three Android targets. They have
+the same instructions as the published ones, apart from addresses that differ
+because file paths in panic messages have other lengths. The 12 Android
+wheels for the other Python versions were not compared.
+
+Correction to SEC-026. Item 27 says that the Poly1305 state of a message is
+wiped. The `zeroize` feature wipes the `Poly1305` struct, but the AVX2 code
+of `poly1305` and a move inside `chacha20poly1305` still leave copies of the
+clamped `r` on the stack, as five 26-bit limbs: 7 and 6 in two measurements
+on 3.5.2, against 9 and 7 on 3.5.1. `s` was not found. The entry and the
+notes for 3.5.2 hold for the struct only.
+
+Checked, no findings. Decapsulation of ML-KEM and Kyber at all levels in the
+published x86_64 wheels of 2.1.0, 3.1.0 and 3.5.2, under valgrind with the
+secret parts of the key marked as undefined: no conditional jump and no
+memory address depended on them, and a leaky control was reported. The
+published x86_64 wheel of 3.5.2 against a rebuild from source: 1283 functions
+identical, the rest C runtime code and padding. HPKE in all 54 suites that
+encrypt, against a second implementation written for the review. The Python
+tests on the published aarch64, armv7, ppc64le and s390x wheels, which CI
+does not run, under emulation, and an exchange of keys and ciphertexts
+between them and the x86_64 wheel; that shows that the values are right and
+nothing more.
+
+For the fixes: 792 cases of keys, ciphertexts, secrets and HPKE contexts
+exchanged with the 3.5.2 wheel in both directions. Every class and HPKE under
+valgrind on a release build of 3.5.3 for x86_64, on 2026-12-24: no memory
+address depended on a secret, and the conditional jumps it reported are in the
+same functions as in the 3.5.2 wheel. They are the sampling of the public
+matrix, the range check of the P-256 and P-384 scalars (item 19), the check of
+the public key's hash when a hybrid decapsulates, the zero check of X25519,
+the answers of `check_keypair` and the answer of the AEAD tag check. The
+decapsulation timing scripts for every class on the same build: no difference
+found, the largest |t| was 2.58 against a threshold of 5 (`docs/security.md`).
+
+Not checked: macOS and Windows for SEC-029, and armv7, ppc64le and s390x
+after its fix; x86_64 processors with SHA extensions, where `sha2` runs other
+code; the changed workflow before its first run on GitHub; real aarch64,
+armv7, ppc64le and s390x hardware.
