@@ -7,6 +7,7 @@
 - Security: the deprecated `Kyber768` had the same problem. It left its whole secret key on the stack, and 31 of the 32 bytes of a shared secret. `Kyber512` and `Kyber1024` did not have it. The 2.x line has these copies and those of the ML-KEM shared secrets too, and this release does not change it. No output changes.
 - Security: `seal` and `open` of an HPKE context no longer leave copies of the AEAD key on the stack from PyKyber's own code. This does not hide the key from somebody who can read the memory of the process: the AEAD and HMAC crates leave values there from which it can be computed. `docs/security.md` names that as a known limit now. No output changes.
 - Security: the Android wheels of a release are built with an NDK that is downloaded from Google and checked against a pinned SHA-256. Until now it came out of the GitHub Actions cache, whose content nobody checks. No published wheel is known to be affected.
+- Changed: the release workflow attests only the wheels of a release tag. Wheels built by runs started by hand on a branch could get an attestation too, so check a downloaded wheel with `gh attestation verify <wheel> --repo Zikithezikit/pykyber --source-ref refs/tags/v<version>` (`docs/enterprise.md`). The attestations on PyPI were made for tags only.
 
 ## v3.5.2
 
