@@ -1,5 +1,15 @@
 # Migration
 
+## Upgrading to 3.5.3
+
+A fix release, after a review of 3.5.2. Code that uses a sender's context only in the process that set it up runs on 3.5.3 unchanged. Every class gives the same output as before, and messages sealed by either version open on the other.
+
+- `SenderContext.seal` also raises a `KyberError` in a process made by `os.fork()` that got the process id of the one that set up the context. 3.5.2 compared only process ids, which the system reuses. Don't snapshot a process or a virtual machine that holds a sender's context: `seal` cannot notice such a copy.
+- PyKyber's own code no longer leaves complete copies of these on the stack of the process: ML-KEM seeds, shared secrets, the secret keys of the hybrids and of `Kyber768`, and the AEAD key of an HPKE context. There is nothing to change in your code. The Keccak code and the curve, AEAD and HMAC crates still leave some secret values there, see [security.md](security.md).
+- The 2.x line leaves copies of the `Kyber768` secrets and of the ML-KEM shared secrets as well (`SECURITY.md` item 28). This release does not change it.
+- If you check downloaded wheels with `gh attestation verify`, add `--source-ref refs/tags/v<version>`. Without it the command does not check which branch or tag a wheel was built from.
+- No new dependency. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.5.2
 
 A fix release, after a review of 3.5.1. Every class gives the same output as before, and messages sealed by 3.5.1 open on 3.5.2. Two calls in `pykyber.hpke` that went wrong quietly now raise an error:
