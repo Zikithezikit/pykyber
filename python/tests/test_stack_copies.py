@@ -130,3 +130,19 @@ def test_a_tls_group_leaves_no_copy(name, ml_kem_half):
     assert _pieces(stack, shared_secret[ml_kem_half]) == 0
     shared_secret, stack = _call(decaps, ciphertext, sk)
     assert _pieces(stack, shared_secret[ml_kem_half]) == 0
+
+
+@pytest.mark.parametrize("level", [512, 768, 1024])
+def test_kyber_leaves_no_copy(level):
+    keypair, encapsulate, decapsulate = (
+        getattr(_pykyber, "%s_%d" % (name, level))
+        for name in ("_keypair", "_encapsulate", "_decapsulate")
+    )
+    for seed in (os.urandom(2 * SECRET_BYTES), None):
+        (pk, sk), stack = _call(keypair, seed)
+        # Its start is enough: the end of a copy of the whole key may be overwritten.
+        assert _pieces(stack, sk[:SECRET_BYTES]) == 0
+    (ciphertext, shared_secret), stack = _call(encapsulate, pk)
+    assert _pieces(stack, shared_secret) == 0
+    shared_secret, stack = _call(decapsulate, ciphertext, sk)
+    assert _pieces(stack, shared_secret) == 0
