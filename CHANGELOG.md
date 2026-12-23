@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security: `SenderContext.seal` also raises an error in a process made by `os.fork()` that got the process id of the process that set up the context. The system reuses an id once its process has exited, and 3.5.2 compared only the id, so such a process could seal with a key and nonce that were already used. Nothing changes for a context that is used in the process that made it.
+
 ## v3.5.2
 
 Released 2026-12-14. A fix release after a review of 3.5.1: two ways of misusing `pykyber.hpke` now raise an error, and more secret bytes are wiped. The output of every class is unchanged. See "Upgrading to 3.5.2" in `docs/migration.md`.
