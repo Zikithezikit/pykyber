@@ -414,7 +414,12 @@ jobs:
       - name: Tag the wheel for its Python version and check what it links against
         run: |
           TAG="cp$(echo "$PYVER" | tr -d .)"
-          python -m pip install wheel
+          # Pinned: it rewrites every wheel right before the upload. pip does not
+          # check the hash of what is installed already, so it reinstalls.
+          python -m pip install --force-reinstall --require-hashes -r /dev/stdin <<'EOF'
+          wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab
+          packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+          EOF
           python -m wheel tags --remove --python-tag "$TAG" --abi-tag "$TAG" dist/*.whl
           ls dist/pykyber-*-"$TAG"-"$TAG"-android_*.whl
           unzip -q dist/*.whl -d unpacked
