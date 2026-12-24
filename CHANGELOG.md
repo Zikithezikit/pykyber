@@ -6,6 +6,7 @@
 - Security: ML-KEM encapsulation and decapsulation left up to two copies of the shared secret on the stack of the process. The Rust code passed it around by value, which left copies that were never wiped. It is on the heap now, and wiped there, and so are the seeds. Only someone who could read the memory of the process could reach the copies (SEC-029). No output changes.
 - Security: the deprecated `Kyber768` had the same problem. It left its whole secret key on the stack, and most of a shared secret. `Kyber512` and `Kyber1024` did not have it. No output changes.
 - Fixed: the Android wheels are built and named for one Python version each (3.8 to 3.14), as in 3.0 (issue #54). Before, the wheels of one architecture all had the same name, only one of them was published, and that one loads in an app with Python 3.9 alone.
+- Security: the Android wheels of a release are built with an NDK that is downloaded from Google and checked against a pinned SHA-256. Until now it came out of the GitHub Actions cache, whose content nobody checks (SEC-030). No published wheel is known to be affected.
 
 ## v2.1.0
 
