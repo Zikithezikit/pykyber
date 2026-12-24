@@ -313,3 +313,68 @@ levels (+0.9%, 0.0%, -4.2%); key generation and encapsulation slower by up to
 about 0.02 ms (Kyber768 keygen 0.051 to 0.074 ms, Kyber1024 keygen 0.087 to
 0.113 ms, encapsulation +7% to +13%), most likely the `getrandom` call that
 replaced `thread_rng`. The full key exchange moved -14% to +2%, inside the noise.
+
+# 2.1.0 checks
+
+## 17. Fixes from the reviews of 3.x (SEC-023, SEC-029, SEC-030, SEC-031)
+
+Reviews of 3.5.1 and 3.5.2 in December 2026 found four things that concern
+this branch too. All are Low or Info, and all are fixed in 2.1.1. The full
+record is in `SECURITY.md` on `main`, items 27 to 29.
+
+SEC-023 (Info, memory-hygiene, fixed). In `mlkem::ct::reject_on_mismatch` the
+barrier took the comparison result and the reject bit by value, so the copies
+it forced into memory were other stack slots than the ones that were wiped.
+In the published 2.1.0 wheel for x86_64 they are at -0x6 and -0x5(%rsp) and
+stay there. In the new build, with rustc 1.100.1, the function is inlined in
+`decaps_internal`. The comparison, the bit and the mask are at 0xd, 0xe and
+0xf(%rsp), and each gets a zero store right after the select.
+
+SEC-029 (Low, memory-hygiene, fixed in our code, GHSA-59gp-8jhv-w3xr). A call
+left complete copies of secrets on the stack. The published 2.1.0 wheel for
+x86_64 leaves the whole secret key of Kyber768 and, at all three levels, up to
+two copies of an ML-KEM shared secret. These were returned as arrays. Every
+move copies an array, and only the last copy is wiped. The ML-KEM secrets are
+on the heap now (`mlkem::Secret`), and the Kyber768 bindings write into wiped
+buffers, as those of Kyber512 and Kyber1024 always did.
+`python/tests/test_stack_copies.py` fails on 2.1.0 in 4 of 6 cases and passes
+now. Keccak still leaves copies of its state (item 15). In a debug build one
+of them is the whole Kyber shared secret, so the test does not look for that
+one. A release build does not leave it.
+
+SEC-030 (Low, supply-chain, fixed). The Android jobs of a release took the NDK
+out of the GitHub Actions cache, whose content nobody verifies. The archive is
+now downloaded from Google and checked against a pinned SHA-256.
+
+SEC-031 (Low, supply-chain, fixed). The release job read a stored PyPI token,
+in a job that no environment rule covered, and used actions named by tags that
+can be moved. Whoever moved one of those tags to malicious code could have
+taken the token during a release. The job is now the one of 3.x: Trusted
+Publishing from the `pypi` environment, which only `v*` tags may use, a PEP
+740 attestation for every file, every action pinned by commit, and wheels
+built with `--locked`. Only the wheels of a release tag are attested. No
+release is known to be affected. The token is still stored, and the workflows
+of the tags up to v3.3.0 read it if somebody with write access starts one by
+hand.
+
+The branch also had no check for advisories. `cargo audit` reported
+RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 for `serde_json`
+and the yanked `serde` crates. The tests alone use them. They are updated,
+the branch has an audit job, and the weekly audit on `main` checks it too.
+
+SEC-027, a branch on a secret in the s390x wheels of 3.x, is in the P-256 and
+P-384 code, which this branch does not have. The s390x wheels of 2.x are still
+compiled for the z10. There the reduction in `PolyVec::from_bytes` becomes a
+jump, which goes the same way for every valid key.
+
+Checked. Decapsulation of ML-KEM and Kyber at all three levels in the new
+build for x86_64, under valgrind with the secret parts of the key marked as
+undefined, with valid and changed ciphertexts: no conditional jump and no
+memory address depended on them, and a leaky control was reported. The same
+decapsulations in a build for s390x, under qemu with every executed block
+recorded, took the same path for four different secrets. 240 cases of keys,
+ciphertexts and secrets exchanged with the published 2.1.0 wheel in both
+directions. The Python tests on 3.8 and 3.14.
+
+Not checked: the stack copies on targets other than x86_64 Linux, and the
+timing of the new build.
