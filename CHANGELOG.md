@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security: ML-KEM decapsulation wipes the two bytes that held the result of the ciphertext comparison. 2.1.0 wiped other places on the stack than the ones the compiler had used for them (SEC-023, fixed in 3.5.2). No output changes.
+
 ## v2.1.0
 
 Released 2026-12-03. `ML_KEM_*.from_keys` now rejects keys that do not belong together, and PyO3 is upgraded to clear two advisories. Kyber and ML-KEM output is unchanged.
