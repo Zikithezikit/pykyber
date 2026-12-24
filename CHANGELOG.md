@@ -7,6 +7,7 @@
 - Security: the deprecated `Kyber768` had the same problem. It left its whole secret key on the stack, and most of a shared secret. `Kyber512` and `Kyber1024` did not have it. No output changes.
 - Fixed: the Android wheels are built and named for one Python version each (3.8 to 3.14), as in 3.0 (issue #54). Before, the wheels of one architecture all had the same name, only one of them was published, and that one loads in an app with Python 3.9 alone.
 - Security: the Android wheels of a release are built with an NDK that is downloaded from Google and checked against a pinned SHA-256. Until now it came out of the GitHub Actions cache, whose content nobody checks (SEC-030). No published wheel is known to be affected.
+- Security: releases of this line now reach PyPI the way 3.x releases do: through Trusted Publishing, from a job that only `v*` tags can run, with a PEP 740 attestation for every file. Before, the job read a stored PyPI token and used actions that were not pinned, so a hijacked action could have taken the token (SEC-031). The workflow now names every action by commit, builds the wheels with `--locked` and attests only the wheels of a release tag. No release is known to be affected.
 
 ## v2.1.0
 

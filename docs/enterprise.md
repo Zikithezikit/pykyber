@@ -15,11 +15,12 @@ MIT OR Apache-2.0, at your option ([LICENSE-MIT](../LICENSE-MIT), [LICENSE-APACH
 
 ## Platforms
 
-Python 3.8 or newer (one abi3 wheel per platform). CI builds wheels for Linux (glibc and musl; x86_64, x86, aarch64, armv7, s390x, ppc64le), macOS (Intel and Apple silicon), Windows (x64, x86, arm64) and Android, plus an sdist. Tests run on Linux, macOS and Windows. Each Android wheel is linked against one Python version's `libpython` (3.9 in 2.0.0), so expect it to work only with that version ([#54](https://github.com/Zikithezikit/pykyber/issues/54)).
+Python 3.8 or newer (one abi3 wheel per platform; on Android one wheel per Python version). CI builds wheels for Linux (glibc and musl; x86_64, x86, aarch64, armv7, s390x, ppc64le), macOS (Intel and Apple silicon), Windows (x64, x86, arm64) and Android, plus an sdist. Tests run on Linux, macOS and Windows. On Android an extension module has to be linked against the `libpython` of one Python version, so from 2.1.1 there is one wheel for each version from 3.8 to 3.14, tagged for it, and CI checks the link. The Android wheels of 2.0.0 and 2.1.0 claim every Python from 3.8 but need `libpython3.9.so` ([#54](https://github.com/Zikithezikit/pykyber/issues/54)).
 
 ## Supply chain
 
-- Release wheels are built in GitHub Actions and carry a build-provenance attestation (`actions/attest-build-provenance`). Verify a downloaded file with `gh attestation verify <wheel> --repo Zikithezikit/pykyber`.
+- Release wheels are built in GitHub Actions and carry a build-provenance attestation (`actions/attest-build-provenance`). From 2.1.1 the workflow names every action it uses by commit, not by a tag that can move. The actions themselves fetch the newest `maturin` 1.x and, for the Linux builds and the upload to PyPI, container images that are named by tag. Verify a downloaded file with `gh attestation verify <wheel> --repo Zikithezikit/pykyber --source-ref refs/tags/v<version>`. Always give `--source-ref`: a wheel built by a run started by hand can also carry an attestation of this repository, and without the option the command does not check which branch or tag the wheel was built from.
+- From 2.1.1, releases reach PyPI through Trusted Publishing, from a job that only `v*` tags can run, and every file on PyPI has a PEP 740 attestation that names this repository and workflow. PyPI shows it on the file's page and serves it from its integrity API.
 - Pin the version and, if you can, the hash: `pip install --require-hashes -r requirements.txt` with `pykyber==<version> --hash=sha256:...`.
 - Building from the sdist needs a stable Rust toolchain (1.85 or newer) and `maturin`.
 
