@@ -8,9 +8,12 @@ where
     R: RngCore + CryptoRng,
 {
     let mut public = [0u8; KYBER_PUBLICKEYBYTES];
-    let mut secret = [0u8; KYBER_SECRETKEYBYTES];
-    crypto_kem_keypair(&mut public, &mut secret, rng, None)?;
-    Ok(Keypair { public, secret })
+    let mut secret = Zeroizing::new([0u8; KYBER_SECRETKEYBYTES]);
+    crypto_kem_keypair(&mut public, &mut secret[..], rng, None)?;
+    Ok(Keypair {
+        public,
+        secret: *secret,
+    })
 }
 
 pub fn encapsulate<R>(pk: &[u8], rng: &mut R) -> Encapsulated
@@ -25,9 +28,9 @@ where
         ));
     }
     let mut ct = [0u8; KYBER_CIPHERTEXTBYTES];
-    let mut ss = [0u8; KYBER_SSBYTES];
-    crypto_kem_enc(&mut ct, &mut ss, pk, rng, None)?;
-    Ok((ct, ss))
+    let mut ss = Zeroizing::new([0u8; KYBER_SSBYTES]);
+    crypto_kem_enc(&mut ct, &mut ss[..], pk, rng, None)?;
+    Ok((ct, *ss))
 }
 
 pub fn decapsulate(ct: &[u8], sk: &[u8]) -> Decapsulated {
@@ -45,12 +48,12 @@ pub fn decapsulate(ct: &[u8], sk: &[u8]) -> Decapsulated {
             sk.len(),
         ));
     }
-    let mut ss = [0u8; KYBER_SSBYTES];
-    crypto_kem_dec(&mut ss, ct, sk)?;
-    Ok(ss)
+    let mut ss = Zeroizing::new([0u8; KYBER_SSBYTES]);
+    crypto_kem_dec(&mut ss[..], ct, sk)?;
+    Ok(*ss)
 }
 
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 #[derive(Clone, Debug, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
@@ -87,18 +90,21 @@ impl RngCore for DummyRng {
 
 pub fn derive(seed: &[u8]) -> Result<Keypair, KyberError> {
     let mut public = [0u8; KYBER_PUBLICKEYBYTES];
-    let mut secret = [0u8; KYBER_SECRETKEYBYTES];
+    let mut secret = Zeroizing::new([0u8; KYBER_SECRETKEYBYTES]);
     let mut _rng = DummyRng {};
     if seed.len() != 64 {
         return Err(KyberError::invalid_input("seed", 64, seed.len()));
     }
     crypto_kem_keypair(
         &mut public,
-        &mut secret,
+        &mut secret[..],
         &mut _rng,
         Some((&seed[..32], &seed[32..])),
     )?;
-    Ok(Keypair { public, secret })
+    Ok(Keypair {
+        public,
+        secret: *secret,
+    })
 }
 
 pub fn public(sk: &[u8]) -> PublicKey {
