@@ -37,3 +37,11 @@ jobs:
       # advisory, add `--ignore RUSTSEC-xxxx-xxxx` with the reason in a comment.
       - name: cargo audit
         run: cargo audit --deny unsound --deny yanked
+      # The maintenance branch has no schedule of its own. Only its lock file is
+      # read: cargo in a checkout of 2.x could run code from there in a job of main.
+      - name: cargo audit (2.x)
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          git fetch --depth 1 origin refs/heads/2.x
+          git show FETCH_HEAD:Cargo.lock > "$RUNNER_TEMP/Cargo.lock"
+          cargo audit --deny unsound --deny yanked --file "$RUNNER_TEMP/Cargo.lock"
