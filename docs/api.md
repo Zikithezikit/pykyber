@@ -205,7 +205,7 @@ ML-KEM-768 with ECDH on P-256, and ML-KEM-1024 with ECDH on P-384. They work lik
 
 The three hybrid classes do not accept each other's objects either.
 
-A secret key is 32 bytes in all three classes, and the bytes do not say which class they belong to. Use a seed with one class only: `ML_KEM_768_X25519` and `ML_KEM_768_P256` derive the same ML-KEM-768 key from the same seed.
+A secret key is 32 bytes in all three classes, and the bytes do not say which class they belong to. Use a seed with one class only. The three classes expand it in the same way, as their drafts prescribe, so keys made from one seed share their secrets: `ML_KEM_768_X25519` and `ML_KEM_768_P256` get the same ML-KEM-768 key, `ML_KEM_1024_P384` an ML-KEM-1024 key from the same `d` and `z`, and all three take their curve key from the same bytes.
 
 ## TLS 1.3 hybrid groups: `TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768`, `TLS_P384_ML_KEM_1024`
 
