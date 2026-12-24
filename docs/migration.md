@@ -1,5 +1,14 @@
 # Migration
 
+## Upgrading to 3.5.4
+
+A fix release with the last findings of the review of 3.5.2. The API is unchanged, every class gives the same output as before, and messages sealed by either version open on the other.
+
+- Linux on IBM Z (s390x): upgrade if you use `ML_KEM_768_P256`, `ML_KEM_1024_P384`, `TLS_P256_ML_KEM_768`, `TLS_P384_ML_KEM_1024` or HPKE over the first two. In the wheels of 3.1.0 to 3.5.3 a branch in their key operations depended on the secret. No other platform is known to be affected.
+- The s390x wheels now need a z196 (from 2010) or newer. The supported Linux distributions that can install them need one too, so there is nothing to do. If you build for s390x yourself, note that a `RUSTFLAGS` variable replaces the setting in `.cargo/config.toml`; add `-C target-cpu=z196` to it.
+- Linux and Android on ARM64: HPKE with AES-GCM now asks the processor for both AES and PMULL. 3.5.1 to 3.5.3 would have crashed on one that has AES and no PMULL; none is known. There is nothing to change in your code.
+- No new dependency. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
+
 ## Upgrading to 3.5.3
 
 A fix release, after a review of 3.5.2. Code that uses a sender's context only in the process that set it up runs on 3.5.3 unchanged. Every class gives the same output as before, and messages sealed by either version open on the other.
