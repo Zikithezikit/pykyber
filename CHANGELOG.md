@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v2.1.1
+
+Released 2026-12-24. A security release for the 2.x line, with the fixes from the December reviews of 3.x that concern it. Nothing above Low was found, and no key, ciphertext or shared secret changes. `SECURITY.md` item 17 has the findings, the checks and what was not checked. One entry is not a security fix: the Android wheels of 2.1.0 load with Python 3.9 only, so without it this release would not reach the other versions.
+
 - Security: ML-KEM decapsulation wipes the two bytes that held the result of the ciphertext comparison. 2.1.0 wiped other places on the stack than the ones the compiler had used for them (SEC-023, fixed in 3.5.2). No output changes.
 - Security: ML-KEM encapsulation and decapsulation left up to two copies of the shared secret on the stack of the process. The Rust code passed it around by value, which left copies that were never wiped. It is on the heap now, and wiped there, and so are the seeds. Only someone who could read the memory of the process could reach the copies (SEC-029). No output changes.
 - Security: the deprecated `Kyber768` had the same problem. It left its whole secret key on the stack, and most of a shared secret. `Kyber512` and `Kyber1024` did not have it. No output changes.
