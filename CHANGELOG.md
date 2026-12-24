@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.5.4
+
+Released 2026-12-24. A fix release with the last findings of the review of 3.5.2: the s390x wheels no longer have a branch that depends on a secret in the P-256 and P-384 key operations, and HPKE checks the processor correctly before it uses the ARM64 AES-GCM instructions. The output of every class is unchanged. See "Upgrading to 3.5.4" in `docs/migration.md`.
+
 - Security: the three findings of the December review that 3.5.3 left open are fixed. All are Low. Two are fixed here and one, in the release job of the 2.x line, in 2.1.1. `SECURITY.md` item 29 has them, with what was checked.
 - Security, s390x wheels only: a branch in the P-256 and P-384 key operations no longer depends on the secret. rustc compiled these wheels for the z10, which has no conditional load instruction, so a constant-time selection in the inversion became a jump. An attacker on the same IBM Z machine could have learned some bits about each operation; recovering a key from them was not tried. Affected are `ML_KEM_768_P256`, `ML_KEM_1024_P384`, `TLS_P256_ML_KEM_768`, `TLS_P384_ML_KEM_1024` and HPKE over the first two, from 3.1.0 on. The s390x wheels now need a z196 or newer, and so do the supported Linux distributions that can install them. No output changes, and no other platform is known to be affected.
 - Security: HPKE with AES-GCM no longer uses the carry-less multiplication of an ARM64 processor that has AES instructions but not that one. `cpufeatures` 0.3.1, which asks the processor what it can do, took one of the two for both, so in 3.5.1 to 3.5.3 the process would have been killed there on Linux and Android. No such processor is known. `Cargo.lock` now has `cpufeatures` 0.3.2, which asks for both. No crate is added. No output changes.
