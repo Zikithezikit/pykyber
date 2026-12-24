@@ -10,3 +10,10 @@ if grep -E 'feature "(precomputed-tables|basepoint-table)"' <<<"$tree"; then
     echo "a table feature of the curve crates is on, see SECURITY.md item 21" >&2
     exit 1
 fi
+
+# cpufeatures before 0.3.2 took one of the AES and PMULL flags for both on
+# aarch64 Linux and Android (SECURITY.md item 29). Cargo.toml does not name it.
+if grep -E 'cpufeatures v0\.([0-2]\.[0-9]+|3\.[01])( |$)' <<<"$tree"; then
+    echo "cpufeatures is older than 0.3.2, see SECURITY.md item 29" >&2
+    exit 1
+fi
