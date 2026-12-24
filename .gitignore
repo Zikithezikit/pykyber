@@ -1,5 +1,8 @@
 .venv/
 target/
+# maturin writes here. If git does not ignore it, maturin 1.17.0 adds the sdist to
+# itself and never finishes.
+dist/
 __pycache__/
 .vscode/
 *.so
