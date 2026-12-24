@@ -6,3 +6,11 @@ rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
 
 [target.aarch64-apple-darwin]
 rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
+
+# rustc compiles for the z10 by default on this processor. The z10 has no
+# load-on-condition instruction, so constant-time selects became conditional
+# jumps (SECURITY.md item 29). The z196 of 2010 has it, and the supported
+# distributions that can install these wheels need one too.
+# scripts/check_s390x.py checks the result.
+[target.'cfg(target_arch = "s390x")']
+rustflags = ["-C", "target-cpu=z196"]

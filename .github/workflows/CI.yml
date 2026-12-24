@@ -117,6 +117,12 @@ jobs:
           args: --release --locked --out dist --interpreter python3.14t
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: auto
+      # A constant-time select must not come out as a jump (SECURITY.md item 29).
+      - name: Check the compiled selects
+        if: ${{ matrix.platform.target == 's390x' }}
+        run: |
+          rustup component add llvm-tools
+          python scripts/check_s390x.py dist/*.whl
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
