@@ -6,7 +6,7 @@ A fix release, after a review of 3.5.2. Code that uses a sender's context only i
 
 - `SenderContext.seal` also raises a `KyberError` in a process made by `os.fork()` that got the process id of the one that set up the context. 3.5.2 compared only process ids, which the system reuses. Don't snapshot a process or a virtual machine that holds a sender's context: `seal` cannot notice such a copy.
 - PyKyber's own code no longer leaves complete copies of these on the stack of the process: ML-KEM seeds, shared secrets, the secret keys of the hybrids and of `Kyber768`, and the AEAD key of an HPKE context. There is nothing to change in your code. The Keccak code and the curve, AEAD and HMAC crates still leave some secret values there, see [security.md](security.md).
-- The 2.x line leaves copies of the `Kyber768` secrets and of the ML-KEM shared secrets as well (`SECURITY.md` item 28). This release does not change it.
+- The 2.x line left copies of the `Kyber768` secrets and of the ML-KEM shared secrets as well, up to 2.1.0. 2.1.1 fixes that (`SECURITY.md` item 28).
 - If you check downloaded wheels with `gh attestation verify`, add `--source-ref refs/tags/v<version>`. Without it the command does not check which branch or tag a wheel was built from.
 - No new dependency. The floors are unchanged: Python 3.11, and Rust 1.87 to build from source.
 
@@ -78,7 +78,7 @@ The Python floor is the only breaking change. Code that runs on 2.1 runs on 3.0 
 - Building from source needs Rust 1.85 or newer.
 - New and opt-in: `ML_KEM_768_X25519`, the X-Wing hybrid of ML-KEM-768 and X25519. It follows an Internet-Draft; see the [API reference](api.md#hybrid-ml_kem_768_x25519-x-wing) before you store keys made with it.
 - The wheel now contains one third-party cryptographic crate, `curve25519-dalek`, pinned to an exact version and used for X25519 only.
-- Android: there is now one wheel per Python version (3.11 to 3.15) and architecture. The 2.x Android wheels are tagged for every Python but linked against 3.9.
+- Android: there is now one wheel per Python version (3.11 to 3.15) and architecture. The Android wheels of 2.0.0 and 2.1.0 are tagged for every Python but linked against 3.9; from 2.1.1 there is one per Python version too.
 
 ## Migrating from Kyber to ML-KEM
 

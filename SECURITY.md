@@ -1083,8 +1083,7 @@ RFCs and drafts were not fetched again for this review.
 
 A review of the repository and of the published wheels at `a35cd9c` (3.5.2)
 on 2026-12-22 and 2026-12-23, with rustc 1.100.1. Nothing above Low. This
-item has the findings that are fixed in 3.5.3. Findings of this review that
-have no fix yet are not described here.
+item has the findings that are fixed in 3.5.3. The other three are in item 29.
 
 SEC-028 (Low, api-misuse, fixed, GHSA-mv8q-fr38-g6f8). The fork check of
 SEC-021 compared process ids only. The system gives an id out again once its
@@ -1113,9 +1112,8 @@ ciphers are built in place. The same measurement finds none of the copies on
 x86_64 and, under emulation, on aarch64. It was not repeated on armv7,
 ppc64le and s390x. `python/tests/test_stack_copies.py` looks for them after
 key generation, encapsulation, decapsulation, `seal` and `open`, and fails on
-3.5.2. The 2.x line leaves the copies of the Kyber768 secrets and of the
-ML-KEM shared secrets as well (its ML-KEM seeds were not measured), and 3.5.3
-does not change it.
+3.5.2. The 2.x line left the copies of the Kyber768 secrets and of the
+ML-KEM shared secrets as well; 2.1.1 fixes that.
 
 What stays. Keccak leaves pieces of its state (item 15). After a call of a
 hybrid or of Kyber, 16 of the 32 bytes of the shared secret can be found,
@@ -1136,16 +1134,16 @@ secret that is returned on the heap is not copied by a move, so they can be
 avoided. Register spills, the private scalars that `src/nistec.rs` returns by
 value and the copies made inside the crates are still limits.
 
-SEC-030 (Low, supply-chain, fixed, GHSA-xcmj-g9pp-9mqh). The Android jobs of
-a release took the NDK out of the GitHub Actions cache, whose content nobody
-verifies. A release was built with whatever a run on `main` had stored there,
-even if it did not come from Google. The archive is now downloaded from
-Google and checked against a pinned SHA-256. The `release` job attests the
-wheels of a `v*` tag only; it had also attested those of runs started by hand
-on a branch. The `wheel` tool that rewrites the Android wheels is pinned by
-hash. `python/tests/test_release_workflow.py` fails if a cache is on for a
-tag or if anything but a `v*` tag is attested. The workflow of the 2.x line
-does not have these changes.
+SEC-030 (Low, supply-chain, fixed). The Android jobs of a release took the
+NDK out of the GitHub Actions cache, whose content nobody verifies. A release
+was built with whatever a run on `main` had stored there, even if it did not
+come from Google. The archive is now downloaded from Google and checked
+against a pinned SHA-256. The `release` job attests the wheels of a `v*` tag
+only; it had also attested those of runs started by hand on a branch. The
+`wheel` tool that rewrites the Android wheels is pinned by hash.
+`python/tests/test_release_workflow.py` fails if a cache is on for a tag or
+if anything but a `v*` tag is attested. The workflow of the 2.x line has
+these changes from 2.1.1 on.
 
 No published wheel is known to be affected. The 3.5.2 wheels for Python 3.13
 were rebuilt with the verified NDK for all three Android targets. They have
@@ -1187,3 +1185,90 @@ Not checked: macOS and Windows for SEC-029, and armv7, ppc64le and s390x
 after its fix; x86_64 processors with SHA extensions, where `sha2` runs other
 code; the changed workflow before its first run on GitHub; real aarch64,
 armv7, ppc64le and s390x hardware.
+
+## 29. The other findings of the review of 3.5.2 (SEC-027, SEC-031, SEC-032)
+
+Item 28 left out three findings that had no fix yet. All are Low. SEC-027 and
+SEC-032 are fixed in 3.5.4. SEC-031 concerned the 2.x line and is fixed in
+2.1.1.
+
+SEC-027 (Low, timing, fixed, GHSA-mfv7-7vh7-7cp5). In the s390x wheels of
+3.1.0 to 3.5.3, a branch in every P-256 and P-384 key operation depended on
+the secret scalar. rustc compiles this target for the z10 by default. The z10
+has no load-on-condition instruction, so a select in the modular inversion of
+`crypto-bigint` (`safegcd`, `lincomb_int`) became a jump over two
+instructions. Somebody who can observe branches of the process on the same
+machine learns some bits about each operation. Recovering a key from them was
+not tried, and the ML-KEM half of a hybrid is not concerned. `from_bytes` in
+`src/mlkem/polyvec.rs` had such jumps too, which always go the same way for a
+valid key.
+
+`.cargo/config.toml` now asks for the z196, the first machine with that
+instruction, in builds from source too. The supported distributions that can
+install these wheels need one as well: RHEL 7, Debian 12 and 13 and SLES 12
+and 15 ask for a z196 or a later machine. `scripts/check_s390x.py` reads the
+finished wheels in CI and fails if one of these functions has a short
+conditional jump or cannot be read. The documentation of `crypto-bigint` calls
+s390x and ppc64le unsupported for constant time, so this is something we check
+about our build, not something the crate promises. The 3.5.2 wheels for the
+other processors had no such jump, and those for ppc64le, armv7 and aarch64
+took the same path for four different secrets under emulation. CI checks s390x
+only.
+
+SEC-031 (Low, supply-chain, fixed in 2.1.1). The release job of the `2.x`
+branch still published the way 3.x did before #103. It read a stored PyPI
+token, in a job that the `pypi` environment did not cover, and used actions
+named by tags that can be moved. Whoever moved one of those tags to malicious
+code could have taken the token during a 2.x release. The branch now has the
+jobs of 3.x. No release is known to be affected. No branch reads the
+`PYPI_API_TOKEN` secret any more. It is still stored, at the maintainer's
+request, and the workflows of the tags up to v3.3.0 read it if somebody with
+write access starts one by hand.
+
+Nobody watched that branch for advisories either. `cargo audit` reported
+three for `serde_json` and the yanked `serde` crates there, all used by tests
+only. They are updated, the branch has an audit job, and the weekly audit on
+`main` checks it too.
+
+SEC-032 (Low, panic-dos, fixed, GHSA-94m2-9frh-3f4g). In 3.5.1 to 3.5.3, on
+aarch64 Linux and Android, `cpufeatures` 0.3.1 took one of the two kernel
+flags AES and PMULL for both. On a processor that has AES and no PMULL, the
+first AES-GCM context of HPKE would have executed an instruction that is not
+there, and the process would have been killed. No such processor is known.
+`Cargo.lock` now has `cpufeatures` 0.3.2, which asks for both, and
+`scripts/check_features.sh` fails if the lock file goes back to an older
+version.
+
+The same finding had two corrections to the documentation. One seed gives the
+three hybrid classes more in common than SEC-017 (item 21) says: `d` and `z`
+are the same in all three, and their curve keys come from the same bytes.
+`docs/api.md` says so now. `docs/migration.md` said that a random ML-KEM key
+pair has no seed, which has not been so since 3.4.
+
+2.1.1 also has the fixes of SEC-023, SEC-029 and SEC-030, as far as they
+concern 2.x. 2.1.0 left the whole Kyber768 secret key, most of a Kyber768
+shared secret and up to two copies of an ML-KEM shared secret on the stack.
+
+Checked for SEC-027. A build of this code for s390x with rustc 1.100.1, under
+qemu 10.2.1, with every executed block of the extension recorded.
+Decapsulation of ML-KEM and Kyber at all three levels and of the three TLS
+groups takes the same path for four different secrets. HPKE `seal` and `open`
+take the same path for four encapsulations and messages, over ML-KEM-768 with
+each AEAD and over the three hybrids with AES-128-GCM and ChaCha20Poly1305. In
+a build for the z10, everything over P-256 and P-384 takes different paths (24
+and 37 blocks differ in the TLS groups), always after a jump in `lincomb_int`,
+and nothing else does. 792 cases of keys, ciphertexts, secrets and HPKE
+messages were exchanged with the x86_64 wheel of 3.5.3 in both directions. The
+check script fails on both s390x wheels of 3.5.3.
+
+Checked for SEC-032. An aarch64 build under qemu, with a kernel flag word
+without PMULL: 3.5.3 still executes PMULL in an HPKE `seal` and `open`, this
+build does not and gives the right result. With both flags the two builds
+execute the same AES and PMULL instructions. For x86 the answers of the two
+versions of the crate were compared over every combination of the CPUID bits
+that the crates here ask for. The new one never selects code that the old one
+did not.
+
+Not checked: a real s390x machine, so there is no timing measurement; which
+memory addresses the s390x build reads; the new release job of `2.x` before
+its first tag.
