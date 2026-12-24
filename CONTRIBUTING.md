@@ -42,6 +42,9 @@ CI runs the same checks on Linux, macOS and Windows.
 
 ## Branching and PRs
 
+This is the maintenance branch `2.x`, which gets security fixes only: read `2.x`
+for `dev` in the rest of this file.
+
 Development happens on **`dev`**; `main` is the default and the stable release
 branch.
 

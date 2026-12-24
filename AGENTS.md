@@ -47,6 +47,8 @@ Applies to all new code, Rust and Python, tests included.
 
 ## Workflow
 
+This is the maintenance branch `2.x`: read `2.x` for `dev` in this section.
+
 - Branch from `dev` as `<type>/<issue>-<short-name>` (e.g. `fix/49-from-keys-mismatch`), and open every PR against `dev`. Never target `main`.
 - One issue (or less) per PR; Conventional Commit messages (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `security:`, `refactor:`). Never push directly to `main` or `dev`, never merge, never force-push shared branches.
 - **Every commit must pass on its own.** PRs are rebase-merged, so each commit lands on `dev` as is. Each commit must build and pass the checks below, not just the last one in the PR.
