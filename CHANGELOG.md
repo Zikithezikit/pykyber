@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security, s390x wheels only: a branch in the P-256 and P-384 key operations no longer depends on the secret. rustc compiled these wheels for the z10, which has no conditional load instruction, so a constant-time selection in the inversion became a jump. An attacker on the same IBM Z machine could have learned some bits about each operation; recovering a key from them was not tried. Affected are `ML_KEM_768_P256`, `ML_KEM_1024_P384`, `TLS_P256_ML_KEM_768`, `TLS_P384_ML_KEM_1024` and HPKE over the first two, from 3.1.0 on. The s390x wheels now need a z196 or newer, and so do the supported Linux distributions that can install them. No output changes, and no other platform is known to be affected.
+
 ## v3.5.3
 
 Released 2026-12-24. A fix release after a review of 3.5.2: PyKyber's own code no longer leaves complete copies of secrets on the stack (`docs/security.md` says what can still be found there), `SenderContext.seal` refuses one more kind of forked copy, and the Android wheels are built with an NDK that is checked against a pinned hash. The output of every class is unchanged. See "Upgrading to 3.5.3" in `docs/migration.md`.
