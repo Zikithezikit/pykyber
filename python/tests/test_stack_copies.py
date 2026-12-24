@@ -13,7 +13,7 @@ import pytest
 from pykyber import _pykyber
 
 MEMORY = "/proc/self/mem"
-SECRET_BYTES = 32  # z, m and a shared secret
+SECRET_BYTES = 32  # d, z, m and a shared secret
 # A copy may be partly overwritten. Keccak leaves pieces of its state
 # (SECURITY.md item 15), at most 16 bytes long where this was measured. This is
 # one 8-byte lane more.
@@ -94,3 +94,15 @@ def test_ml_kem_leaves_no_copy(level, dv):
     message = os.urandom(SECRET_BYTES)
     _, stack = _call(decaps, _ciphertext_of(message, len(ciphertext), dv), dk)
     assert _pieces(stack, message) == 0
+
+
+@pytest.mark.parametrize("level", [512, 768, 1024])
+def test_kyber_leaves_no_copy_of_the_secret_key(level):
+    """The shared secret is not looked for. It is the output of SHAKE256, and a
+    debug build of the Keccak permutation leaves that on the stack (SECURITY.md
+    item 15). A release build does not."""
+    keypair = getattr(_pykyber, "_keypair_%d" % level)
+    for seed in (os.urandom(2 * SECRET_BYTES), None):
+        (_, sk), stack = _call(keypair, seed)
+        # Its start is enough: the end of a copy of the whole key may be overwritten.
+        assert _pieces(stack, sk[:SECRET_BYTES]) == 0
