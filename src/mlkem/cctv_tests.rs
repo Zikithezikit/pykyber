@@ -159,7 +159,7 @@ fn unlucky_level<const K: usize>(name: &str) {
         (f["K"].clone(), c),
         "{name}: encaps_internal"
     );
-    assert_eq!(*decaps::<K>(dk, c).unwrap(), f["K"][..], "{name}: decaps");
+    assert_eq!(**decaps::<K>(dk, c).unwrap(), f["K"][..], "{name}: decaps");
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn unlucky_sampling_vectors() {
 fn strcmp_level<const K: usize>(name: &str) {
     let f = record(&format!("strcmp/{name}.txt"));
     let (dk, c) = (&f["dk"], &f["c"]);
-    assert_eq!(*decaps::<K>(dk, c).unwrap(), f["K"][..], "{name}: decaps");
+    assert_eq!(**decaps::<K>(dk, c).unwrap(), f["K"][..], "{name}: decaps");
 
     // The expected secret is the implicit-rejection one, J(z || c) (Algorithm 18 step 7).
     let parts = split_dk::<K>(dk).unwrap();

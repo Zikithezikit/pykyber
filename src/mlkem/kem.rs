@@ -23,6 +23,7 @@ use super::compress::MSG_BYTES;
 use super::ct::{equal, reject_on_mismatch};
 use super::kpke;
 use super::params::ParamSet;
+use super::Secret;
 use crate::kyber::error::KyberError;
 use crate::kyber::params::{KYBER_SSBYTES, KYBER_SYMBYTES};
 use crate::kyber::symmetric::{hash_sha3_256, hash_sha3_512, shake256_kdf};
@@ -39,7 +40,7 @@ const G_INPUT_BYTES: usize = MSG_BYTES + HASH_BYTES;
 
 type Seed = [u8; SEED_BYTES];
 /// A 32-byte shared secret, wiped on drop.
-pub(crate) type SharedSecret = Zeroizing<[u8; KYBER_SSBYTES]>;
+pub(crate) type SharedSecret = Secret<KYBER_SSBYTES>;
 /// `(ek, dk)`; `dk` is wiped on drop.
 pub(crate) type Keypair = (Vec<u8>, Zeroizing<Vec<u8>>);
 
@@ -73,7 +74,7 @@ fn encaps_internal<const K: usize>(
     hash_sha3_256(&mut g_input[MSG_BYTES..], ek, ek.len());
     let mut g_output = Zeroizing::new([0u8; G_OUTPUT_BYTES]);
     hash_sha3_512(&mut g_output[..], &g_input[..], G_INPUT_BYTES);
-    let mut k = Zeroizing::new([0u8; KYBER_SSBYTES]);
+    let mut k = Box::new(Zeroizing::new([0u8; KYBER_SSBYTES]));
     k.copy_from_slice(&g_output[..KYBER_SSBYTES]);
     let mut r = Zeroizing::new([0u8; SEED_BYTES]);
     r.copy_from_slice(&g_output[KYBER_SSBYTES..]);
@@ -101,7 +102,7 @@ fn decaps_internal<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret, 
     g_input[MSG_BYTES..].copy_from_slice(h);
     let mut g_output = Zeroizing::new([0u8; G_OUTPUT_BYTES]);
     hash_sha3_512(&mut g_output[..], &g_input[..], G_INPUT_BYTES);
-    let mut k_prime = Zeroizing::new([0u8; KYBER_SSBYTES]);
+    let mut k_prime = Box::new(Zeroizing::new([0u8; KYBER_SSBYTES]));
     k_prime.copy_from_slice(&g_output[..KYBER_SSBYTES]);
     let mut r_prime = Zeroizing::new([0u8; SEED_BYTES]);
     r_prime.copy_from_slice(&g_output[KYBER_SSBYTES..]);
@@ -125,8 +126,8 @@ fn decaps_internal<const K: usize>(dk: &[u8], c: &[u8]) -> Result<SharedSecret, 
 
 /// A 32-byte seed (d, z or m) from `rng`; a failing generator is an error, never
 /// a fallback (Algorithm 19 steps 3-5, Algorithm 20 steps 2-4).
-fn random_seed<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Zeroizing<Seed>, KyberError> {
-    let mut seed = Zeroizing::new([0u8; SEED_BYTES]);
+fn random_seed<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Secret<SEED_BYTES>, KyberError> {
+    let mut seed = Box::new(Zeroizing::new([0u8; SEED_BYTES]));
     rng.try_fill_bytes(&mut seed[..])
         .map_err(|_| KyberError::RandomBytesGeneration)?;
     Ok(seed)
@@ -358,12 +359,12 @@ mod tests {
         let m = [6u8; MSG_BYTES];
         let (k, c) = acvp::encaps_internal::<K>(&ek, &m).unwrap();
         let kr = g(&[&m[..], &h(&ek)].concat());
-        assert_eq!(*k, kr[..KYBER_SSBYTES]);
+        assert_eq!(**k, kr[..KYBER_SSBYTES]);
         let r: Seed = kr[KYBER_SSBYTES..].try_into().unwrap();
         assert_eq!(c, kpke::encrypt::<K>(&ek, &m, &r).unwrap());
         // Round-3 Kyber hashes m first and puts H(c) in the KDF; neither may happen here.
         let round3 = g(&[&h(&m)[..], &h(&ek)].concat());
-        assert_ne!(*k, round3[..KYBER_SSBYTES]);
+        assert_ne!(**k, round3[..KYBER_SSBYTES]);
         let (k2, c2) = acvp::encaps_internal::<K>(&ek, &m).unwrap();
         assert_eq!((*k, c), (*k2, c2));
     }
@@ -399,34 +400,34 @@ mod tests {
         let (k, c) = acvp::encaps_internal::<K>(&ek, &[9u8; MSG_BYTES]).unwrap();
         assert_eq!(*decaps::<K>(&dk, &c).unwrap(), *k);
 
-        let mut seen = vec![*k];
+        let mut seen = vec![**k];
         let step = c.len() / FLIP_POSITIONS;
         for pos in (0..c.len()).step_by(step) {
             let mut bad = c.clone();
             bad[pos] ^= 1;
             let rejected = decaps::<K>(&dk, &bad).unwrap();
-            assert_eq!(*rejected, j(&[&z[..], &bad].concat()), "pos {pos}");
+            assert_eq!(**rejected, j(&[&z[..], &bad].concat()), "pos {pos}");
             assert_eq!(*rejected, *decaps::<K>(&dk, &bad).unwrap(), "deterministic");
-            assert!(!seen.contains(&*rejected), "pos {pos}");
-            seen.push(*rejected);
+            assert!(!seen.contains(&**rejected), "pos {pos}");
+            seen.push(**rejected);
         }
         // The last byte of c2 and an all-zero ciphertext are rejected too.
         let mut tail = c.clone();
         *tail.last_mut().unwrap() ^= u8::MAX;
         assert_eq!(
-            *decaps::<K>(&dk, &tail).unwrap(),
+            **decaps::<K>(&dk, &tail).unwrap(),
             j(&[&z[..], &tail].concat())
         );
         let zeros = vec![0u8; c.len()];
         assert_eq!(
-            *decaps::<K>(&dk, &zeros).unwrap(),
+            **decaps::<K>(&dk, &zeros).unwrap(),
             j(&[&z[..], &zeros].concat())
         );
         // A key that did not make the ciphertext rejects it as well.
         let (_, other_dk) = keygen_from_seed::<K>(&[10u8; SEED_BYTES], &[11u8; SEED_BYTES]);
         let other = decaps::<K>(&other_dk, &c).unwrap();
         assert_ne!(*other, *k);
-        assert_eq!(*other, j(&[&[11u8; SEED_BYTES][..], &c].concat()));
+        assert_eq!(**other, j(&[&[11u8; SEED_BYTES][..], &c].concat()));
     }
     all_sets!(implicit_rejection, implicit_rejection_for_all_sets);
 
