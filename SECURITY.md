@@ -353,9 +353,8 @@ taken the token during a release. The job is now the one of 3.x: Trusted
 Publishing from the `pypi` environment, which only `v*` tags may use, a PEP
 740 attestation for every file, every action pinned by commit, and wheels
 built with `--locked`. Only the wheels of a release tag are attested. No
-release is known to be affected. The token is still stored, and the workflows
-of the tags up to v3.3.0 read it if somebody with write access starts one by
-hand.
+release is known to be affected. The stored token was deleted on 2026-12-25.
+The workflows of the tags up to v3.3.0 still name it, but get an empty value.
 
 The branch also had no check for advisories. `cargo audit` reported
 RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 for `serde_json`
