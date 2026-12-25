@@ -1221,9 +1221,8 @@ token, in a job that the `pypi` environment did not cover, and used actions
 named by tags that can be moved. Whoever moved one of those tags to malicious
 code could have taken the token during a 2.x release. The branch now has the
 jobs of 3.x. No release is known to be affected. No branch reads the
-`PYPI_API_TOKEN` secret any more. It is still stored, at the maintainer's
-request, and the workflows of the tags up to v3.3.0 read it if somebody with
-write access starts one by hand.
+`PYPI_API_TOKEN` secret any more, and it was deleted on 2026-12-25. The
+workflows of the tags up to v3.3.0 still name it, but get an empty value.
 
 Nobody watched that branch for advisories either. `cargo audit` reported
 three for `serde_json` and the yanked `serde` crates there, all used by tests
