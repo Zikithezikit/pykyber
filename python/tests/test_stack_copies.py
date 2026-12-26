@@ -5,7 +5,7 @@ An array that a Rust function returns is copied every time it moves, and
 the stack of this process right after it and looks for the secret. Python keeps
 `bytes` on the heap, so a hit is a copy that Rust left behind.
 
-The curve, AEAD and HMAC crates leave copies of their own (docs/security.md), so
+The curve, AEAD and HMAC crates leave copies of their own (Security status in the wiki), so
 private scalars, the curve half of a TLS secret, the round keys of AES and the
 HMAC states of HPKE are not looked for."""
 

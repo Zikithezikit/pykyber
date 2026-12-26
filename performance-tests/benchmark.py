@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time every pykyber class, then draw the charts in the README and docs/performance.md.
+"""Time every pykyber class, then draw the charts in the README and the wiki.
 
 Run it against a release build, because a debug build is many times slower:
 
@@ -7,7 +7,7 @@ Run it against a release build, because a debug build is many times slower:
     python performance-tests/benchmark.py
 
 It writes results.json, speed.svg, latency.png and ml_kem_vs_kyber.png next to
-itself and prints the tables that docs/performance.md shows. Needs matplotlib (see
+itself and prints the tables of the wiki page Performance. Needs matplotlib (see
 performance-tests/requirements.txt).
 
 ML-KEM is also timed in kyber-py and liboqs-python when they are installed, the

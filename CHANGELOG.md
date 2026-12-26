@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Docs: the README is short now. The timings moved to `docs/performance.md` and the test vectors to `docs/testing.md`; the sizes are in `docs/api.md`. New are a chart of the key exchanges per second (`performance-tests/speed.svg`) and a logo for dark mode.
+- Docs: the README is short now, and the docs moved to the wiki, <https://github.com/Zikithezikit/pykyber/wiki>, where they are up to date and have pictures. The files in `docs/` only lead there. New in the repository are a chart of the key exchanges per second (`performance-tests/speed.svg`) and a logo for dark mode.
+- Changed: `KyberDeprecationWarning` names the migration page in the wiki.
 
 ## v3.5.4
 

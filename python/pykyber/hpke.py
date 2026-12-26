@@ -18,8 +18,8 @@ pre-shared key or sender authentication.
 
 The keys and nonces of a context stay inside the compiled module and are
 wiped when the context is freed. A call can still leave key material on the
-stack of the process (docs/security.md). Plaintexts and exported secrets come
-back as ``bytes``, which cannot be wiped.
+stack of the process (https://github.com/Zikithezikit/pykyber/wiki/Security-status).
+Plaintexts and exported secrets come back as ``bytes``, which cannot be wiped.
 """
 
 import enum

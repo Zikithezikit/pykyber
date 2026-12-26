@@ -1,6 +1,6 @@
 # Timing and malformed-input scripts
 
-These are the scripts behind the timing measurements and the malformed-input runs reported in `SECURITY.md` and `docs/security.md`. They are here so the runs can be repeated. They are not tests: nothing in `scripts/check.sh` or CI runs them, because a timing run needs a quiet machine and its result depends on it.
+These are the scripts behind the timing measurements and the malformed-input runs reported in `SECURITY.md` and on the wiki page [Security status](https://github.com/Zikithezikit/pykyber/wiki/Security-status). They are here so the runs can be repeated. They are not tests: nothing in `scripts/check.sh` or CI runs them, because a timing run needs a quiet machine and its result depends on it.
 
 They are kept as they were run. Each one was adapted from the one before it for the next release, so they repeat a lot of each other and some carry names from their ancestor (`timing_nist.py` still has constants called `XWING_...`). The only edit made when they were added to the repository is how `timing_mlkem.py` and `timing_tls.py` find `timing_nist.py`: by its place next to them, not by a path on the machine they were written on.
 
@@ -15,7 +15,7 @@ Build in release mode first: `maturin develop --release`.
 | `timing_decaps.py` | Decapsulation of ML-KEM and of the legacy Kyber functions. The first of the scripts, written for #16. Its 2.0 results were written up in #40, which was not merged. | - |
 | `timing_xwing.py` | `ML_KEM_768_X25519` decapsulation | `SECURITY.md` item 17 |
 | `timing_nist.py` | `ML_KEM_768_P256` and `ML_KEM_1024_P384` decapsulation. Also holds the statistics the next two import. | `SECURITY.md` item 19 |
-| `timing_mlkem.py` | `ML_KEM_512/768/1024` decapsulation | `docs/security.md` |
+| `timing_mlkem.py` | `ML_KEM_512/768/1024` decapsulation | [Security status](https://github.com/Zikithezikit/pykyber/wiki/Security-status) |
 | `timing_tls.py` | Decapsulation in the three TLS 1.3 groups | `SECURITY.md` item 22 |
 
 ```bash
