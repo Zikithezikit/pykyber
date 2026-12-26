@@ -15,7 +15,7 @@ from pykyber import _deprecation
 
 KYBER_CLASSES = ["Kyber512", "Kyber768", "Kyber1024"]
 ENTRY_POINTS = ["new", "from_keys", "encapsulate", "decapsulate"]
-MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/blob/main/docs/migration.md"
+MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/wiki/Migration"
 REPEATS = 3  # uses of every class and entry point per child process
 CHILD_TIMEOUT_SECONDS = 120
 

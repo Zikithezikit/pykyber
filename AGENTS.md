@@ -60,6 +60,7 @@ Applies to all new code, Rust and Python, tests included.
 - Keep refactors separate from behavior changes. Crypto PRs should stay under about 400 changed lines, not counting vector files.
 - Match the surrounding code style. New ML-KEM code is generic over the parameter set; don't add more `_512/_768/_1024` copies.
 - Add a line under `## Unreleased` in `CHANGELOG.md` for user-visible changes. Version numbers live in **both** `Cargo.toml` and `pyproject.toml`.
+- The docs are in the [wiki](https://github.com/Zikithezikit/pykyber/wiki), not in `docs/`. If a change makes a page there wrong, name the page in the PR. It is updated with the release.
 
 ### PR descriptions written by agents
 

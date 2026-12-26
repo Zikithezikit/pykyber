@@ -8,7 +8,7 @@ from typing import Any, Callable, TypeVar, cast
 # A decorated entry point keeps its own signature for type checkers.
 _F = TypeVar("_F", bound=Callable[..., Any])
 
-MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/blob/main/docs/migration.md"
+MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/wiki/Migration"
 
 # warnings.warn() frames to skip: 1 is _warn_once, 2 is the wrapper made by
 # _deprecated_kyber, 3 is the user's code that called the Kyber entry point.

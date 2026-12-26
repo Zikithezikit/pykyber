@@ -52,10 +52,13 @@ Here a changed message or a wrong key raises an error. This is HPKE (RFC 9180), 
 
 ## Read more
 
-- [API reference](https://github.com/Zikithezikit/pykyber/blob/main/docs/api.md): every class, key files and errors
-- [Migration](https://github.com/Zikithezikit/pykyber/blob/main/docs/migration.md): moving from Kyber to ML-KEM, and what to check when you upgrade
-- [Performance](https://github.com/Zikithezikit/pykyber/blob/main/docs/performance.md): all the numbers, next to two other libraries
-- [Testing](https://github.com/Zikithezikit/pykyber/blob/main/docs/testing.md) and [security](https://github.com/Zikithezikit/pykyber/blob/main/docs/security.md): what was checked, and what wasn't
-- [Using it in a company](https://github.com/Zikithezikit/pykyber/blob/main/docs/enterprise.md): licenses, dependencies and releases
+Everything else is in the [wiki](https://github.com/Zikithezikit/pykyber/wiki):
+
+- [How it works](https://github.com/Zikithezikit/pykyber/wiki/How-it-works) and [what is inside the bytes](https://github.com/Zikithezikit/pykyber/wiki/Inside-the-bytes) of a key or a message, in pictures
+- [API reference](https://github.com/Zikithezikit/pykyber/wiki/API-reference): every class, key files and errors
+- [Moving from Kyber](https://github.com/Zikithezikit/pykyber/wiki/Migration), and [what to check when you upgrade](https://github.com/Zikithezikit/pykyber/wiki/Upgrading)
+- [Performance](https://github.com/Zikithezikit/pykyber/wiki/Performance): all the numbers, next to two other libraries
+- [Testing](https://github.com/Zikithezikit/pykyber/wiki/Testing) and [security](https://github.com/Zikithezikit/pykyber/wiki/Security-status): what was checked, and what wasn't
+- [Using it in a company](https://github.com/Zikithezikit/pykyber/wiki/Using-PyKyber-in-a-company): licenses, dependencies and releases
 
 pykyber passes the official NIST test vectors, but it hasn't been independently audited. MIT or Apache-2.0 license.

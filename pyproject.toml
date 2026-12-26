@@ -40,7 +40,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/Zikithezikit/pykyber"
-Documentation = "https://github.com/Zikithezikit/pykyber/tree/v3.5.4/docs"
+Documentation = "https://github.com/Zikithezikit/pykyber/wiki"
 Repository = "https://github.com/Zikithezikit/pykyber"
 Issues = "https://github.com/Zikithezikit/pykyber/issues"
 
