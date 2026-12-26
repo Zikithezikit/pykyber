@@ -13,6 +13,12 @@ updates:
     commit-message:
       prefix: build
     open-pull-requests-limit: 5
+    ignore:
+      # Held at 0.3.4 in Cargo.toml. The tests compare PyKyber with it, and later
+      # versions use the same arithmetic as PyKyber, so they would find less
+      # (#161). This stops security updates too, but the weekly cargo audit still
+      # reports advisories, and the crate is in no wheel.
+      - dependency-name: ml-kem
 
   # The actions used by the workflows.
   - package-ecosystem: github-actions
