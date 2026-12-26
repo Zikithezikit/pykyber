@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: the README is short now. The timings moved to `docs/performance.md` and the test vectors to `docs/testing.md`; the sizes are in `docs/api.md`. New are a chart of the key exchanges per second (`performance-tests/speed.svg`) and a logo for dark mode.
+
 ## v3.5.4
 
 Released 2026-12-24. A fix release with the last findings of the review of 3.5.2: the s390x wheels no longer have a branch that depends on a secret in the P-256 and P-384 key operations, and HPKE checks the processor correctly before it uses the ARM64 AES-GCM instructions. The output of every class is unchanged. See "Upgrading to 3.5.4" in `docs/migration.md`.
