@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="384" viewBox="0 0 760 384" role="img">
+<title>Key exchanges per second</title>
+<style>
+text { font: 14px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #666 }
+.title { font-size: 21px }
+.rate { font-size: 16px; stroke: #fff; stroke-width: 5px; paint-order: stroke }
+.title, .rate, .name { font-weight: 600; fill: #191919 }
+.rate, .name { text-anchor: middle }
+.number { text-anchor: end; dominant-baseline: central }
+.card { fill: #fff; stroke: #e7e7e7 }
+.grid { stroke: #e7e7e7 }
+.base { stroke: #c2c2c2 }
+.column { fill: #1f5bff }
+@media (prefers-color-scheme: dark) {
+text { fill: #9c9c9c }
+.title, .rate, .name { fill: #efefef }
+.rate { stroke: #191919 }
+.card { fill: #191919; stroke: #303030 }
+.grid { stroke: #303030 }
+.base { stroke: #474747 }
+.column { fill: #5c85ff }
+}
+</style>
+<rect class="card" x=".5" y=".5" width="759" height="383" rx="10"/>
+<text class="title" x="24" y="40">Key exchanges per second</text>
+<text x="24" y="64">Key pair, encapsulation and decapsulation from Python, on one core of an Intel Core i7-7700</text>
+<path class="base" d="M70 336.0H738"/>
+<text class="number" x="60.0" y="336.0">0</text>
+<path class="grid" d="M70 278.0H738"/>
+<text class="number" x="60.0" y="278.0">2,500</text>
+<path class="grid" d="M70 220.0H738"/>
+<text class="number" x="60.0" y="220.0">5,000</text>
+<path class="grid" d="M70 162.0H738"/>
+<text class="number" x="60.0" y="162.0">7,500</text>
+<path class="grid" d="M70 104.0H738"/>
+<text class="number" x="60.0" y="104.0">10,000</text>
+<path class="column" d="M101.7 336v-206.2q0 -4 4 -4h40q4 0 4 4v206.2z"/>
+<text class="rate" x="125.7" y="116.8">9,100</text>
+<text class="name" x="125.7" y="362.0">ML-KEM-512</text>
+<path class="column" d="M213.0 336v-120.5q0 -4 4 -4h40q4 0 4 4v120.5z"/>
+<text class="rate" x="237.0" y="202.5">5,400</text>
+<text class="name" x="237.0" y="362.0">ML-KEM-768</text>
+<path class="column" d="M324.3 336v-80.0q0 -4 4 -4h40q4 0 4 4v80.0z"/>
+<text class="rate" x="348.3" y="243.0">3,600</text>
+<text class="name" x="348.3" y="362.0">ML-KEM-1024</text>
+<path class="column" d="M435.7 336v-46.0q0 -4 4 -4h40q4 0 4 4v46.0z"/>
+<text class="rate" x="459.7" y="277.0">2,200</text>
+<text class="name" x="459.7" y="362.0">768 + X25519</text>
+<path class="column" d="M547.0 336v-13.7q0 -4 4 -4h40q4 0 4 4v13.7z"/>
+<text class="rate" x="571.0" y="309.3">760</text>
+<text class="name" x="571.0" y="362.0">768 + P-256</text>
+<path class="column" d="M658.3 336v-1.7q0 -4 4 -4h40q4 0 4 4v1.7z"/>
+<text class="rate" x="682.3" y="321.3">250</text>
+<text class="name" x="682.3" y="362.0">1024 + P-384</text>
+</svg>

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Time every pykyber class, then draw the charts in the README.
+"""Time every pykyber class, then draw the charts in the README and docs/performance.md.
 
 Run it against a release build, because a debug build is many times slower:
 
     maturin develop --release
     python performance-tests/benchmark.py
 
-It writes results.json, latency.png and ml_kem_vs_kyber.png next to itself and
-prints the tables that the README shows. Needs matplotlib (see requirements-dev.txt).
+It writes results.json, speed.svg, latency.png and ml_kem_vs_kyber.png next to
+itself and prints the tables that docs/performance.md shows. Needs matplotlib (see
+performance-tests/requirements.txt).
 
 ML-KEM is also timed in kyber-py and liboqs-python when they are installed, the
 same way and in the same process:
@@ -33,6 +34,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+import chart  # noqa: E402
 import pykyber  # noqa: E402
 
 try:
@@ -336,6 +338,7 @@ def main():
         + "\n",
         encoding="ascii",
     )
+    chart.main()
     latency_chart(results, info)
     comparison_chart(results, info)
     print()
@@ -345,7 +348,7 @@ def main():
     if comparison:
         print()
         print(comparison_table(results, comparison, info))
-    print("\nWrote results.json, latency.png and ml_kem_vs_kyber.png in", HERE)
+    print("\nWrote results.json, speed.svg, latency.png and ml_kem_vs_kyber.png in", HERE)
 
 
 if __name__ == "__main__":
