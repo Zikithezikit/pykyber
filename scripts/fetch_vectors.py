@@ -23,11 +23,11 @@ MANIFEST = ROOT / "tests" / "vectors" / "manifest.json"
 EXTERNAL = ROOT / "tests" / "vectors" / "external"
 RAW_URL = "https://raw.githubusercontent.com/{repository}/{commit}/{directory}/{path}"
 TIMEOUT_SECONDS = 60
-# HTTP statuses of a server that is busy. raw.githubusercontent.com answers 429
-# or 503 for a while when many CI jobs download at once.
+# HTTP statuses of a server that is busy. raw.githubusercontent.com sometimes
+# answers one machine with 429 or 503 for many minutes, and others at once.
 BUSY = (429, 500, 502, 503, 504)
 # Seconds before each further try, a quarter of an hour in all. Most refusals
-# are over after the first wait, but one lasted for more than three minutes.
+# are over after the first wait, but some last longer than all of them.
 RETRY_WAITS = (5, 20, 60, 120, 240, 480)
 
 
