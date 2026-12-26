@@ -7,11 +7,14 @@ the URL template in its "url" field) into tests/vectors/external/<source>/
 (which is gitignored) and checked against the SHA-256 in the manifest. A file that is
 already present and matches is left alone; a file that does not match is
 never written and the script fails, so a changed upstream file or a changed
-pin is never used silently. Standard library only.
+pin is never used silently. A server that is busy or does not answer is asked
+again a few times. Standard library only.
 """
 import hashlib
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -20,10 +23,31 @@ MANIFEST = ROOT / "tests" / "vectors" / "manifest.json"
 EXTERNAL = ROOT / "tests" / "vectors" / "external"
 RAW_URL = "https://raw.githubusercontent.com/{repository}/{commit}/{directory}/{path}"
 TIMEOUT_SECONDS = 60
+# HTTP statuses of a server that is busy. raw.githubusercontent.com answers 429
+# or 503 for a while when many CI jobs download at once.
+BUSY = (429, 500, 502, 503, 504)
+# Seconds before each further try, a quarter of an hour in all. Most refusals
+# are over after the first wait, but one lasted for more than three minutes.
+RETRY_WAITS = (5, 20, 60, 120, 240, 480)
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def download(url):
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
+                return response.read()
+        except OSError as error:  # HTTPError is one too
+            answered = isinstance(error, urllib.error.HTTPError)
+            if wait is None or (answered and error.code not in BUSY):
+                raise
+            print("%s; trying again in %d seconds" % (error, wait), flush=True)
+            if answered:
+                error.close()
+            time.sleep(wait)
 
 
 def fetch(name, source):
@@ -34,8 +58,7 @@ def fetch(name, source):
             continue
         url = source.get("url", RAW_URL).format(path=path, **source)
         print("fetching " + url)
-        with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
-            data = response.read()
+        data = download(url)
         actual = sha256(data)
         if actual != expected:
             print("SHA-256 mismatch for %s: expected %s, got %s" % (url, expected, actual))
