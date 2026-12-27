@@ -189,7 +189,8 @@ class _Context:
     def __init__(self, suite: Suite, context: "_pykyber._HpkeSender | _pykyber._HpkeRecipient") -> None:
         self.suite = suite
         self._context = context
-        self._lock = threading.Lock()
+        # Re-entrant: a signal handler runs in the thread it interrupts, which may hold the lock.
+        self._lock = threading.RLock()
         self._owner = _process()
 
     def __repr__(self) -> str:
