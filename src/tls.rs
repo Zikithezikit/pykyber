@@ -18,9 +18,9 @@
 //! document defines one, because TLS key shares are used once and dropped.
 //!
 //! Both private keys, both component secrets and their concatenation are
-//! wiped. What cannot be wiped: the stack of the curve crates
-//! (`crate::x25519`, `crate::nistec`) and the Keccak round temporaries
-//! (SECURITY.md item 15).
+//! wiped. The stack of the curve crates (`crate::x25519`, `crate::nistec`) and
+//! the Keccak round temporaries are not wiped here, but by `crate::stack` after
+//! a call from Python (SECURITY.md item 31).
 
 use crate::kyber::error::KyberError;
 use crate::mlkem::check::{check_array, check_len};

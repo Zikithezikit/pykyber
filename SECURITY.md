@@ -247,7 +247,7 @@ implementations (which use exact rounding) is affected at those two residues.
 Status: NOT FIXED, by decision. Anyone who needs exact Compress_11 should use
 `ML_KEM_1024`.
 
-## 15. Keccak stack spills (SEC-010, Low, not fixed)
+## 15. Keccak stack spills (SEC-010, Low, fixed later for calls from Python, see item 31)
 
 What the issue is. `keccakf1600_statepermute` runs the 24 rounds with the state
 in registers and stack temporaries. Zeroizing the 25-word state array after the
@@ -452,7 +452,7 @@ Other areas, no findings:
   arithmetic that X25519 does not use. `cargo audit` on the lockfile reports
   nothing (item 16).
 
-## 18. Copies of X-Wing secrets that cannot be wiped (SEC-013, Low, not fixed)
+## 18. Copies of X-Wing secrets that cannot be wiped (SEC-013, Low, partly fixed later, see item 31)
 
 Class: memory hygiene. Same kind of limit as item 15, written down for the
 new code.
@@ -676,7 +676,7 @@ Other areas, no findings:
   query for the 27 runtime packages on 2026-12-04 listed nothing, and the
   `audit` job passed on the commit that added the crates.
 
-## 20. Copies of NIST-hybrid secrets that cannot be wiped (SEC-015, Low, not fixed)
+## 20. Copies of NIST-hybrid secrets that cannot be wiped (SEC-015, Low, partly fixed later, see item 31)
 
 Class: memory hygiene. The limit of items 15 and 18, written down for the
 new code. What the two modules own is wiped on every path, errors included:
@@ -1291,3 +1291,50 @@ change to the code follows from it.
 
 Not checked: the paper about the lattice algorithm itself, and three ePrint
 papers of 2026 about dual attacks (2026/2117, 2026/2166 and 2026/2186).
+## 31. The stack is wiped after a call from Python (SEC-010, SEC-013, SEC-015)
+
+2026-12-27, rustc 1.100.1. Items 15, 18, 20 and 28 list what a call left on the
+stack as a limit: parts of the Keccak state, the private scalars and working
+points of the curves, and the key states of AES and HMAC. A reader of the
+memory of the process could find them until other calls wrote over them. After
+a decapsulation with the 3.5.4 wheel for x86_64, for example, 25 pieces of 8
+bytes of the P-256 private key and 41 of the P-384 one were there.
+
+The functions that Python calls now fill the stack that their work has used with
+zeros afterwards, also after a panic (`src/stack.rs`). This needs no `unsafe`:
+a function that is called from the same place gets the same memory, and has an
+array that is large enough. The cryptographic code is unchanged, and so is
+every output.
+
+Item 15 rejected this because the size would be a guess that cannot be tested,
+and item 28 because results on aarch64 were not consistent. The size is tested
+now. `python/tests/test_stack_copies.py` fills the free stack with a pattern
+before each call. Afterwards there have to be zeros where the call was and the
+pattern everywhere below, so a call that goes further down than the wipe is
+found, whatever it leaves there. CI runs this on a debug and on a release
+build. The test fails with the wipe removed, with a wipe that is too short, and
+with one that is long enough for all calls but those of Kyber1024.
+
+The first version wiped 48 KiB after every call, and that was a new problem.
+Python lets a program recurse until little of the stack is left. A call at the
+bottom of a deeply nested JSON document then ran out of stack and the process
+was killed, in a range of depths where 3.5.4 worked. So the size depends on the
+call and is close to what the call uses itself: 8 KiB for the messages and
+exports of HPKE, 34 KiB for Kyber1024 and 24 KiB for the rest. With these, nine
+kinds of calls ended the same way as in 3.5.4 at each of 31 depths around the
+limit (CPython 3.14, x86_64, a thread with 1 MiB), and the smallest thread stack
+that works is the same too. A small HPKE `seal` takes 0.1 to 0.2 microseconds
+longer. For the KEMs no difference was measurable.
+
+Checked on x86_64, and under emulation with the wheels for aarch64 and s390x:
+the pattern test for every private function, and a search for the seeds,
+private scalars, shared secrets, raw ECDH secrets and all states of the last
+hash. Nothing was found.
+
+What stays:
+
+- Registers are not wiped.
+- Secrets that Python holds as `bytes` cannot be wiped.
+- Rust code that uses this crate without the Python module gets no wipe.
+- Not checked: armv7, i686, ppc64le, musl, Android, macOS and Windows. The wipe
+  is in those wheels too, but whether its size is enough there was not measured.
