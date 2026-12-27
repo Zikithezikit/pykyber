@@ -22,7 +22,7 @@ _MESSAGE = (
     f"See {MIGRATION_GUIDE_URL}"
 )
 
-_lock = threading.Lock()
+_lock = threading.RLock()  # re-entrant, for a signal handler that interrupts the thread holding it
 _warned = False
 
 
@@ -41,7 +41,12 @@ def _warn_once() -> None:
         if _warned:
             return
         _warned = True
-    warnings.warn(_MESSAGE, KyberDeprecationWarning, stacklevel=_CALLER_STACKLEVEL)
+    try:
+        warnings.warn(_MESSAGE, KyberDeprecationWarning, stacklevel=_CALLER_STACKLEVEL)
+    except KyberDeprecationWarning:
+        # A filter made an exception of the warning, so every use has to raise, not only the first.
+        _warned = False
+        raise
 
 
 def _deprecated_kyber(func: _F) -> _F:
