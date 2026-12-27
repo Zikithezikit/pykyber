@@ -35,3 +35,24 @@ def test_only_a_release_is_attested():
     assert len(attesting) == 1
     conditions = re.findall(r"^    if: (.*)$", attesting[0], re.MULTILINE)
     assert conditions == [RELEASE_TAGS_ONLY]
+
+
+def test_every_wheel_is_built_with_pinned_tools():
+    """The compiler decides whether constant-time code stays constant-time
+    (SECURITY.md item 29), so it must not change without anybody noticing. A build
+    image that is named by a tag is another one tomorrow, with another compiler:
+    3.5.4 was built with two, and one of them had been released that day."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    for tool, version in (("RUST", r"\d+\.\d+\.\d+"), ("MATURIN", r"v\d+\.\d+\.\d+")):
+        assert len(re.findall(rf"^  WHEEL_{tool}: '?{version}'?$", text, re.MULTILINE)) == 1
+    jobs = re.split(r"^  (?=[\w-]+:$)", text, flags=re.MULTILINE)
+    builds = [(job, step) for job in jobs for step in job.split("\n      - ") if "/maturin-action@" in step]
+    assert builds
+    for job, step in builds:
+        assert "maturin-version: ${{ env.WHEEL_MATURIN }}" in step
+        assert "rust-toolchain: ${{ env.WHEEL_RUST }}" in step
+        if "runs-on: ${{ matrix.platform.runner }}" in job and "manylinux:" in step:
+            # This one runs in an image. Every target has its own, named by what is in it.
+            assert "container: ${{ matrix.platform.image }}" in step
+            images = re.findall(r"^            image: \S+@sha256:[0-9a-f]{64}$", job, re.MULTILINE)
+            assert len(images) == len(re.findall(r"^            target: ", job, re.MULTILINE))
