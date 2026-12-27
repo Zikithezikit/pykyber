@@ -200,6 +200,11 @@ class _Context:
 
         Both sides get the same value. ``length`` is at most 255 times the
         hash size of the KDF.
+
+        Somebody who sends ``enc`` a second time makes the recipient export the
+        same secret again. So do not make a key and a nonce for a cipher from an
+        export alone. Mix in a value that is new every time, such as random
+        bytes that the recipient sent (draft-ietf-hpke-hpke-06 section 5.3).
         """
         method = type(self).__name__ + ".export"
         exporter_context = _bytes(exporter_context, "exporter_context", method)
@@ -225,6 +230,10 @@ class SenderContext(_Context):
         Raises ``MessageLimitReachedError`` once the sequence number is used
         up, ``InvalidInputError`` for the export-only AEAD, and ``KyberError``
         in a process other than the one that set the context up.
+
+        The sequence number is good for 2**64 - 1 messages. One key of AES-GCM
+        is not: if a context lives long and encrypts a lot, set up a new one in
+        time. draft-irtf-cfrg-aead-limits says how much a key can protect.
         """
         method = "SenderContext.seal"
         plaintext, aad = _bytes(plaintext, "plaintext", method), _bytes(aad, "aad", method)
