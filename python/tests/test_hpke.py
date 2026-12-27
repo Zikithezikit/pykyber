@@ -135,6 +135,31 @@ def test_threads_sharing_a_context_use_each_sequence_number_once():
             pytest.fail("no ciphertext has the next sequence number")
 
 
+def test_a_signal_handler_can_use_a_context_that_is_busy():
+    """Python runs a signal handler in the main thread, between any two steps of
+    what it interrupts. If that is a method of a context, the lock is held by the
+    thread the handler runs in, and the handler must not wait for it."""
+    keypair = pykyber.ML_KEM_768()
+    enc, sender = SUITE.sender(keypair)
+    recipient = SUITE.recipient(enc, keypair)
+    opened, exported = [], []
+
+    def handler():
+        opened.append(recipient.open(sender.seal(b"from the handler")))
+        exported.extend(context.export(b"", 32) for context in (sender, recipient))
+
+    def interrupted():
+        with sender._lock, recipient._lock:
+            handler()
+
+    # In a thread of its own, so that waiting for ever fails the test and does not hang it.
+    thread = threading.Thread(target=interrupted, daemon=True)
+    thread.start()
+    thread.join(timeout=30)
+    assert not thread.is_alive()
+    assert opened == [b"from the handler"] and exported[0] == exported[1]
+
+
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork on this platform")
 @pytest.mark.parametrize("hidden_by", (None, "pid", "count"))
 def test_a_forked_copy_of_a_sender_does_not_seal(hidden_by):
