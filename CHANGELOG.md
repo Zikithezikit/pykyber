@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v3.5.5
+
+Released 2026-12-27. A fix release: a call from Python wipes the part of the stack that it has used, an HPKE context no longer hangs when a signal handler uses it, the warning of the old Kyber classes keeps raising when it is an error, and all wheels come from the same pinned compiler, with new ones for free-threaded Python 3.15. The output of every class is unchanged. See "Upgrading to 3.5.5" in the wiki, <https://github.com/Zikithezikit/pykyber/wiki/Upgrading>.
+
 - Docs: the README is short now, and the docs moved to the wiki, <https://github.com/Zikithezikit/pykyber/wiki>, where they are up to date and have pictures. The files in `docs/` only lead there. New in the repository are a chart of the key exchanges per second (`performance-tests/speed.svg`) and a logo for dark mode.
 - Added: wheels for free-threaded Python 3.15, for every platform that has one for 3.14. Until now pip built PyKyber from source there, which needs Rust.
 - Changed: `KyberDeprecationWarning` names the migration page in the wiki.

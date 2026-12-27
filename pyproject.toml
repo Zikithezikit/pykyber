@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pykyber"
-version = "3.5.4"
+version = "3.5.5"
 description = "ML-KEM (FIPS 203, the standardized Kyber) and hybrid post-quantum key encapsulation in Rust, with legacy round-3 Kyber"
 readme = "README.md"
 requires-python = ">=3.11"
