@@ -1271,3 +1271,23 @@ did not.
 Not checked: a real s390x machine, so there is no timing measurement; which
 memory addresses the s390x build reads; the new release job of `2.x` before
 its first tag.
+
+## 30. Standards and advisories, checked 2026-12-27 (no findings)
+
+Read before 3.5.5, on the pages of NIST, the IETF, OSV, RustSec and NVD. No
+change to the code follows from it.
+
+| Source | Result |
+|---|---|
+| FIPS 203, <https://csrc.nist.gov/pubs/fips/203/final> | Final, no revision. The planning note of 2025-11-17 and its two editorial fixes are the ones of item 24. |
+| SP 800-227, <https://csrc.nist.gov/pubs/sp/800/227/final> | Final since 2025-09-18, no errata listed. |
+| NIST IR 8547, <https://csrc.nist.gov/pubs/ir/8547/final> | Final since 2026-10-27. It recommends ML-KEM-768 as the default, as our documentation does. |
+| A quantum algorithm for lattice problems, published in November 2026 | The CRYSTALS team wrote on the pqc-forum list that it is "far less efficient than the best-known classical attacks against ML-KEM and ML-DSA". NIST "remains confident in the security of our post-quantum cryptography standards" (2026-12-03, <https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security>). It announced a faster timeline for giving up the classical algorithms. |
+| draft-ietf-hpke-hpke-06, approved 2026-11-02 to replace RFC 9180 | It forbids a key and nonce made from an exported secret alone (section 5.3). The docstring of `export` says so now. |
+| draft-irtf-cfrg-aead-limits-13 | One AES-GCM key is safe for far fewer messages than the 2^64 - 1 that the counter of an HPKE context allows. The docstring of `seal` says so now. |
+| OSV, all 91 crates of `Cargo.lock` | No advisory for a locked version. |
+| RUSTSEC-2026-0426 and RUSTSEC-2026-0705 (`orion`) | The compiler made branches out of a conditional subtraction in ML-KEM and out of a conditional select in X25519. The same class as SEC-027 (item 29). The same places were read in the machine code of our Linux wheels, and no branch there depends on a secret. The macOS, Windows and Android wheels were not read. |
+| CVE-2026-122046 (wolfSSL) | Concerns ARMv7-M processors, for which there is no wheel. |
+
+Not checked: the paper about the lattice algorithm itself, and three ePrint
+papers of 2026 about dual attacks (2026/2117, 2026/2166 and 2026/2186).
