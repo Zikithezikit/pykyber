@@ -6,6 +6,7 @@
 - Changed: `KyberDeprecationWarning` names the migration page in the wiki.
 - Docs: the docstrings of `pykyber.hpke` say two more things. A key and a nonce must not be made from an export alone, because a replayed `enc` gives the same export again; the approved successor of RFC 9180 (draft-ietf-hpke-hpke-06) forbids it. And the 2^64 - 1 messages that a context can seal are the limit of its counter, not what one AES-GCM key can safely protect.
 - Fixed: an HPKE context no longer hangs when a signal handler uses it while the main thread is inside one of its methods. The handler waited for a lock that its own thread was holding.
+- Fixed: when a warning filter turns `KyberDeprecationWarning` into an exception, such as `python -W error` or `filterwarnings = error` of pytest, the uses of `Kyber512`, `Kyber768` and `Kyber1024` keep raising it. Only the first use in a process did, and the ones after it went through without a word. As before, a use that was only warned about or ignored is the last one that says anything in that process, so a test with `pytest.warns` still hides the uses after it.
 
 ## v3.5.4
 

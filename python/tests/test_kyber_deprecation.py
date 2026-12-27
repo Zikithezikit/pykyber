@@ -78,6 +78,28 @@ def test_many_uses_warn_exactly_once(flag):
     assert [category for category, _, _ in seen] == ["KyberDeprecationWarning"]
 
 
+def test_every_use_raises_when_warnings_are_errors():
+    """`-W error` is how a project finds the old classes, so it has to find all
+    of them. The first use raised, and the ones after it went through."""
+    calls = (
+        "pykyber.Kyber512()",
+        "pykyber.Kyber768.encapsulate(b'')",
+        "pykyber.Kyber1024.decapsulate(b'', b'')",
+        "pykyber.Kyber512.from_keys(b'', b'')",
+    )
+    body = "\n".join(
+        f"try: {call}\nexcept pykyber.KyberDeprecationWarning: print('raised')" for call in calls * REPEATS
+    )
+    proc = subprocess.run(
+        [sys.executable, "-W", "error::DeprecationWarning", "-c", "import pykyber\n" + body],
+        capture_output=True,
+        text=True,
+        timeout=CHILD_TIMEOUT_SECONDS,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.split() == ["raised"] * len(calls) * REPEATS
+
+
 def test_import_alone_warns_nothing():
     assert run_child("pass", "-W", "always::DeprecationWarning") == []
 
