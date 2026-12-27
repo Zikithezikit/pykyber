@@ -6,6 +6,7 @@
 //! Python is the raw concatenation of RFC 10024 section 4.3.
 
 use crate::pymlkem::{py_err, to_py_err, BytesPair};
+use crate::stack::{run_and_wipe, KEM};
 use crate::tls::{SecP256r1MlKem768, SecP384r1MlKem1024, TlsError, X25519MlKem768};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -51,7 +52,7 @@ macro_rules! tls_group {
         #[pyfunction]
         pub fn $keygen<'py>(py: Python<'py>) -> PyResult<BytesPair<'py>> {
             let (pk, sk) = py
-                .detach(<$group>::keygen)
+                .detach(|| run_and_wipe::<KEM, _>(<$group>::keygen))
                 .map_err(|e| to_py(py, e, Given::ClientShare))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, &sk[..])))
         }
@@ -60,7 +61,7 @@ macro_rules! tls_group {
         #[pyfunction]
         pub fn $encaps<'py>(py: Python<'py>, pk: &[u8]) -> PyResult<BytesPair<'py>> {
             let (shared_secret, ciphertext) = py
-                .detach(|| <$group>::encaps(pk))
+                .detach(|| run_and_wipe::<KEM, _>(|| <$group>::encaps(pk)))
                 .map_err(|e| to_py(py, e, Given::ClientShare))?;
             Ok((
                 PyBytes::new(py, &ciphertext),
@@ -75,7 +76,7 @@ macro_rules! tls_group {
             sk: &[u8],
         ) -> PyResult<Bound<'py, PyBytes>> {
             let shared_secret = py
-                .detach(|| <$group>::decaps(ciphertext, sk))
+                .detach(|| run_and_wipe::<KEM, _>(|| <$group>::decaps(ciphertext, sk)))
                 .map_err(|e| to_py(py, e, Given::ServerShare))?;
             Ok(PyBytes::new(py, &shared_secret[..]))
         }
@@ -84,7 +85,7 @@ macro_rules! tls_group {
         /// the private state `sk`.
         #[pyfunction]
         pub fn $check(py: Python<'_>, pk: &[u8], sk: &[u8]) -> PyResult<()> {
-            py.detach(|| <$group>::check_keypair(pk, sk))
+            py.detach(|| run_and_wipe::<KEM, _>(|| <$group>::check_keypair(pk, sk)))
                 .map_err(|e| to_py(py, e, Given::ClientShare))
         }
     };

@@ -9,6 +9,7 @@
 - Fixed: an HPKE context no longer hangs when a signal handler uses it while the main thread is inside one of its methods. The handler waited for a lock that its own thread was holding.
 - Fixed: when a warning filter turns `KyberDeprecationWarning` into an exception, such as `python -W error` or `filterwarnings = error` of pytest, the uses of `Kyber512`, `Kyber768` and `Kyber1024` keep raising it. Only the first use in a process did, and the ones after it went through without a word. As before, a use that was only warned about or ignored is the last one that says anything in that process, so a test with `pytest.warns` still hides the uses after it.
 - Security, packaging: every wheel is built with the same fixed versions of Rust and maturin, and the Linux wheels in images that are named by their digest. The images used to bring their own compiler, which can decide whether constant-time code stays constant-time. In 3.5.4 it was Rust 1.101.0, released on the same day, for the ppc64le wheels and the musllinux wheels for aarch64, armv7 and i686, and 1.100.1 for all others. Their code was compared with that of 3.5.3, and no new jump that depends on a secret was found.
+- Security: a call wipes the part of the stack that it has used. Until now parts of private keys, shared secrets and HPKE keys could stay there until other calls wrote over them, which was a documented limit: only somebody who can read the memory of the process could use it. `SECURITY.md` item 31 has the details and what is still not wiped. No output changes.
 
 ## v3.5.4
 

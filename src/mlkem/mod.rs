@@ -79,10 +79,9 @@
 //! it with `and`. The `setcc` / `cmov` pairs in `decrypt` compare slice offsets
 //! (public). Neither armv7 nor i686 nor aarch64 was looked at for K-PKE.
 //!
-//! Known limit: the Keccak permutation spills round temporaries into its own
-//! stack frame (about 70 spill stores in a 0xf8-byte frame on x86_64), and
-//! zeroizing the state array cannot clear those. Closing that needs stack
-//! scrubbing, which is out of scope here; WP-9 should record it.
+//! The Keccak permutation spills round temporaries into its own stack frame
+//! (about 70 spill stores in a 0xf8-byte frame on x86_64), and zeroizing the
+//! state array cannot clear those. For calls from Python `crate::stack` does.
 //!
 //! Range discipline: `poly_add` and `poly_sub` are plain `i16` operations (they
 //! panic on overflow in debug builds, wrap in release), so reduce between

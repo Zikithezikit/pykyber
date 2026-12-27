@@ -10,9 +10,9 @@
 //! with `new_from_slice`: taking it out of a `Result` would move it, and the
 //! copy that a move leaves is not wiped.
 //!
-//! Known limit: the crates do not wipe everything they put on the stack. After
-//! a call it can still hold AES round keys and HMAC states, and the keys of a
-//! context can be computed from those.
+//! The crates do not wipe everything they put on the stack: AES round keys and
+//! HMAC states stay there, and the keys of a context can be computed from those.
+//! For calls from Python `crate::stack` wipes it.
 
 use aes_gcm::aead::{AeadInOut, Key, KeyInit, Nonce, Tag};
 use aes_gcm::{Aes128Gcm, Aes256Gcm};

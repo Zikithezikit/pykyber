@@ -105,6 +105,13 @@ jobs:
         run: maturin develop
       - name: pytest
         run: python -m pytest python/tests
+      # `maturin develop` makes a debug build. The wheels wipe less of the stack
+      # after a call (src/stack.rs), so that size needs a test of its own.
+      - name: Stack test on a release build
+        if: runner.os == 'Linux'
+        run: |
+          maturin develop --release
+          python -m pytest python/tests/test_stack_copies.py
 
   # Added by hand for issue #103, like `test`. The wheels are built from the
   # library alone, so that is what has to build with the `rust-version` of

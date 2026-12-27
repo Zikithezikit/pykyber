@@ -18,9 +18,9 @@
 //! check, and a failing random generator.
 //!
 //! The seed, its expansion, `sk_X`, the ephemeral scalar, both component
-//! secrets and the combiner input are `Zeroizing`. What cannot be wiped: the
-//! stack of the curve crate (`crate::x25519`) and the Keccak round temporaries
-//! (SECURITY.md item 15).
+//! secrets and the combiner input are `Zeroizing`. The stack of the curve crate
+//! (`crate::x25519`) and the Keccak round temporaries are not wiped here, but by
+//! `crate::stack` after a call from Python (SECURITY.md item 31).
 
 use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;

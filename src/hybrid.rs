@@ -20,9 +20,9 @@
 //! the ML-KEM half rejects implicitly and the result is a different secret.
 //!
 //! The seed, its expansion, both private scalars, both component secrets and
-//! the combiner input are wiped. What cannot be wiped: the stack of the curve
-//! crates (`crate::nistec`) and the Keccak round temporaries (SECURITY.md
-//! item 15).
+//! the combiner input are wiped. The stack of the curve crates (`crate::nistec`)
+//! and the Keccak round temporaries are not wiped here, but by `crate::stack`
+//! after a call from Python (SECURITY.md item 31).
 
 use crate::kyber::error::KyberError;
 use crate::kyber::fips202::shake256;

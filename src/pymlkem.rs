@@ -12,6 +12,7 @@ use crate::kyber::error::KyberError;
 use crate::kyber::params::KYBER_SYMBYTES;
 use crate::mlkem::kem;
 use crate::mlkem::params::{MlKem1024, MlKem512, MlKem768};
+use crate::stack::{run_and_wipe, KEM};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
@@ -78,11 +79,14 @@ fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult
     match seed {
         Some(seed) => {
             let (d, z) = split_seed(seed).map_err(|e| to_py_err(py, e))?;
-            let (ek, dk) = py.detach(|| kem::keygen_from_seed::<K>(d, z));
+            let (ek, dk) =
+                py.detach(|| run_and_wipe::<KEM, _>(|| kem::keygen_from_seed::<K>(d, z)));
             Ok(triple(&ek, &dk, seed))
         }
         None => {
-            let ((ek, dk), seed) = py.detach(kem::keygen::<K>).map_err(|e| to_py_err(py, e))?;
+            let ((ek, dk), seed) = py
+                .detach(|| run_and_wipe::<KEM, _>(kem::keygen::<K>))
+                .map_err(|e| to_py_err(py, e))?;
             Ok(triple(&ek, &dk, &seed[..]))
         }
     }
@@ -91,7 +95,7 @@ fn keygen<'py, const K: usize>(py: Python<'py>, seed: Option<&[u8]>) -> PyResult
 /// `(c, K)`: ciphertext first, like the legacy functions.
 fn encaps<'py, const K: usize>(py: Python<'py>, ek: &[u8]) -> PyResult<BytesPair<'py>> {
     let (shared_secret, ciphertext) = py
-        .detach(|| kem::encaps::<K>(ek))
+        .detach(|| run_and_wipe::<KEM, _>(|| kem::encaps::<K>(ek)))
         .map_err(|e| to_py_err(py, e))?;
     Ok((
         PyBytes::new(py, &ciphertext),
@@ -105,14 +109,14 @@ fn decaps<'py, const K: usize>(
     dk: &[u8],
 ) -> PyResult<Bound<'py, PyBytes>> {
     let shared_secret = py
-        .detach(|| kem::decaps::<K>(dk, ciphertext))
+        .detach(|| run_and_wipe::<KEM, _>(|| kem::decaps::<K>(dk, ciphertext)))
         .map_err(|e| to_py_err(py, e))?;
     Ok(PyBytes::new(py, &shared_secret[..]))
 }
 
 /// Returns nothing: the secrets of the pairwise check never leave Rust.
 fn check_keypair<const K: usize>(py: Python<'_>, ek: &[u8], dk: &[u8]) -> PyResult<()> {
-    py.detach(|| kem::check_keypair::<K>(ek, dk))
+    py.detach(|| run_and_wipe::<KEM, _>(|| kem::check_keypair::<K>(ek, dk)))
         .map_err(|e| to_py_err(py, e))
 }
 

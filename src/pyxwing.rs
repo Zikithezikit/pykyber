@@ -5,6 +5,7 @@
 //! ML-KEM and X25519 keys and the two component secrets stay in Rust.
 
 use crate::pymlkem::{to_py_err, BytesPair};
+use crate::stack::{run_and_wipe, KEM};
 use crate::xwing;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -20,12 +21,14 @@ pub fn _ml_kem_768_x25519_keygen<'py>(
     match seed {
         Some(seed) => {
             let pk = py
-                .detach(|| xwing::public_key(seed))
+                .detach(|| run_and_wipe::<KEM, _>(|| xwing::public_key(seed)))
                 .map_err(|e| to_py_err(py, e))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, seed)))
         }
         None => {
-            let (pk, sk) = py.detach(xwing::keygen).map_err(|e| to_py_err(py, e))?;
+            let (pk, sk) = py
+                .detach(|| run_and_wipe::<KEM, _>(xwing::keygen))
+                .map_err(|e| to_py_err(py, e))?;
             Ok((PyBytes::new(py, &pk), PyBytes::new(py, &sk[..])))
         }
     }
@@ -35,7 +38,7 @@ pub fn _ml_kem_768_x25519_keygen<'py>(
 #[pyfunction]
 pub fn _ml_kem_768_x25519_encaps<'py>(py: Python<'py>, pk: &[u8]) -> PyResult<BytesPair<'py>> {
     let (shared_secret, ciphertext) = py
-        .detach(|| xwing::encaps(pk))
+        .detach(|| run_and_wipe::<KEM, _>(|| xwing::encaps(pk)))
         .map_err(|e| to_py_err(py, e))?;
     Ok((
         PyBytes::new(py, &ciphertext),
@@ -50,7 +53,7 @@ pub fn _ml_kem_768_x25519_decaps<'py>(
     sk: &[u8],
 ) -> PyResult<Bound<'py, PyBytes>> {
     let shared_secret = py
-        .detach(|| xwing::decaps(ciphertext, sk))
+        .detach(|| run_and_wipe::<KEM, _>(|| xwing::decaps(ciphertext, sk)))
         .map_err(|e| to_py_err(py, e))?;
     Ok(PyBytes::new(py, &shared_secret[..]))
 }
@@ -58,6 +61,6 @@ pub fn _ml_kem_768_x25519_decaps<'py>(
 /// Raises `KeyPairMismatchError` unless `pk` is the public key of the seed `sk`.
 #[pyfunction]
 pub fn _ml_kem_768_x25519_check_keypair(py: Python<'_>, pk: &[u8], sk: &[u8]) -> PyResult<()> {
-    py.detach(|| xwing::check_keypair(pk, sk))
+    py.detach(|| run_and_wipe::<KEM, _>(|| xwing::check_keypair(pk, sk)))
         .map_err(|e| to_py_err(py, e))
 }

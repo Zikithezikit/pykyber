@@ -13,9 +13,9 @@
 //! makes it optional ("MAY"), and X-Wing has none: it hashes the public values
 //! into the shared secret instead (draft-connolly-cfrg-xwing-kem-11, 5.3).
 //!
-//! Known limit: `mul_clamped` takes the scalar by value and the crate wipes
-//! neither that copy nor its ladder state, so both stay on the stack after the
-//! call. Only the output is wiped here.
+//! `mul_clamped` takes the scalar by value and the crate wipes neither that copy
+//! nor its ladder state, so both stay on the stack. Only the output is wiped
+//! here, and the rest by `crate::stack` for calls from Python.
 
 use crate::mlkem::Secret;
 use curve25519_dalek::montgomery::MontgomeryPoint;
