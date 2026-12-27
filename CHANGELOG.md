@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Docs: the README is short now, and the docs moved to the wiki, <https://github.com/Zikithezikit/pykyber/wiki>, where they are up to date and have pictures. The files in `docs/` only lead there. New in the repository are a chart of the key exchanges per second (`performance-tests/speed.svg`) and a logo for dark mode.
+- Added: wheels for free-threaded Python 3.15, for every platform that has one for 3.14. Until now pip built PyKyber from source there, which needs Rust.
 - Changed: `KyberDeprecationWarning` names the migration page in the wiki.
 - Docs: the docstrings of `pykyber.hpke` say two more things. A key and a nonce must not be made from an export alone, because a replayed `enc` gives the same export again; the approved successor of RFC 9180 (draft-ietf-hpke-hpke-06) forbids it. And the 2^64 - 1 messages that a context can seal are the limit of its counter, not what one AES-GCM key can safely protect.
 - Fixed: an HPKE context no longer hangs when a signal handler uses it while the main thread is inside one of its methods. The handler waited for a lock that its own thread was holding.
