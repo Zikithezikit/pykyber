@@ -24,6 +24,7 @@ mod pyhybrid;
 mod pymlkem;
 mod pytls;
 mod pyxwing;
+mod stack;
 mod symmetric;
 mod tls;
 mod x25519;
@@ -41,6 +42,7 @@ use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rand::rngs::SysRng;
+use stack::{run_and_wipe, KEM, KYBER1024};
 use zeroize::Zeroizing;
 
 fn make_kyber_error(msg: &str) -> PyErr {
@@ -83,7 +85,7 @@ fn generate_keypair(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)> {
     let mut pk = vec![0u8; KYBER_PUBLICKEYBYTES];
     let mut sk = Zeroizing::new(vec![0u8; KYBER_SECRETKEYBYTES]);
     let seed = seed.map(|s| s.split_at(KYBER_SYMBYTES));
-    crypto_kem_keypair(&mut pk, &mut sk, &mut SysRng, seed)
+    run_and_wipe::<KEM, _>(|| crypto_kem_keypair(&mut pk, &mut sk, &mut SysRng, seed))
         .map(|_| (pk, SecretBytes(sk)))
         .map_err(|e| legacy_err(&e))
 }
@@ -101,7 +103,7 @@ fn generate_keypair_512(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)>
     } else {
         None
     };
-    crypto_kem_keypair_512(&mut pk, &mut sk, &mut rng, s_opt)
+    run_and_wipe::<KEM, _>(|| crypto_kem_keypair_512(&mut pk, &mut sk, &mut rng, s_opt))
         .map(|_| (pk, SecretBytes(sk)))
         .map_err(|e| legacy_err(&e))
 }
@@ -119,7 +121,7 @@ fn generate_keypair_1024(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)
     } else {
         None
     };
-    crypto_kem_keypair_1024(&mut pk, &mut sk, &mut rng, s_opt)
+    run_and_wipe::<KYBER1024, _>(|| crypto_kem_keypair_1024(&mut pk, &mut sk, &mut rng, s_opt))
         .map(|_| (pk, SecretBytes(sk)))
         .map_err(|e| legacy_err(&e))
 }
@@ -128,7 +130,7 @@ fn generate_keypair_1024(seed: Option<&[u8]>) -> PyResult<(Vec<u8>, SecretBytes)
 fn encapsulate_key(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
     let mut ct = vec![0u8; KYBER_CIPHERTEXTBYTES];
     let mut ss = Zeroizing::new(vec![0u8; KYBER_SSBYTES]);
-    crypto_kem_enc(&mut ct, &mut ss, pk, &mut SysRng, None)
+    run_and_wipe::<KEM, _>(|| crypto_kem_enc(&mut ct, &mut ss, pk, &mut SysRng, None))
         .map(|_| (ct, SecretBytes(ss)))
         .map_err(|e| legacy_err(&e))
 }
@@ -136,7 +138,7 @@ fn encapsulate_key(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
 #[pyfunction]
 fn decapsulate_key(ct: &[u8], sk: &[u8]) -> PyResult<SecretBytes> {
     let mut ss = Zeroizing::new(vec![0u8; KYBER_SSBYTES]);
-    crypto_kem_dec(&mut ss, ct, sk)
+    run_and_wipe::<KEM, _>(|| crypto_kem_dec(&mut ss, ct, sk))
         .map(|_| SecretBytes(ss))
         .map_err(|e| make_kyber_error(&e.to_string()))
 }
@@ -151,7 +153,7 @@ fn encapsulate_key_512(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
     let mut rng = SysRng;
     let mut ct = vec![0u8; KYBER_512_CIPHERTEXTBYTES];
     let mut ss = Zeroizing::new(vec![0u8; 32]);
-    crypto_kem_enc_512(&mut ct, &mut ss, pk, &mut rng, None)
+    run_and_wipe::<KEM, _>(|| crypto_kem_enc_512(&mut ct, &mut ss, pk, &mut rng, None))
         .map(|_| (ct, SecretBytes(ss)))
         .map_err(|e| legacy_err(&e))
 }
@@ -166,7 +168,7 @@ fn encapsulate_key_1024(pk: &[u8]) -> PyResult<(Vec<u8>, SecretBytes)> {
     let mut rng = SysRng;
     let mut ct = vec![0u8; KYBER_1024_CIPHERTEXTBYTES];
     let mut ss = Zeroizing::new(vec![0u8; 32]);
-    crypto_kem_enc_1024(&mut ct, &mut ss, pk, &mut rng, None)
+    run_and_wipe::<KYBER1024, _>(|| crypto_kem_enc_1024(&mut ct, &mut ss, pk, &mut rng, None))
         .map(|_| (ct, SecretBytes(ss)))
         .map_err(|e| legacy_err(&e))
 }
@@ -184,7 +186,7 @@ fn decapsulate_key_512(ct: &[u8], sk: &[u8]) -> PyResult<SecretBytes> {
         ));
     }
     let mut ss = Zeroizing::new(vec![0u8; 32]);
-    crypto_kem_dec_512(&mut ss, ct, sk)
+    run_and_wipe::<KEM, _>(|| crypto_kem_dec_512(&mut ss, ct, sk))
         .map(|_| SecretBytes(ss))
         .map_err(|e| make_kyber_error(&e.to_string()))
 }
@@ -202,7 +204,7 @@ fn decapsulate_key_1024(ct: &[u8], sk: &[u8]) -> PyResult<SecretBytes> {
         ));
     }
     let mut ss = Zeroizing::new(vec![0u8; 32]);
-    crypto_kem_dec_1024(&mut ss, ct, sk)
+    run_and_wipe::<KYBER1024, _>(|| crypto_kem_dec_1024(&mut ss, ct, sk))
         .map(|_| SecretBytes(ss))
         .map_err(|e| make_kyber_error(&e.to_string()))
 }

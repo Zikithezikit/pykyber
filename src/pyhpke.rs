@@ -1,13 +1,14 @@
 //! PyO3 glue for HPKE (`crate::hpke`): the two setup functions and the two
 //! context classes, with the suite named by the identifiers of RFC 9180 and
 //! draft-ietf-hpke-pq-05. The keys, nonces and exporter secret of a context
-//! stay in Rust and are wiped when Python drops it (for what a call can leave
-//! on the stack see `crate::symmetric`); plaintexts and exported secrets reach
+//! stay in Rust and are wiped when Python drops it (what a call leaves on
+//! the stack is wiped by `crate::stack`); plaintexts and exported secrets reach
 //! Python as `bytes`, which cannot be wiped.
 
 use crate::hpke::{HpkeError, Kem, RecipientContext, SenderContext, Suite};
 use crate::pyhybrid::to_py as kem_error;
 use crate::pymlkem::py_err;
+use crate::stack::{run_and_wipe, HPKE_MESSAGE, KEM};
 use crate::symmetric::{Aead, Kdf, SymmetricError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -65,7 +66,7 @@ impl HpkeSender {
     ) -> PyResult<Bound<'py, PyBytes>> {
         let context = &mut self.0;
         let ciphertext = py
-            .detach(|| context.seal(aad, plaintext))
+            .detach(|| run_and_wipe::<HPKE_MESSAGE, _>(|| context.seal(aad, plaintext)))
             .map_err(|e| to_py(py, e))?;
         Ok(PyBytes::new(py, &ciphertext))
     }
@@ -77,7 +78,7 @@ impl HpkeSender {
         length: usize,
     ) -> PyResult<Bound<'py, PyBytes>> {
         let secret = py
-            .detach(|| self.0.export(exporter_context, length))
+            .detach(|| run_and_wipe::<HPKE_MESSAGE, _>(|| self.0.export(exporter_context, length)))
             .map_err(|e| to_py(py, e))?;
         Ok(PyBytes::new(py, &secret))
     }
@@ -97,7 +98,7 @@ impl HpkeRecipient {
     ) -> PyResult<Bound<'py, PyBytes>> {
         let context = &mut self.0;
         let plaintext = py
-            .detach(|| context.open(aad, ciphertext))
+            .detach(|| run_and_wipe::<HPKE_MESSAGE, _>(|| context.open(aad, ciphertext)))
             .map_err(|e| to_py(py, e))?;
         Ok(PyBytes::new(py, &plaintext))
     }
@@ -109,7 +110,7 @@ impl HpkeRecipient {
         length: usize,
     ) -> PyResult<Bound<'py, PyBytes>> {
         let secret = py
-            .detach(|| self.0.export(exporter_context, length))
+            .detach(|| run_and_wipe::<HPKE_MESSAGE, _>(|| self.0.export(exporter_context, length)))
             .map_err(|e| to_py(py, e))?;
         Ok(PyBytes::new(py, &secret))
     }
@@ -127,7 +128,7 @@ pub fn _hpke_setup_sender<'py>(
 ) -> PyResult<(Bound<'py, PyBytes>, HpkeSender)> {
     let suite = suite(py, kem, kdf, aead)?;
     let (enc, context) = py
-        .detach(|| suite.setup_sender(pk, info))
+        .detach(|| run_and_wipe::<KEM, _>(|| suite.setup_sender(pk, info)))
         .map_err(|e| to_py(py, e))?;
     Ok((PyBytes::new(py, &enc), HpkeSender(context)))
 }
@@ -145,7 +146,7 @@ pub fn _hpke_setup_recipient(
 ) -> PyResult<HpkeRecipient> {
     let suite = suite(py, kem, kdf, aead)?;
     let context = py
-        .detach(|| suite.setup_recipient(enc, sk, info))
+        .detach(|| run_and_wipe::<KEM, _>(|| suite.setup_recipient(enc, sk, info)))
         .map_err(|e| to_py(py, e))?;
     Ok(HpkeRecipient(context))
 }

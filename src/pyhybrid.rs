@@ -6,6 +6,7 @@
 
 use crate::hybrid::{HybridError, MlKem1024P384, MlKem768P256};
 use crate::pymlkem::{py_err, to_py_err, BytesPair};
+use crate::stack::{run_and_wipe, KEM};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
@@ -41,12 +42,14 @@ macro_rules! hybrid_kem {
             match seed {
                 Some(seed) => {
                     let pk = py
-                        .detach(|| <$kem>::public_key(seed))
+                        .detach(|| run_and_wipe::<KEM, _>(|| <$kem>::public_key(seed)))
                         .map_err(|e| to_py(py, e))?;
                     Ok((PyBytes::new(py, &pk), PyBytes::new(py, seed)))
                 }
                 None => {
-                    let (pk, sk) = py.detach(<$kem>::keygen).map_err(|e| to_py(py, e))?;
+                    let (pk, sk) = py
+                        .detach(|| run_and_wipe::<KEM, _>(<$kem>::keygen))
+                        .map_err(|e| to_py(py, e))?;
                     Ok((PyBytes::new(py, &pk), PyBytes::new(py, &sk[..])))
                 }
             }
@@ -55,8 +58,9 @@ macro_rules! hybrid_kem {
         /// `(ct, ss)`: ciphertext first, like the other families.
         #[pyfunction]
         pub fn $encaps<'py>(py: Python<'py>, pk: &[u8]) -> PyResult<BytesPair<'py>> {
-            let (shared_secret, ciphertext) =
-                py.detach(|| <$kem>::encaps(pk)).map_err(|e| to_py(py, e))?;
+            let (shared_secret, ciphertext) = py
+                .detach(|| run_and_wipe::<KEM, _>(|| <$kem>::encaps(pk)))
+                .map_err(|e| to_py(py, e))?;
             Ok((
                 PyBytes::new(py, &ciphertext),
                 PyBytes::new(py, &shared_secret[..]),
@@ -70,7 +74,7 @@ macro_rules! hybrid_kem {
             sk: &[u8],
         ) -> PyResult<Bound<'py, PyBytes>> {
             let shared_secret = py
-                .detach(|| <$kem>::decaps(ciphertext, sk))
+                .detach(|| run_and_wipe::<KEM, _>(|| <$kem>::decaps(ciphertext, sk)))
                 .map_err(|e| to_py(py, e))?;
             Ok(PyBytes::new(py, &shared_secret[..]))
         }
@@ -79,7 +83,7 @@ macro_rules! hybrid_kem {
         /// the seed `sk`.
         #[pyfunction]
         pub fn $check(py: Python<'_>, pk: &[u8], sk: &[u8]) -> PyResult<()> {
-            py.detach(|| <$kem>::check_keypair(pk, sk))
+            py.detach(|| run_and_wipe::<KEM, _>(|| <$kem>::check_keypair(pk, sk)))
                 .map_err(|e| to_py(py, e))
         }
     };

@@ -19,9 +19,10 @@
 //! `[1, n - 1]` times a point of order `n` is never the identity, so no result
 //! here can be the identity either.
 //!
-//! Known limit: the crates take scalars and field elements by value and do
-//! not wipe their own stack, so copies of a scalar and of the multiplication
-//! state stay there after a call. What this module owns is wiped.
+//! The crates take scalars and field elements by value and do not wipe their
+//! own stack, so copies of a scalar and of the multiplication state stay there.
+//! What this module owns is wiped here, and the rest by `crate::stack` for calls
+//! from Python.
 
 use crate::kyber::error::KyberError;
 use crate::mlkem::check::check_len;
