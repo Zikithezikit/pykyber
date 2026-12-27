@@ -81,6 +81,22 @@ branch.
   git rebase --exec scripts/check.sh dev
   ```
 
+## Build tools of the wheels
+
+`.github/workflows/CI.yml` names the versions of Rust and maturin that every
+wheel is built with, at the top, and the image of each Linux job by its digest.
+Nothing moves them by itself, and Dependabot does not see them. To raise them:
+
+1. Take a Rust version that has been out for some weeks, and for the images the
+   digests that `docker pull` prints for `quay.io/pypa/manylinux2014_<arch>`,
+   `ghcr.io/rust-cross/manylinux2014-cross:<arch>` and
+   `ghcr.io/rust-cross/rust-musl-cross:<arch>-musl`.
+2. Open a PR with nothing else in it, and let CI build all wheels.
+3. Compare the compiled code with that of the last release, with
+   `llvm-objdump -d --demangle`: no function that handles a secret may have a
+   new conditional jump that depends on it. `SECURITY.md` item 29 has an example
+   of what a compiler can do here.
+
 ## Code rules (the short list)
 
 The full rules are in `AGENTS.md`; the ones most often violated:

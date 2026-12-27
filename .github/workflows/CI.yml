@@ -18,6 +18,14 @@ on:
 permissions:
   contents: read
 
+# What every wheel is built with. The compiler decides whether constant-time code
+# stays constant-time (SECURITY.md item 29), so it changes only here, together
+# with the images of the Linux jobs, and somebody looks at the compiled code then
+# (CONTRIBUTING.md, "Build tools of the wheels"). The tests run on stable Rust.
+env:
+  WHEEL_RUST: '1.100.1'
+  WHEEL_MATURIN: v1.17.1
+
 jobs:
   # Added by hand, like `test`. One download for all test jobs, because
   # raw.githubusercontent.com sometimes answers one job with HTTP 503 for a
@@ -110,22 +118,29 @@ jobs:
           cargo "+$MSRV" check --lib --locked
 
   linux:
+    name: linux (${{ matrix.platform.runner }}, ${{ matrix.platform.target }})
     runs-on: ${{ matrix.platform.runner }}
     strategy:
       matrix:
         platform:
           - runner: ubuntu-22.04
             target: x86_64
+            image: quay.io/pypa/manylinux2014_x86_64@sha256:f3ba30ce0e39cd5ace96fe94e47cb9c4218e99eb1bb51610ae7a13554759d6cd
           - runner: ubuntu-22.04
             target: x86
+            image: quay.io/pypa/manylinux2014_i686@sha256:aaf15e6e34e4d6097067abb8329b4e9a23ea975ac3f973e5b9771956545a6cee
           - runner: ubuntu-22.04
             target: aarch64
+            image: ghcr.io/rust-cross/manylinux2014-cross@sha256:32c92568ebee8db53e0598c21bcd06a6dd1649d45d507646a8a49313c50325f8
           - runner: ubuntu-22.04
             target: armv7
+            image: ghcr.io/rust-cross/manylinux2014-cross@sha256:9bd3f47d894bf11bd00a114a79de07916d325802dca7a176e0a1f974ad5e7563
           - runner: ubuntu-22.04
             target: s390x
+            image: ghcr.io/rust-cross/manylinux2014-cross@sha256:3a7baad42e2f88815bfba320e7d1713bb05a380683008da25eba07dfc8a50703
           - runner: ubuntu-22.04
             target: ppc64le
+            image: ghcr.io/rust-cross/manylinux2014-cross@sha256:6bc0da449a9890e705b10c88e056ea8e00eaf32ee512345a7156f92b379a3450
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -134,18 +149,24 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: auto
+          container: ${{ matrix.platform.image }}
       # abi3 wheels cannot be loaded by free-threaded Python, so 3.14t gets a wheel of its own (#112).
       - name: Build the free-threaded wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --interpreter python3.14t
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: auto
+          container: ${{ matrix.platform.image }}
       # A constant-time select must not come out as a jump (SECURITY.md item 29).
       - name: Check the compiled selects
         if: ${{ matrix.platform.target == 's390x' }}
@@ -172,6 +193,8 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.target }}
           args: --release --locked --out dist --interpreter pypy3.11
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -184,18 +207,23 @@ jobs:
           path: dist
 
   musllinux:
+    name: musllinux (${{ matrix.platform.runner }}, ${{ matrix.platform.target }})
     runs-on: ${{ matrix.platform.runner }}
     strategy:
       matrix:
         platform:
           - runner: ubuntu-22.04
             target: x86_64
+            image: ghcr.io/rust-cross/rust-musl-cross@sha256:3f1010eb48311dfde5d51f011163451940af34bd317355c4a8652ce6b4b61051
           - runner: ubuntu-22.04
             target: x86
+            image: ghcr.io/rust-cross/rust-musl-cross@sha256:e5600f87b1063b25e19befd6ab197d055bf22d9c6b79c413657162e3403d1605
           - runner: ubuntu-22.04
             target: aarch64
+            image: ghcr.io/rust-cross/rust-musl-cross@sha256:02e790506c5f15a533bc05b3af8719b16a8a2314480f6f0fdc0166432035d9b4
           - runner: ubuntu-22.04
             target: armv7
+            image: ghcr.io/rust-cross/rust-musl-cross@sha256:dd494898259cf6981f9832bfd4437ddfc8393605164b3c242e4efe8a6bc30dfb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -204,18 +232,24 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: musllinux_1_2
+          container: ${{ matrix.platform.image }}
       # abi3 wheels cannot be loaded by free-threaded Python, so 3.14t gets a wheel of its own (#112).
       - name: Build the free-threaded wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --interpreter python3.14t
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: musllinux_1_2
+          container: ${{ matrix.platform.image }}
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -248,6 +282,8 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -255,6 +291,8 @@ jobs:
       - name: Build the free-threaded wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --interpreter python3.14t
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -284,6 +322,8 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --find-interpreter
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -291,6 +331,8 @@ jobs:
       - name: Build the free-threaded wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.platform.target }}
           args: --release --locked --out dist --interpreter python3.14t
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -435,6 +477,8 @@ jobs:
       - name: Build wheels
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           target: ${{ matrix.target }}
           args: --release --locked --out dist
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -533,6 +577,8 @@ jobs:
       - name: Build sdist
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
+          maturin-version: ${{ env.WHEEL_MATURIN }}
+          rust-toolchain: ${{ env.WHEEL_RUST }}
           command: sdist
           args: --out dist
       - name: Upload sdist
