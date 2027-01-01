@@ -19,7 +19,7 @@ zeroize = { version = "1.7", features = ["derive"] }
 # pinned exactly: that code changes only when we review it. X25519 uses only
 # the Montgomery ladder, see `src/x25519.rs`. P-256 and P-384 use only the group arithmetic (no ECDSA, no
 # key formats, no precomputed tables), see `src/nistec.rs`.
-curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
+curve25519-dalek = { version = "=5.1.1", default-features = false, features = ["zeroize"] }
 p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
 p384 = { version = "=0.14.0", default-features = false, features = ["arithmetic"] }
 # The symmetric primitives of HPKE (issue #150): HKDF is built on `hmac` and
