@@ -100,6 +100,28 @@ def test_every_use_raises_when_warnings_are_errors():
     assert proc.stdout.split() == ["raised"] * len(calls) * REPEATS
 
 
+@pytest.mark.parametrize(
+    "before",
+    [
+        # A daemon may have no stderr, and Python then fails to print any warning.
+        "import sys; sys.stderr.close()",
+        # A fork while another thread holds a lock leaves it locked in the child for good.
+        """
+import threading
+for value in list(vars(pykyber._deprecation).values()):
+    if hasattr(value, "acquire"):
+        holder = threading.Thread(target=value.acquire)
+        holder.start()
+        holder.join()
+""",
+    ],
+    ids=["closed stderr", "lock held by another thread"],
+)
+def test_warning_breaks_nothing(before):
+    code = f"import pykyber\n{before}\npykyber.Kyber768()"
+    subprocess.run([sys.executable, "-W", "always", "-c", code], check=True, timeout=CHILD_TIMEOUT_SECONDS)
+
+
 def test_import_alone_warns_nothing():
     assert run_child("pass", "-W", "always::DeprecationWarning") == []
 

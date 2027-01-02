@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: `Kyber512`, `Kyber768` and `Kyber1024` no longer take a lock on every use. A child process that was forked while another thread held it could hang at its first use of these classes. Threads that use them for the first time at the same moment may now each get the warning.
+- Fixed: the warning of these classes no longer raises an error when `sys.stderr` is closed.
+
 ## v3.5.5
 
 Released 2026-12-27. A fix release: a call from Python wipes the part of the stack that it has used, an HPKE context no longer hangs when a signal handler uses it, the warning of the old Kyber classes keeps raising when it is an error, and all wheels come from the same pinned compiler, with new ones for free-threaded Python 3.15. The output of every class is unchanged. See "Upgrading to 3.5.5" in the wiki, <https://github.com/Zikithezikit/pykyber/wiki/Upgrading>.
