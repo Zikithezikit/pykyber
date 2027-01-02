@@ -118,7 +118,8 @@ class TLS_P256_ML_KEM_768(_TlsGroup):
     uncompressed point.
 
     The shared secret is the raw concatenation for the TLS key schedule, not a
-    general-purpose key. This is not ``ML_KEM_768_P256``.
+    general-purpose key. Never cut it to 32 bytes: the first 32 are the secret
+    of the curve alone, without ML-KEM. This is not ``ML_KEM_768_P256``.
     """
 
     ALGORITHM = "SecP256r1MLKEM768"  # the IANA name
@@ -142,7 +143,8 @@ class TLS_P384_ML_KEM_1024(_TlsGroup):
     uncompressed point.
 
     The shared secret is the raw concatenation for the TLS key schedule, not a
-    general-purpose key. This is not ``ML_KEM_1024_P384``.
+    general-purpose key. Never cut it to 32 bytes: the first 48 are the secret
+    of the curve alone, without ML-KEM. This is not ``ML_KEM_1024_P384``.
     """
 
     ALGORITHM = "SecP384r1MLKEM1024"  # the IANA name

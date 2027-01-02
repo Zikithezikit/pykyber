@@ -1,5 +1,6 @@
-"""Hybrid key encapsulation: ML-KEM combined with an elliptic curve, so the
-shared secret stays safe as long as one of the two holds.
+"""Hybrid key encapsulation: ML-KEM combined with an elliptic curve, so an
+attacker has to break both. The curve is an extra and no replacement for
+ML-KEM: in December 2026 NIST deprecated curves smaller than 384 bits.
 
 ``ML_KEM_768_X25519`` is X-Wing. ``ML_KEM_768_P256`` and ``ML_KEM_1024_P384``
 use the NIST curves. All three follow Internet-Drafts, not finished standards:
@@ -152,6 +153,12 @@ class ML_KEM_768_P256(_NistCurveHybrid):
 
     It is not the TLS group ``SecP256r1MLKEM768`` (RFC 10024), which is the
     class ``TLS_P256_ML_KEM_768`` and derives its shared secret differently.
+
+    Take it only if the other side needs P-256. NIST deprecated that curve on
+    2026-12-30 and disallows it for new keys after 2027, except as one part of
+    an approved hybrid. ``ML_KEM_1024_P384`` has the curve that NIST accepts for
+    longer. Neither class is a NIST standard. The dates are on
+    https://csrc.nist.gov/projects/crypto-transitions/timelines
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
     is returned; the ML-KEM and P-256 parts are not available separately.
