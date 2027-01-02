@@ -45,9 +45,9 @@ Here a changed message or a wrong key raises an error. This is HPKE (RFC 9180), 
 
 ## Pick a class
 
-- `ML_KEM_768` is the usual choice. `ML_KEM_512` is faster, and `ML_KEM_1024` is stronger.
-- `ML_KEM_768_X25519` adds X25519, so an attacker has to break both. `ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with NIST curves. All three follow drafts that can still change.
-- Count on the ML-KEM half of a hybrid. In December 2026 [the NSA, NIST and CISA asked everybody to move away](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) from curves like P-256. NIST [disallows new P-256 keys after 2027](https://csrc.nist.gov/projects/crypto-transitions/timelines), except as one part of an approved hybrid.
+- `ML_KEM_768` is the usual choice. `ML_KEM_512` is faster, and `ML_KEM_1024` is stronger. For secrets that have to last many years, take `ML_KEM_1024`.
+- `ML_KEM_768_X25519` adds X25519, so an attacker has to break both. `ML_KEM_1024_P384` does the same with a NIST curve, and so does `ML_KEM_768_P256`, which is deprecated. All three follow drafts that can still change, so don't use them for data that you store for years.
+- Count on the ML-KEM half of a hybrid. In December 2026 [the NSA, NIST and CISA asked for a faster move away](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) from curves like P-256; the wording covers the curve of X25519 too. NIST [disallows new P-256 keys after 2027](https://csrc.nist.gov/projects/crypto-transitions/timelines), except as one part of an approved hybrid. The three hybrids above are not approved ones.
 - `TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` are the hybrid groups of TLS 1.3, only for a TLS stack.
 - `Kyber512`, `Kyber768` and `Kyber1024` are the old Kyber. They're deprecated and don't work together with ML-KEM.
 
