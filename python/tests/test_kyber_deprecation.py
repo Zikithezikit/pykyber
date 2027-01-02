@@ -190,10 +190,10 @@ def call_entry_point(cls, entry_point, kp, res):
 @pytest.mark.parametrize("class_name", KYBER_CLASSES)
 def test_warning_is_attributed_to_the_callers_file(class_name, entry_point, monkeypatch):
     cls = getattr(pykyber, class_name)
-    monkeypatch.setattr(_deprecation, "_warned", True)  # keep the setup quiet
+    monkeypatch.setattr(_deprecation, "_given", {pykyber.KyberDeprecationWarning: None})  # keep the setup quiet
     kp = cls()
     res = cls.encapsulate(kp.public_key)
-    monkeypatch.setattr(_deprecation, "_warned", False)
+    monkeypatch.setattr(_deprecation, "_given", {})
     with pytest.warns(pykyber.KyberDeprecationWarning) as record:
         call_entry_point(cls, entry_point, kp, res)
     assert len(record) == 1

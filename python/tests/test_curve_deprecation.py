@@ -32,7 +32,7 @@ with warnings.catch_warnings():
     kp = kem()
     result = kem.encapsulate(kp.public_key)
     enc, sealed = suite.seal(kp.public_key, b"message")
-pykyber._deprecation._p256_warned = False
+pykyber._deprecation._given.clear()
 """
 NEW_USES = (
     "kem()",
@@ -155,9 +155,9 @@ def test_warning_is_exported_and_is_a_deprecation_warning():
 def test_warning_is_attributed_to_the_callers_file(use, monkeypatch):
     """Python shows a DeprecationWarning only for code in __main__, so a wrong
     frame would hide it. ``Suite.seal`` is one call deeper than the others."""
-    monkeypatch.setattr(_deprecation, "_p256_warned", True)  # keep the setup quiet
+    monkeypatch.setattr(_deprecation, "_given", {pykyber.CurveDeprecationWarning: None})  # keep the setup quiet
     public_key = pykyber.ML_KEM_768_P256().public_key
-    monkeypatch.setattr(_deprecation, "_p256_warned", False)
+    monkeypatch.setattr(_deprecation, "_given", {})
     with pytest.warns(pykyber.CurveDeprecationWarning) as record:
         use(public_key)
     assert [warning.filename for warning in record] == [__file__]
