@@ -1281,7 +1281,7 @@ change to the code follows from it.
 |---|---|
 | FIPS 203, <https://csrc.nist.gov/pubs/fips/203/final> | Final, no revision. The planning note of 2025-11-17 and its two editorial fixes are the ones of item 24. |
 | SP 800-227, <https://csrc.nist.gov/pubs/sp/800/227/final> | Final since 2025-09-18, no errata listed. |
-| NIST IR 8547, <https://csrc.nist.gov/pubs/ir/8547/final> | Final since 2026-10-27. It recommends ML-KEM-768 as the default, as our documentation does. |
+| NIST IR 8547, <https://csrc.nist.gov/pubs/ir/8547/final> | Final since 2026-10-27. It recommends ML-KEM-768 as the default, as our documentation does. Its dates were replaced on 2026-12-30, see item 32. |
 | A quantum algorithm for lattice problems, published in November 2026 | The CRYSTALS team wrote on the pqc-forum list that it is "far less efficient than the best-known classical attacks against ML-KEM and ML-DSA". NIST "remains confident in the security of our post-quantum cryptography standards" (2026-12-03, <https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security>). It announced a faster timeline for giving up the classical algorithms. |
 | draft-ietf-hpke-hpke-06, approved 2026-11-02 to replace RFC 9180 | It forbids a key and nonce made from an exported secret alone (section 5.3). The docstring of `export` says so now. |
 | draft-irtf-cfrg-aead-limits-13 | One AES-GCM key is safe for far fewer messages than the 2^64 - 1 that the counter of an HPKE context allows. The docstring of `seal` says so now. |
@@ -1338,3 +1338,45 @@ What stays:
 - Rust code that uses this crate without the Python module gets no wipe.
 - Not checked: armv7, i686, ppc64le, musl, Android, macOS and Windows. The wipe
   is in those wheels too, but whether its size is enough there was not measured.
+
+## 32. The notices of the NSA and NIST, checked 2027-01-02 (no findings in the code)
+
+On 2026-12-30, three days after item 30, NIST published new dates for the
+classical algorithms, and five US agencies, among them the NSA, NIST and CISA,
+asked for a faster move away from some of them. No change to the algorithms here
+follows from it.
+
+| Source | Result |
+|---|---|
+| Joint statement of 2026-12-02, <https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf> | Item 30 missed it. It says that new mathematical results "impact the security of some cryptography currently in use" and are not "an immediate and widespread threat". It names no algorithm. |
+| Joint statement of 2026-12-30, <https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography> | Names DSA, old Diffie-Hellman groups, pairings, and prime-field curves other than P-384 and P-521, such as P-256 and Ed25519. PyKyber has none of the first three. It has such curves only as one half of a hybrid with ML-KEM. |
+| NIST timelines, <https://csrc.nist.gov/projects/crypto-transitions/timelines> | P-256 is deprecated now and disallowed for new keys after 2027. P-384 is deprecated after 2028 and disallowed after 2032. A disallowed curve can still be one input of an approved hybrid. All three sets of ML-KEM are acceptable without an end date. These dates replace those of NIST IR 8547 (item 30). |
+| NIST on the pqc-forum list, 2026-12-31, <https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/3IPQjVAp6QY> | "A disallowed algorithm may continue to be used as a component of an approved hybrid construction." It calls an SSH hybrid of ML-KEM-768 and X25519 acceptable. |
+| FIPS 140-3 Implementation Guidance, D.S | Says that the three TLS groups of RFC 10024 may meet its requirements, together with the key derivation of TLS 1.3 in a validated module. PyKyber's classes return the two secrets without that derivation. X-Wing, which is `ML_KEM_768_X25519`, "cannot yet meet" its requirements, because of how it expands the seed with SHAKE. So none of the three hybrid KEMs should be called approved. |
+| CERT/CC VU#234332, 2026-12-16, <https://kb.cert.org/vuls/id/234332> | Rowhammer: a program on the same machine, even without privileges, flips a bit in memory while a key is generated, and can then compute the secret key. CERT/CC says that any implementation that follows FIPS 203 strictly is likely susceptible. That includes PyKyber. It was not tested here, and there is no countermeasure. ECC memory, or generating keys on a machine that runs nobody else's code, helps. |
+| ePrint 2026/2117, 2026/2166 and 2026/2186 (open in item 30) | The abstracts claim no break of ML-KEM. The proofs were not checked. |
+| RUSTSEC-2026-0585 (`pqcrypto-mlkem`) | That crate skips the input checks of FIPS 203. PyKyber does not use it, and refused an unreduced public key and a damaged secret key for all three sizes. |
+| `cargo audit` | No advisory for the 92 crates of `Cargo.lock`. |
+| The four drafts behind the hybrids and HPKE | No new version since item 30. The next one of draft-irtf-cfrg-concrete-hybrid-kems will refuse an all-zero X25519 result, see #188. |
+
+What a broken curve would mean was checked in the code and by computing the
+secrets again outside PyKyber. In `ML_KEM_768_X25519`, `ML_KEM_768_P256` and
+`ML_KEM_1024_P384` the shared secret is a SHA3-256 hash over the ML-KEM secret
+and the curve's, so it stays as strong as ML-KEM alone. The same goes for HPKE
+over them. The TLS groups put the two secrets side by side, as RFC 10024 says,
+and the key schedule of TLS hashes them. The first bytes of the secrets of
+`TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` are the curve's secret alone, and
+the docstrings now say not to cut them.
+
+`ML_KEM_768_P256` gives a `CurveDeprecationWarning`, because P-256 is named in the
+statement and `ML_KEM_1024` or `ML_KEM_1024_P384` can replace it. The others give none:
+
+- X25519 is not named in either source, but the wording of the statement covers
+  its curve. `ML_KEM_768_X25519` stays without a warning because it loses nothing
+  against ML-KEM alone, and there is no hybrid of its kind with a larger curve.
+- The TLS groups are fixed by RFC 10024, and a TLS stack has to offer what its
+  peers support.
+
+Not checked: the advisory of the NSA itself (PP-26-4956), because its server
+refused the download, and what the attack on the curves is, because the agencies
+did not publish it.
