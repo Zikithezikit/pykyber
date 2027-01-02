@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: the README and the docstrings say what the notices of December 2026 mean for the hybrids. The NSA, NIST and CISA asked everybody to move away from curves like P-256, and NIST disallows new P-256 keys after 2027, except as one part of an approved hybrid. In the hybrids here, a broken curve leaves the full strength of ML-KEM. `ML_KEM_768_P256` is for systems where the other side needs P-256.
+- Docs: the docstrings of `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` warn against cutting the shared secret to 32 bytes. Its first bytes are the secret of the curve alone.
 - Fixed: `Kyber512`, `Kyber768` and `Kyber1024` no longer take a lock on every use. A child process that was forked while another thread held it could hang at its first use of these classes. Threads that use them for the first time at the same moment may now each get the warning.
 - Fixed: the warning of these classes no longer raises an error when `sys.stderr` is closed.
 

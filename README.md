@@ -46,7 +46,8 @@ Here a changed message or a wrong key raises an error. This is HPKE (RFC 9180), 
 ## Pick a class
 
 - `ML_KEM_768` is the usual choice. `ML_KEM_512` is faster, and `ML_KEM_1024` is stronger.
-- `ML_KEM_768_X25519` adds X25519, so the secret is safe as long as one of the two holds. `ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with NIST curves. All three follow drafts that can still change.
+- `ML_KEM_768_X25519` adds X25519, so an attacker has to break both. `ML_KEM_768_P256` and `ML_KEM_1024_P384` do the same with NIST curves. All three follow drafts that can still change.
+- Count on the ML-KEM half of a hybrid. In December 2026 [the NSA, NIST and CISA asked everybody to move away](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) from curves like P-256. NIST [disallows new P-256 keys after 2027](https://csrc.nist.gov/projects/crypto-transitions/timelines), except as one part of an approved hybrid.
 - `TLS_X25519_ML_KEM_768`, `TLS_P256_ML_KEM_768` and `TLS_P384_ML_KEM_1024` are the hybrid groups of TLS 1.3, only for a TLS stack.
 - `Kyber512`, `Kyber768` and `Kyber1024` are the old Kyber. They're deprecated and don't work together with ML-KEM.
 
