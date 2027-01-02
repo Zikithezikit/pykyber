@@ -1,7 +1,6 @@
 """Deprecation warning for the legacy round-3 Kyber classes."""
 
 import functools
-import threading
 import warnings
 from typing import Any, Callable, TypeVar, cast
 
@@ -22,7 +21,6 @@ _MESSAGE = (
     f"See {MIGRATION_GUIDE_URL}"
 )
 
-_lock = threading.RLock()  # re-entrant, for a signal handler that interrupts the thread holding it
 _warned = False
 
 
@@ -37,16 +35,15 @@ def _warn_once() -> None:
     call site, so it would repeat the warning for every new location.
     """
     global _warned
-    with _lock:
-        if _warned:
-            return
-        _warned = True
+    if _warned:
+        return
+    # No lock: a fork while another thread holds it would hang the child. So
+    # threads that come here at the same moment may each warn.
     try:
         warnings.warn(_MESSAGE, KyberDeprecationWarning, stacklevel=_CALLER_STACKLEVEL)
-    except KyberDeprecationWarning:
-        # A filter made an exception of the warning, so every use has to raise, not only the first.
-        _warned = False
-        raise
+    except ValueError:
+        pass  # sys.stderr is closed, or cannot encode the caller's line
+    _warned = True  # not reached if a filter made an exception of the warning, so every use raises
 
 
 def _deprecated_kyber(func: _F) -> _F:
