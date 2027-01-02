@@ -13,6 +13,7 @@ cannot be wiped (secret key and shared secret).
 from typing import Optional, Union, cast
 
 from . import _pykyber, _rfc9935
+from ._deprecation import _warn_p256_once
 from ._mlkem import ML_KEM_768, ML_KEM_1024, _Key, _MlKem
 from ._types import HybridEncapsulationResult, HybridKeypair, MlKemEncapsulationResult
 from ._validation import _validate_ml_kem_bytes, _validate_ml_kem_seed
@@ -154,10 +155,15 @@ class ML_KEM_768_P256(_NistCurveHybrid):
     It is not the TLS group ``SecP256r1MLKEM768`` (RFC 10024), which is the
     class ``TLS_P256_ML_KEM_768`` and derives its shared secret differently.
 
+    Deprecated: the first new key, or the first use of somebody's public key,
+    gives a ``CurveDeprecationWarning``. Reading old data gives none.
+
     Take it only if the other side needs P-256. NIST deprecated that curve on
     2026-12-30 and disallows it for new keys after 2027, except as one part of
-    an approved hybrid. ``ML_KEM_1024_P384`` has the curve that NIST accepts for
-    longer. Neither class is a NIST standard. The dates are on
+    an approved hybrid, which this class is not. For new keys take
+    ``ML_KEM_1024``, a finished standard, or ``ML_KEM_1024_P384`` if you need a
+    hybrid: NIST accepts its curve for longer. Neither hybrid is a NIST
+    standard. The dates are on
     https://csrc.nist.gov/projects/crypto-transitions/timelines
 
     The secret key is a 32-byte seed. Only the finished 32-byte shared secret
@@ -172,6 +178,18 @@ class ML_KEM_768_P256(_NistCurveHybrid):
     _encaps = staticmethod(_pykyber._ml_kem_768_p256_encaps)
     _decaps = staticmethod(_pykyber._ml_kem_768_p256_decaps)
     _check_keypair = staticmethod(_pykyber._ml_kem_768_p256_check_keypair)
+
+    def __new__(cls, seed: Optional[bytes] = None) -> HybridKeypair:  # type: ignore[misc]
+        """Generate a new key pair, or rebuild one from its 32-byte secret key (``seed``)."""
+        if seed is None:  # a seed is the secret key of a pair that exists already
+            _warn_p256_once()
+        return super().__new__(cls, seed)
+
+    @classmethod
+    def encapsulate(cls, public_key: _Key) -> MlKemEncapsulationResult:
+        """Encapsulate a shared secret using a public key (no keypair needed)."""
+        _warn_p256_once()
+        return super().encapsulate(public_key)
 
 
 class ML_KEM_1024_P384(_NistCurveHybrid):

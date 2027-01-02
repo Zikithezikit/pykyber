@@ -16,7 +16,7 @@ from ._error import (
     OpenError,
     RandomnessError,
 )
-from ._deprecation import KyberDeprecationWarning
+from ._deprecation import CurveDeprecationWarning, KyberDeprecationWarning
 from ._mlkem import ML_KEM_512, ML_KEM_768, ML_KEM_1024
 from ._hybrid import ML_KEM_768_P256, ML_KEM_768_X25519, ML_KEM_1024_P384
 from ._tls import TLS_P256_ML_KEM_768, TLS_P384_ML_KEM_1024, TLS_X25519_ML_KEM_768
@@ -52,6 +52,7 @@ __all__ = [
     "TlsEncapsulationResult",
     "KyberError",
     "KyberDeprecationWarning",
+    "CurveDeprecationWarning",
     "AlgorithmMismatchError",
     "DecapsulationError",
     "InvalidDecapsulationKeyError",
