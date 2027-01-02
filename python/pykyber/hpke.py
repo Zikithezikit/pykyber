@@ -27,6 +27,7 @@ import threading
 from dataclasses import dataclass
 
 from . import _pykyber
+from ._deprecation import _warn_p256_once
 from ._error import InvalidInputError, KyberError, MessageLimitReachedError, OpenError
 from ._hybrid import ML_KEM_768_P256, ML_KEM_768_X25519, ML_KEM_1024_P384
 from ._mlkem import ML_KEM_512, ML_KEM_768, ML_KEM_1024, _Key, _MlKem
@@ -129,6 +130,8 @@ class Suite:
         Send ``enc`` with the ciphertexts; the recipient needs it to set up
         its own context.
         """
+        if self.kem is ML_KEM_768_P256:  # this does not go through the encapsulate of the class
+            _warn_p256_once()
         method = "Suite.sender"
         algorithm, size = self.kem.ALGORITHM, self.kem.PUBLIC_KEY_SIZE
         public_key = _validate_ml_kem_bytes(public_key, "public_key", algorithm, size, method)
