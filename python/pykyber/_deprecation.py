@@ -1,8 +1,11 @@
 """Deprecation warnings: for the legacy round-3 Kyber classes, and for the
 P-256 half of ``ML_KEM_768_P256``."""
 
+import _thread
 import functools
+import os
 import sys
+import threading
 import warnings
 from typing import Any, Callable, TypeVar, cast
 
@@ -10,10 +13,6 @@ from typing import Any, Callable, TypeVar, cast
 _F = TypeVar("_F", bound=Callable[..., Any])
 
 MIGRATION_GUIDE_URL = "https://github.com/Zikithezikit/pykyber/wiki/Migration"
-
-# warnings.warn() frames to skip: 1 is _warn_once, 2 is the wrapper made by
-# _deprecated_kyber, 3 is the user's code that called the Kyber entry point.
-_CALLER_STACKLEVEL = 3
 
 _MESSAGE = (
     "Kyber512, Kyber768 and Kyber1024 implement round-3 CRYSTALS-Kyber, which is "
@@ -36,8 +35,8 @@ _P256_MESSAGE = (
     "The dates: https://csrc.nist.gov/projects/crypto-transitions/timelines"
 )
 
-_warned = False
-_p256_warned = False
+# The categories whose warning was given in this process, each with a mark of the call that gave it.
+_given: dict[type[DeprecationWarning], object] = {}
 
 
 class KyberDeprecationWarning(DeprecationWarning):
@@ -48,22 +47,39 @@ class CurveDeprecationWarning(DeprecationWarning):
     """The elliptic curve in a hybrid class is deprecated. Its ML-KEM half is not affected."""
 
 
-def _warn_once() -> None:
-    """Warn on the first call in this process, then do nothing.
+_threads_at_fork = 0  # only on PyPy: the threads besides the main one at the last fork, also in the child
 
-    The flag is our own: the default warning filter keeps one registry entry per
-    call site, so it would repeat the warning for every new location.
+
+def _count_threads() -> None:
+    global _threads_at_fork
+    _threads_at_fork = _thread._count()
+
+
+def _stay_silent_in_a_child_of_threads() -> None:
+    """Do not warn in a child that was forked while the program had other threads.
+
+    A lock that one of them held at the fork stays locked in the child for good. To
+    warn takes such locks: that of ``sys.stderr``, and from Python 3.14 one that every
+    ``warnings.catch_warnings()`` takes too. So the child could hang.
+
+    Only the thread of the fork goes on in a child, but ``_thread._count``, which leaves
+    out the main thread, still has the number of the parent there. If Python changes
+    that, ``test_warn_once.py`` fails. PyPy starts again from 0.
     """
-    global _warned
-    if _warned:
-        return
-    # No lock: a fork while another thread holds it would hang the child. So
-    # threads that come here at the same moment may each warn.
-    try:
-        warnings.warn(_MESSAGE, KyberDeprecationWarning, stacklevel=_CALLER_STACKLEVEL)
-    except ValueError:
-        pass  # sys.stderr is closed, or cannot encode the caller's line
-    _warned = True  # not reached if a filter made an exception of the warning, so every use raises
+    if _threads_at_fork or _thread._count() >= threading.active_count():
+        _given.update({KyberDeprecationWarning: None, CurveDeprecationWarning: None})
+
+
+# This process can be such a child itself, if only the child imports the package (not seen on PyPy).
+# Threads that the threading module does not know, such as those of a debugger, look the same to the first
+# comparison, so the second one counts what really runs. The first one has to stay: it keeps ordinary
+# programs with threads away from sys._current_frames(), which can hang before Python 3.11.12.
+if _thread._count() >= threading.active_count() and _thread._count() >= len(sys._current_frames()):
+    _stay_silent_in_a_child_of_threads()
+if hasattr(os, "register_at_fork"):  # missing where there is no fork(), such as on Windows
+    os.register_at_fork(after_in_child=_stay_silent_in_a_child_of_threads)
+    if sys.implementation.name == "pypy":  # elsewhere nothing of this package runs in a program that forks
+        os.register_at_fork(before=_count_threads)
 
 
 def _caller_stacklevel() -> int:
@@ -78,20 +94,42 @@ def _caller_stacklevel() -> int:
     return level
 
 
+def _warn_once(message: str, category: type[DeprecationWarning]) -> None:
+    """Warn on the first call in this process, then do nothing.
+
+    The record is our own: the default warning filter keeps one registry entry
+    per call site, so it would repeat the warning for every new location.
+
+    A call is recorded before it warns, and in one step, so only one call warns.
+    Python can hold a lock while it shows a warning. If another thread warned too,
+    the two could wait for each other for good.
+    """
+    if category in _given:
+        return
+    call = object()
+    try:
+        # Before the record: if a filter makes an error of the warning, a use in another
+        # thread does not raise while this call is on record.
+        stacklevel = _caller_stacklevel()
+        # At exit Python stops the other threads, and a lock that one of them held stays locked.
+        if sys.is_finalizing() or _given.setdefault(category, call) is not call:
+            return
+        warnings.warn(message, category, stacklevel=stacklevel)
+    except category:
+        # A filter made an exception of the warning, so the next use has to raise too.
+        # No record is there yet if a signal handler raised it, which used the class too.
+        _given.pop(category, None)
+        raise
+    except Exception:
+        pass  # sys.stderr is closed or broken, or cannot encode the caller's line
+
+
 def _warn_p256_once() -> None:
-    """Like ``_warn_once``, which gives the reasons for its steps, but for new
-    keys of ``ML_KEM_768_P256`` and for encrypting to one.
+    """For new keys of ``ML_KEM_768_P256`` and for encrypting to one.
 
     Reading old data must not call this: NIST still allows that after 2027.
     """
-    global _p256_warned
-    if _p256_warned:
-        return
-    try:
-        warnings.warn(_P256_MESSAGE, CurveDeprecationWarning, stacklevel=_caller_stacklevel())
-    except ValueError:
-        pass
-    _p256_warned = True
+    _warn_once(_P256_MESSAGE, CurveDeprecationWarning)
 
 
 def _deprecated_kyber(func: _F) -> _F:
@@ -99,7 +137,7 @@ def _deprecated_kyber(func: _F) -> _F:
 
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        _warn_once()
+        _warn_once(_MESSAGE, KyberDeprecationWarning)
         return func(*args, **kwargs)
 
     return cast(_F, wrapper)
